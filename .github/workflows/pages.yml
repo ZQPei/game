@@ -48,22 +48,31 @@ jobs:
           ref: main
           path: sources/ember-front
           persist-credentials: false
+      - name: Check out Ink Jianghu
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/ink-jianghu
+          ref: main
+          path: sources/ink-jianghu
+          persist-credentials: false
       - name: Assemble site
         shell: bash
         env:
           ROOM_SERVER: ${{ vars.SPLENDOR_POKEMON_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu
           install -m 644 index.html public/index.html
           install -m 644 assets/*.webp public/assets/
           git -C sources/mota archive HEAD | tar -x -C public/mota
           install -m 644 sources/saltline/index.html public/saltline/index.html
           git -C sources/splendor-pokemon archive HEAD:dist | tar -x -C public/splendor-pokemon
           git -C sources/ember-front archive HEAD | tar -x -C public/ember-front
+          git -C sources/ink-jianghu archive HEAD | tar -x -C public/ink-jianghu
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
           test -f public/ember-front/index.html
+          test -f public/ink-jianghu/index.html
           if [[ -n "$ROOM_SERVER" ]]; then
             python3 - <<'PY'
           import html
