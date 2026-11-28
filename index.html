@@ -65,11 +65,30 @@
       margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
     }
     h1 { margin: 0; font-size: clamp(2.75rem, 6vw, 4.75rem); letter-spacing: -.06em; line-height: 1.08; }
+    .header-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      margin-inline-start: auto;
+    }
+    .nav-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: .5rem .9rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      color: inherit;
+      font-size: .875rem;
+      text-decoration: none;
+    }
+    .nav-pill:hover { border-color: var(--accent); }
+    .nav-pill:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
     .theme-toggle {
       align-items: center;
       gap: .5rem;
       min-height: 44px;
-      margin-inline-start: auto;
       padding: .5rem .75rem;
       border: 1px solid var(--line);
       border-radius: 999px;
@@ -143,10 +162,13 @@
   <main>
     <header class="page-header">
       <h1>Play Hub</h1>
-      <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>
-        <span class="theme-toggle-indicator" aria-hidden="true"></span>
-        深色模式
-      </button>
+      <div class="header-actions">
+        <a class="nav-pill" href="/blog/">个人博客</a>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>
+          <span class="theme-toggle-indicator" aria-hidden="true"></span>
+          深色模式
+        </button>
+      </div>
     </header>
     <ul class="games">
       <li>
