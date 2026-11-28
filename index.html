@@ -142,16 +142,13 @@
           const slug = href.replace(/\/$/, "");
           const count = byGame[slug] || 0;
           let badge = el.querySelector(".badge.live");
-          if (count > 0) {
-            if (!badge) {
-              badge = document.createElement("span");
-              badge.className = "badge live";
-              el.querySelector(".game-tags")?.appendChild(badge);
-            }
-            badge.textContent = `● ${count} 人在线`;
-          } else if (badge) {
-            badge.remove();
+          if (!badge) {
+            badge = document.createElement("span");
+            badge.className = "badge live";
+            el.querySelector(".game-tags")?.appendChild(badge);
           }
+          badge.classList.toggle("idle", count === 0);
+          badge.textContent = count > 0 ? `● ${count} 人在线` : "● 0 人在线";
         }
       }
 
@@ -365,6 +362,11 @@
     .badge.live {
       background: light-dark(#e2f7ec, #193829);
       color: light-dark(#157a4c, #5ce2a5);
+      font-variant-numeric: tabular-nums;
+    }
+    .badge.live.idle {
+      background: var(--surface-soft);
+      color: var(--muted);
     }
     .online-pill {
       display: inline-flex;
