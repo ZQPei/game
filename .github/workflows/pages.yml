@@ -159,6 +159,42 @@ jobs:
           inject_room_server("UNDERCOVER_ROOM_SERVER", "public/undercover/index.html")
           inject_room_server("GOMOKU_ROOM_SERVER", "public/gomoku/index.html")
           inject_room_server("LIARS_BAR_ROOM_SERVER", "public/liars-bar/index.html")
+
+          def inject_back_to_hub(page_path: str, kind: str) -> None:
+              page = Path(page_path)
+              src = page.read_text(encoding="utf-8")
+              if "data-play-hub-back" in src or "back-hub" in src:
+                  return
+              if kind == "ember":
+                  marker = '<div class="top-actions">'
+                  snippet = marker + '\n        <a class="button button-quiet" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;">← Play Hub</a>'
+                  if marker in src:
+                      page.write_text(src.replace(marker, snippet, 1), encoding="utf-8")
+                      return
+              elif kind == "pokemon":
+                  marker = '<nav id="game-tools"'
+                  snippet = '<a class="nav-link" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;margin-left:auto;">← Play Hub</a>\n      ' + marker
+                  if marker in src:
+                      page.write_text(src.replace(marker, snippet, 1), encoding="utf-8")
+                      return
+              # Floating translucent pill for full-canvas games (Magic Tower, Saltline)
+              floating = (
+                  '\n<style>'
+                  '.play-hub-float{position:fixed;top:12px;left:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:4px;'
+                  'padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(20,24,22,.78);'
+                  'backdrop-filter:blur(8px);color:#f3f4ef;font:600 13px/1.2 "PingFang SC",system-ui,sans-serif;text-decoration:none;'
+                  'box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .15s,border-color .15s;opacity:.86;}'
+                  '.play-hub-float:hover{opacity:1;border-color:#b1d4b5;color:#fff;}'
+                  '</style>'
+                  '<a class="play-hub-float" href="../" data-play-hub-back title="返回 Play Hub">← Play Hub</a>\n</body>'
+              )
+              if "</body>" in src:
+                  page.write_text(src.replace("</body>", floating, 1), encoding="utf-8")
+
+          inject_back_to_hub("public/ember-front/index.html", "ember")
+          inject_back_to_hub("public/splendor-pokemon/index.html", "pokemon")
+          inject_back_to_hub("public/mota/index.html", "float")
+          inject_back_to_hub("public/saltline/index.html", "float")
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
