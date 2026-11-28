@@ -83,6 +83,13 @@ jobs:
           ref: main
           path: sources/gomoku
           persist-credentials: false
+      - name: Check out Liars Bar
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/liars-bar
+          ref: main
+          path: sources/liars-bar
+          persist-credentials: false
       - name: Assemble site
         shell: bash
         env:
@@ -91,9 +98,10 @@ jobs:
           WEREWOLF_ROOM_SERVER: ${{ vars.WEREWOLF_ROOM_SERVER }}
           UNDERCOVER_ROOM_SERVER: ${{ vars.UNDERCOVER_ROOM_SERVER }}
           GOMOKU_ROOM_SERVER: ${{ vars.GOMOKU_ROOM_SERVER }}
+          LIARS_BAR_ROOM_SERVER: ${{ vars.LIARS_BAR_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar
           install -m 644 index.html public/index.html
           install -m 644 assets/*.webp public/assets/
           git -C sources/mota archive HEAD | tar -x -C public/mota
@@ -105,6 +113,7 @@ jobs:
           git -C sources/werewolf archive HEAD:dist | tar -x -C public/werewolf
           git -C sources/undercover archive HEAD:dist | tar -x -C public/undercover
           git -C sources/gomoku archive HEAD:dist | tar -x -C public/gomoku
+          git -C sources/liars-bar archive HEAD:dist | tar -x -C public/liars-bar
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
           test -f public/ember-front/index.html
@@ -113,6 +122,7 @@ jobs:
           test -f public/werewolf/index.html
           test -f public/undercover/index.html
           test -f public/gomoku/index.html
+          test -f public/liars-bar/index.html
           python3 - <<'PY'
           import html
           import os
@@ -139,6 +149,7 @@ jobs:
           inject_room_server("WEREWOLF_ROOM_SERVER", "public/werewolf/index.html")
           inject_room_server("UNDERCOVER_ROOM_SERVER", "public/undercover/index.html")
           inject_room_server("GOMOKU_ROOM_SERVER", "public/gomoku/index.html")
+          inject_room_server("LIARS_BAR_ROOM_SERVER", "public/liars-bar/index.html")
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
