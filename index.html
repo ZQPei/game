@@ -7,6 +7,8 @@
   <title>Play Hub</title>
   <script>
     const themeStorageKey = "play-hub-theme";
+    const viewStorageKey = "play-hub-view";
+    const filterStorageKey = "play-hub-filter";
     const root = document.documentElement;
     const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -15,8 +17,12 @@
       if (savedTheme === "light" || savedTheme === "dark") {
         root.dataset.theme = savedTheme;
       }
+      const savedView = localStorage.getItem(viewStorageKey);
+      if (savedView === "cards" || savedView === "list") {
+        root.dataset.view = savedView;
+      }
     } catch {
-      // The toggle still works when browser storage is unavailable.
+      // Fall back to defaults when storage is unavailable.
     }
 
     document.addEventListener("DOMContentLoaded", () => {
@@ -28,15 +34,80 @@
         const theme = isDark() ? "light" : "dark";
         root.dataset.theme = theme;
         updateToggle();
-        try {
-          localStorage.setItem(themeStorageKey, theme);
-        } catch {
-          // Keep the selected theme for this visit.
-        }
+        try { localStorage.setItem(themeStorageKey, theme); } catch {}
       });
       systemTheme.addEventListener("change", updateToggle);
       updateToggle();
       themeToggle.hidden = false;
+
+      // Category filtering & View mode switcher
+      const items = [...document.querySelectorAll(".games > li[data-modes]")];
+      const filterButtons = [...document.querySelectorAll("[data-filter]")];
+      const viewButtons = [...document.querySelectorAll("[data-view-mode]")];
+      const gamesList = document.getElementById("games-list");
+      const countStatus = document.getElementById("catalog-count");
+
+      const counts = {
+        all: items.length,
+        online: items.filter(el => el.dataset.modes.split(" ").includes("online")).length,
+        single: items.filter(el => el.dataset.modes.split(" ").includes("single")).length,
+      };
+      for (const btn of filterButtons) {
+        const key = btn.dataset.filter;
+        const badge = btn.querySelector(".pill-count");
+        if (badge && counts[key] !== undefined) badge.textContent = String(counts[key]);
+      }
+
+      let activeFilter = "all";
+      try {
+        const saved = localStorage.getItem(filterStorageKey);
+        if (saved && counts[saved] !== undefined) activeFilter = saved;
+      } catch {}
+
+      let activeView = root.dataset.view === "list" ? "list" : "cards";
+
+      function applyFilter(filter) {
+        activeFilter = filter;
+        let visible = 0;
+        for (const el of items) {
+          const modes = el.dataset.modes.split(" ");
+          const show = filter === "all" || modes.includes(filter);
+          el.hidden = !show;
+          if (show) visible += 1;
+        }
+        for (const btn of filterButtons) {
+          const pressed = btn.dataset.filter === filter;
+          btn.setAttribute("aria-pressed", String(pressed));
+          btn.classList.toggle("active", pressed);
+        }
+        if (countStatus) {
+          const label = filter === "online" ? "联机游戏" : filter === "single" ? "单人游戏" : "全部游戏";
+          countStatus.textContent = `${label} · 共 ${visible} 款`;
+        }
+        try { localStorage.setItem(filterStorageKey, filter); } catch {}
+      }
+
+      function applyView(view) {
+        activeView = view === "list" ? "list" : "cards";
+        root.dataset.view = activeView;
+        gamesList.dataset.view = activeView;
+        for (const btn of viewButtons) {
+          const pressed = btn.dataset.viewMode === activeView;
+          btn.setAttribute("aria-pressed", String(pressed));
+          btn.classList.toggle("active", pressed);
+        }
+        try { localStorage.setItem(viewStorageKey, activeView); } catch {}
+      }
+
+      for (const btn of filterButtons) {
+        btn.addEventListener("click", () => applyFilter(btn.dataset.filter));
+      }
+      for (const btn of viewButtons) {
+        btn.addEventListener("click", () => applyView(btn.dataset.viewMode));
+      }
+
+      applyFilter(activeFilter);
+      applyView(activeView);
     });
   </script>
   <style>
@@ -46,25 +117,31 @@
       background: light-dark(#f3f4ef, #181c19);
       color: light-dark(#202923, #f2f4ec);
       --surface: light-dark(#fffefa, #242b25);
+      --surface-soft: light-dark(#ecefe8, #2c352e);
       --muted: light-dark(#566259, #c0cbbf);
       --line: light-dark(#d9dfd6, #3a463d);
       --accent: light-dark(#2f6549, #b1d4b5);
+      --accent-soft: light-dark(#e5f0ea, #2a3e31);
+      --online-fg: light-dark(#1d5c8c, #8ec8ff);
+      --online-bg: light-dark(#e6f1fa, #1f3344);
+      --single-fg: light-dark(#7b4e1d, #f0c98d);
+      --single-bg: light-dark(#f7efe2, #382e21);
       --arrow-background: light-dark(#edf2ea, #303e33);
     }
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
     * { box-sizing: border-box; }
     body { margin: 0; }
-    main { width: min(1120px, calc(100% - 2.5rem)); margin-inline: auto; padding-block: clamp(2rem, 6vw, 5rem) 4rem; }
+    main { width: min(1120px, calc(100% - 2.5rem)); margin-inline: auto; padding-block: clamp(2rem, 5vw, 4.2rem) 4rem; }
     .page-header {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: .75rem;
-      margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
+      margin-bottom: clamp(1.1rem, 2.5vw, 1.75rem);
     }
-    h1 { margin: 0; font-size: clamp(2.75rem, 6vw, 4.75rem); letter-spacing: -.06em; line-height: 1.08; }
+    h1 { margin: 0; font-size: clamp(2.5rem, 6vw, 4.4rem); letter-spacing: -.06em; line-height: 1.08; }
     .header-actions {
       display: inline-flex;
       align-items: center;
@@ -121,7 +198,103 @@
       justify-content: flex-end;
       background: var(--accent);
     }
-    .games { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(1rem, 2.1vw, 1.6rem); margin: 0; padding: 0; list-style: none; }
+
+    /* Filter & View Toolbar */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+      margin-bottom: 1.25rem;
+    }
+    .segmented {
+      display: inline-flex;
+      align-items: center;
+      gap: .25rem;
+      padding: .25rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+    }
+    .seg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .38rem;
+      min-height: 36px;
+      padding: .35rem .85rem;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: .875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .seg-btn:hover { color: inherit; }
+    .seg-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .seg-btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+    .pill-count {
+      padding: .05rem .42rem;
+      border-radius: 999px;
+      font-size: .74rem;
+      background: var(--surface-soft);
+      color: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    .seg-btn.active .pill-count {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+    .toolbar-right {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .7rem;
+      margin-inline-start: auto;
+    }
+    .catalog-count {
+      margin: 0;
+      color: var(--muted);
+      font-size: .84rem;
+    }
+
+    /* Badges */
+    .game-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .35rem;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: .12rem .5rem;
+      border-radius: 999px;
+      font-size: .74rem;
+      font-weight: 600;
+      line-height: 1.4;
+      background: var(--surface-soft);
+      color: var(--muted);
+    }
+    .badge.online { background: var(--online-bg); color: var(--online-fg); }
+    .badge.single { background: var(--single-bg); color: var(--single-fg); }
+
+    /* Cards Grid View (标签图示) */
+    .games {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: clamp(1rem, 2.1vw, 1.5rem);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .games > li[hidden] { display: none; }
     .game {
       display: flex;
       height: 100%;
@@ -138,10 +311,10 @@
     .game:hover { border-color: var(--accent); box-shadow: 0 8px 24px #1d3e2622; }
     .game:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
     .game img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #29332c; }
-    .game-info { display: grid; gap: .45rem; padding: 1.15rem 1.2rem 1.35rem; }
+    .game-info { display: grid; align-content: start; gap: .5rem; padding: 1.1rem 1.2rem 1.3rem; flex: 1; }
     .game-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-    h2 { margin: 0; font-size: clamp(1.15rem, 2vw, 1.46rem); line-height: 1.3; letter-spacing: -.025em; }
-    .game p { margin: 0; color: var(--muted); font-size: .94rem; line-height: 1.7; }
+    h2 { margin: 0; font-size: clamp(1.12rem, 2vw, 1.4rem); line-height: 1.3; letter-spacing: -.025em; }
+    .game p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.65; }
     .arrow {
       display: grid;
       place-items: center;
@@ -153,9 +326,47 @@
       line-height: 1;
     }
     .game:hover .arrow { background: var(--accent); color: var(--surface); }
-    @media (min-width: 39rem) { .games { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 61rem) { .games { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (prefers-reduced-motion: reduce) { .game { transition: none; } }
+
+    @media (min-width: 39rem) { .games[data-view="cards"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 61rem) { .games[data-view="cards"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+    /* Compact List View (列表图示) */
+    .games[data-view="list"] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: .7rem;
+    }
+    .games[data-view="list"] .game {
+      flex-direction: row;
+      align-items: center;
+      padding: .65rem .85rem .65rem .65rem;
+      gap: .95rem;
+      border-radius: .9rem;
+    }
+    .games[data-view="list"] .game img {
+      width: clamp(92px, 18vw, 144px);
+      flex: 0 0 auto;
+      border-radius: .6rem;
+    }
+    .games[data-view="list"] .game-info {
+      padding: 0;
+      gap: .32rem;
+      min-width: 0;
+    }
+    .games[data-view="list"] h2 {
+      font-size: clamp(1.02rem, 1.7vw, 1.2rem);
+    }
+    .games[data-view="list"] .game p {
+      font-size: .86rem;
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .game, .seg-btn { transition: none; }
+    }
   </style>
 </head>
 <body>
@@ -170,94 +381,175 @@
         </button>
       </div>
     </header>
-    <ul class="games">
-      <li>
-        <a class="game" href="mota/">
-          <img src="assets/mota.webp" width="800" height="500" alt="">
-          <div class="game-info">
-            <div class="game-heading"><h2>24 层魔塔</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>收集钥匙和道具，规划战斗顺序，一层层闯过像素魔塔。</p>
-          </div>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="saltline/">
-          <img src="assets/saltline.webp" width="800" height="500" alt="">
-          <div class="game-info">
-            <div class="game-heading"><h2>Saltline</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>潜入雨中的港口，切断三处中继站并撤离。由 Felix Rieseberg 用 Claude Fable 5.2 制作。</p>
-          </div>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="splendor-pokemon/">
-          <img src="assets/splendor-pokemon.webp" width="800" height="500" alt="">
-          <div class="game-info">
-            <div class="game-heading"><h2>璀璨宝石 · 宝可梦</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>收集精灵球，捕捉和进化宝可梦。支持单人对战、2–4 人同屏和卡牌查询。</p>
-          </div>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="ember-front/">
-          <img src="assets/ember-front.webp" width="800" height="500" alt="">
-          <div class="game-info">
-            <div class="game-heading"><h2>余烬防线</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>左右滑动带领小队，穿过补给门，守住五个战区。</p>
-          </div>
-        </a>
-      </li>
-      <li>
-        <a class="game" href="ink-jianghu/">
-          <img src="assets/ink-jianghu.webp" width="800" height="500" alt="">
-          <div class="game-info">
-            <div class="game-heading"><h2>墨韵江湖</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>在 2D 平安镇与九州江湖自由漫步，寻访名宿拜师学艺、实时招式对决，重温经典武侠开放世界。</p>
-          </div>
-        </a>
-      </li>
-      <li>
+
+    <section class="toolbar" aria-label="游戏筛选与图示切换">
+      <div class="segmented" role="group" aria-label="游戏分类">
+        <button type="button" class="seg-btn active" data-filter="all" aria-pressed="true">
+          全部 <span class="pill-count">10</span>
+        </button>
+        <button type="button" class="seg-btn" data-filter="online" aria-pressed="false">
+          联机 <span class="pill-count">6</span>
+        </button>
+        <button type="button" class="seg-btn" data-filter="single" aria-pressed="false">
+          单人 <span class="pill-count">7</span>
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <p class="catalog-count" id="catalog-count" role="status">全部游戏 · 共 10 款</p>
+        <div class="segmented" role="group" aria-label="视图切换">
+          <button type="button" class="seg-btn active" data-view-mode="cards" aria-pressed="true" title="卡片标签图示">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="6" height="6" rx="1.2"/>
+              <rect x="11.5" y="2.5" width="6" height="6" rx="1.2"/>
+              <rect x="2.5" y="11.5" width="6" height="6" rx="1.2"/>
+              <rect x="11.5" y="11.5" width="6" height="6" rx="1.2"/>
+            </svg>
+            标签图示
+          </button>
+          <button type="button" class="seg-btn" data-view-mode="list" aria-pressed="false" title="紧凑列表图示">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <line x1="3" y1="5" x2="17" y2="5"/>
+              <line x1="3" y1="10" x2="17" y2="10"/>
+              <line x1="3" y1="15" x2="17" y2="15"/>
+            </svg>
+            列表图示
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <ul class="games" id="games-list" data-view="cards">
+      <li data-modes="online">
         <a class="game" href="avalon/">
           <img src="assets/avalon.webp" width="800" height="500" alt="">
           <div class="game-info">
             <div class="game-heading"><h2>阿瓦隆</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>5–10 人圆桌推理，支持多人在线完整局、扫码面杀发牌助手与离线单机传阅发牌。</p>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge">5–10 人 · 圆桌推理</span>
+            </div>
+            <p>支持多人在线完整局、扫码面杀发牌助手、离线单机传阅发牌与历史战报复盘。</p>
           </div>
         </a>
       </li>
-      <li>
+      <li data-modes="online">
         <a class="game" href="werewolf/">
           <img src="assets/werewolf.webp" width="800" height="500" alt="">
           <div class="game-info">
             <div class="game-heading"><h2>狼人杀</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>6–12 人暗夜博弈，自带无上帝自动法官、语音播报、经典神职板子与扫码面杀发牌。</p>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge">6–12 人 · 自动法官</span>
+            </div>
+            <p>自带无上帝自动法官、中文语音播报、经典神职板子、扫码面杀发牌与上帝视角复盘。</p>
           </div>
         </a>
       </li>
-      <li>
+      <li data-modes="online">
         <a class="game" href="undercover/">
           <img src="assets/undercover.webp" width="800" height="500" alt="">
           <div class="game-info">
             <div class="game-heading"><h2>谁是卧底</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>3–12 人聚会推理，内置 120+ 组精选中文词库、自定义内部梗词对、白板反猜与离线传阅发词。</p>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge">3–12 人 · 聚会推理</span>
+            </div>
+            <p>内置 120+ 组精选中文词库、自定义内部梗词对、白板绝境反猜与离线传阅发词。</p>
           </div>
         </a>
       </li>
-      <li>
-        <a class="game" href="gomoku/">
-          <img src="assets/gomoku.webp" width="800" height="500" alt="">
-          <div class="game-info">
-            <div class="game-heading"><h2>五子棋</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>15×15 经典对弈，支持扫码好友联机与实时观战、三档 AI 人机、同屏对战与棋谱逐步回放。</p>
-          </div>
-        </a>
-      </li>
-      <li>
+      <li data-modes="online single">
         <a class="game" href="liars-bar/">
           <img src="assets/liars-bar.webp" width="800" height="500" alt="">
           <div class="game-info">
             <div class="game-heading"><h2>骗子酒馆</h2><span class="arrow" aria-hidden="true">→</span></div>
-            <p>2–6 人扑克吹牛与 6 发左轮轮盘，支持扫码好友联机、恶魔牌扩展、单人酒馆 AI 与战报复盘。</p>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge single">单人 AI</span>
+              <span class="badge">2–6 人</span>
+            </div>
+            <p>扑克吹牛与 6 发左轮轮盘心理战，支持扫码好友联机、恶魔牌扩展、单人酒馆 AI 与战报复盘。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="online single">
+        <a class="game" href="gomoku/">
+          <img src="assets/gomoku.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>五子棋</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge single">单人 AI</span>
+              <span class="badge">15×15 · 观战</span>
+            </div>
+            <p>经典棋道对弈，支持扫码好友联机与实时观战、三档 AI 人机、同屏对战与棋谱逐步回放。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="online single">
+        <a class="game" href="splendor-pokemon/">
+          <img src="assets/splendor-pokemon.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>璀璨宝石 · 宝可梦</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge single">单人</span>
+              <span class="badge">2–4 人</span>
+            </div>
+            <p>收集精灵球，捕捉和进化宝可梦。支持公网联机、单人对战、2–4 人同屏和卡牌查询。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="single">
+        <a class="game" href="ink-jianghu/">
+          <img src="assets/ink-jianghu.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>墨韵江湖</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge single">单人</span>
+              <span class="badge">武侠 RPG</span>
+            </div>
+            <p>在 2D 平安镇与九州江湖自由漫步，寻访名宿拜师学艺、实时招式对决，重温经典武侠开放世界。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="single">
+        <a class="game" href="mota/">
+          <img src="assets/mota.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>24 层魔塔</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge single">单人</span>
+              <span class="badge">经典解谜</span>
+            </div>
+            <p>收集钥匙和道具，规划战斗顺序，一层层闯过像素魔塔。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="single">
+        <a class="game" href="ember-front/">
+          <img src="assets/ember-front.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>余烬防线</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge single">单人</span>
+              <span class="badge">动作防守</span>
+            </div>
+            <p>左右滑动带领小队，穿过补给门，守住五个战区。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="single">
+        <a class="game" href="saltline/">
+          <img src="assets/saltline.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>Saltline</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge single">单人</span>
+              <span class="badge">潜行策略</span>
+            </div>
+            <p>潜入雨中的港口，切断三处中继站并撤离。由 Felix Rieseberg 用 Claude Fable 5.2 制作。</p>
           </div>
         </a>
       </li>
