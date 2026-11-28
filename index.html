@@ -108,6 +108,84 @@
 
       applyFilter(activeFilter);
       applyView(activeView);
+
+      // Live online presence across Play Hub & all games
+      const presenceUrl = "https://avalon-api.zqlab.top/api/presence";
+      const visitorKey = "play-hub-visitor-id";
+      const onlinePill = document.getElementById("hub-online-pill");
+      const onlineNum = document.getElementById("hub-online-num");
+
+      function getVisitorId() {
+        try {
+          let id = localStorage.getItem(visitorKey);
+          if (!id) {
+            const bytes = crypto.getRandomValues(new Uint8Array(12));
+            id = Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+            localStorage.setItem(visitorKey, id);
+          }
+          return id;
+        } catch {
+          return "";
+        }
+      }
+
+      const vid = getVisitorId();
+      let presenceTimer = null;
+
+      function renderPresence(data) {
+        if (!data || typeof data.totalOnline !== "number") return;
+        if (onlineNum) onlineNum.textContent = String(data.totalOnline);
+        if (onlinePill) onlinePill.hidden = false;
+        const byGame = data.byGame || {};
+        for (const el of items) {
+          const href = el.querySelector("a.game")?.getAttribute("href") || "";
+          const slug = href.replace(/\/$/, "");
+          const count = byGame[slug] || 0;
+          let badge = el.querySelector(".badge.live");
+          if (count > 0) {
+            if (!badge) {
+              badge = document.createElement("span");
+              badge.className = "badge live";
+              el.querySelector(".game-tags")?.appendChild(badge);
+            }
+            badge.textContent = `● ${count} 人在线`;
+          } else if (badge) {
+            badge.remove();
+          }
+        }
+      }
+
+      async function pingPresence(leave = false) {
+        try {
+          const res = await fetch(presenceUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ game: "hub", visitorId: vid, ...(leave ? { leave: true } : {}) }),
+            keepalive: leave,
+            cache: "no-store",
+          });
+          if (!leave && res.ok) renderPresence(await res.json());
+        } catch {}
+      }
+
+      function schedulePresence() {
+        clearTimeout(presenceTimer);
+        if (!document.hidden) {
+          presenceTimer = setTimeout(() => {
+            void pingPresence(false).finally(schedulePresence);
+          }, 30000);
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          void pingPresence(false).finally(schedulePresence);
+        } else {
+          clearTimeout(presenceTimer);
+        }
+      });
+      window.addEventListener("pagehide", () => { void pingPresence(true); });
+      void pingPresence(false).finally(schedulePresence);
     });
   </script>
   <style>
@@ -284,6 +362,32 @@
     }
     .badge.online { background: var(--online-bg); color: var(--online-fg); }
     .badge.single { background: var(--single-bg); color: var(--single-fg); }
+    .badge.live {
+      background: light-dark(#e2f7ec, #193829);
+      color: light-dark(#157a4c, #5ce2a5);
+    }
+    .online-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      min-height: 44px;
+      padding: .5rem .85rem;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      font-size: .875rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .online-pill[hidden] { display: none; }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+      flex-shrink: 0;
+    }
 
     /* Cards Grid View (标签图示) */
     .games {
@@ -374,6 +478,10 @@
     <header class="page-header">
       <h1>Play Hub</h1>
       <div class="header-actions">
+        <span class="online-pill" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
+          <i class="live-dot" aria-hidden="true"></i>
+          当前在线 <strong id="hub-online-num">1</strong> 人
+        </span>
         <a class="nav-pill" href="/blog/">个人博客</a>
         <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>
           <span class="theme-toggle-indicator" aria-hidden="true"></span>

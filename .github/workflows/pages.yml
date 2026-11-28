@@ -199,6 +199,52 @@ jobs:
           inject_back_to_hub("public/splendor-pokemon/index.html", "pokemon")
           inject_back_to_hub("public/mota/index.html", "float")
           inject_back_to_hub("public/saltline/index.html", "float")
+
+          def inject_presence(slug: str) -> None:
+              page = Path(f"public/{slug}/index.html")
+              if not page.exists():
+                  return
+              src = page.read_text(encoding="utf-8")
+              if "play-hub-presence-beacon" in src:
+                  return
+              script = (
+                  '\n<script data-id="play-hub-presence-beacon">(function(){'
+                  f'var slug={slug!r},url="https://avalon-api.zqlab.top/api/presence",k="play-hub-visitor-id",t=null,vid="";'
+                  'try{vid=localStorage.getItem(k)||"";if(!vid){var b=crypto.getRandomValues(new Uint8Array(12));'
+                  'vid=Array.from(b,function(x){return x.toString(16).padStart(2,"0");}).join("");localStorage.setItem(k,vid);}}catch(e){}'
+                  'function show(d){if(!d||typeof d.gameOnline!=="number")return;'
+                  'var anchor=document.querySelector("[data-play-hub-back]")||document.querySelector(".back-hub");'
+                  'if(!anchor||!anchor.parentElement)return;'
+                  'var pill=document.getElementById("play-hub-online-badge");'
+                  'if(!pill){pill=document.createElement("span");pill.id="play-hub-online-badge";'
+                  'pill.style.cssText="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'
+                  'border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.14);color:#34d399;white-space:nowrap;font-variant-numeric:tabular-nums;";'
+                  'if(anchor.classList.contains("play-hub-float")){pill.style.cssText+="position:fixed;top:12px;left:118px;z-index:2147483000;backdrop-filter:blur(8px);background:rgba(20,24,22,.82);";'
+                  'document.body.appendChild(pill);}else{anchor.insertAdjacentElement("afterend",pill);}}'
+                  'pill.title="本游戏当前在线 "+d.gameOnline+" 人 · Play Hub 全站在线 "+d.totalOnline+" 人";'
+                  'pill.innerHTML="<i style=\\"width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;\\"></i>"+d.gameOnline+"人在线";}'
+                  'function ping(leave){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},'
+                  'body:JSON.stringify({game:slug,visitorId:vid,leave:!!leave}),keepalive:!!leave,cache:"no-store"})'
+                  '.then(function(r){return !leave&&r.ok?r.json():null;}).then(function(d){if(d)show(d);}).catch(function(){});}'
+                  'function loop(){clearTimeout(t);if(!document.hidden)t=setTimeout(function(){ping(false).finally(loop);},30000);}'
+                  'document.addEventListener("visibilitychange",function(){if(!document.hidden)ping(false).finally(loop);else clearTimeout(t);});'
+                  'window.addEventListener("pagehide",function(){ping(true);});'
+                  'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){ping(false).finally(loop);});}'
+                  'else{ping(false).finally(loop);}'
+                  '})();</script>\n'
+              )
+              if "</body>" in src:
+                  page.write_text(src.replace("</body>", script + "</body>", 1), encoding="utf-8")
+              elif "</html>" in src:
+                  page.write_text(src.replace("</html>", script + "</html>", 1), encoding="utf-8")
+              else:
+                  page.write_text(src + script, encoding="utf-8")
+
+          for game_slug in [
+              "mota", "saltline", "splendor-pokemon", "ember-front", "ink-jianghu",
+              "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
+          ]:
+              inject_presence(game_slug)
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
