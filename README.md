@@ -12,7 +12,9 @@
 
 [墨韵江湖](https://zqpei.github.io/game/ink-jianghu/)是致敬《英雄坛说》的现代极简武侠开放世界 RPG，支持本地多槽存档与跨设备导入导出。发布流程从 [ZQPei/ink-jianghu](https://github.com/ZQPei/ink-jianghu) 的 `main` 取静态文件。
 
-[阿瓦隆](https://zqpei.github.io/game/avalon/)支持 5–10 人完整线上局、扫码面杀发牌助手与离线单机传阅发牌。发布流程从 [ZQPei/avalon](https://github.com/ZQPei/avalon) 的 `main` 取静态文件；配置 Actions 变量 `AVALON_ROOM_SERVER` 后自动接入公网联机服务。
+[阿瓦隆](https://zqlab.top/game/avalon/)支持 5–10 人完整线上局、扫码面杀发牌助手与离线单机传阅发牌。发布流程从 [ZQPei/avalon](https://github.com/ZQPei/avalon) 的 `main` 取静态文件；配置 Actions 变量 `AVALON_ROOM_SERVER` 后自动接入公网联机服务。
+
+[狼人杀](https://zqlab.top/game/werewolf/)支持 6–12 人无上帝自动法官局、语音播报、面杀发牌助手与离线单机传阅发牌。发布流程从 [ZQPei/werewolf](https://github.com/ZQPei/werewolf) 的 `main` 取静态文件；配置 Actions 变量 `WEREWOLF_ROOM_SERVER` 后自动接入公网联机服务。
 
 更新 24 层魔塔后，在本仓库的 GitHub Actions 中运行 **Deploy game catalog**，工作流会取魔塔仓库的最新 `main` 并重新发布。更新 Saltline 时，在发布工作流中修改镜像的提交哈希。推送本仓库的 `main` 也会触发发布。
 

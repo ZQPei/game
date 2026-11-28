@@ -62,14 +62,22 @@ jobs:
           ref: main
           path: sources/avalon
           persist-credentials: false
+      - name: Check out Werewolf
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/werewolf
+          ref: main
+          path: sources/werewolf
+          persist-credentials: false
       - name: Assemble site
         shell: bash
         env:
           ROOM_SERVER: ${{ vars.SPLENDOR_POKEMON_ROOM_SERVER }}
           AVALON_ROOM_SERVER: ${{ vars.AVALON_ROOM_SERVER }}
+          WEREWOLF_ROOM_SERVER: ${{ vars.WEREWOLF_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf
           install -m 644 index.html public/index.html
           install -m 644 assets/*.webp public/assets/
           git -C sources/mota archive HEAD | tar -x -C public/mota
@@ -78,11 +86,13 @@ jobs:
           git -C sources/ember-front archive HEAD | tar -x -C public/ember-front
           git -C sources/ink-jianghu archive HEAD | tar -x -C public/ink-jianghu
           git -C sources/avalon archive HEAD:dist | tar -x -C public/avalon
+          git -C sources/werewolf archive HEAD:dist | tar -x -C public/werewolf
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
           test -f public/ember-front/index.html
           test -f public/ink-jianghu/index.html
           test -f public/avalon/index.html
+          test -f public/werewolf/index.html
           python3 - <<'PY'
           import html
           import os
@@ -106,6 +116,7 @@ jobs:
 
           inject_room_server("ROOM_SERVER", "public/splendor-pokemon/index.html")
           inject_room_server("AVALON_ROOM_SERVER", "public/avalon/index.html")
+          inject_room_server("WEREWOLF_ROOM_SERVER", "public/werewolf/index.html")
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
