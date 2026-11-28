@@ -22,6 +22,8 @@
 
 [骗子酒馆](https://zqlab.top/game/liars-bar/)支持 2–6 人骗子扑克与 6 发左轮轮盘心理战、恶魔牌扩展、单人酒馆 AI、每日统计看板与历史战报复盘。发布流程从 [ZQPei/liars-bar](https://github.com/ZQPei/liars-bar) 的 `main` 取静态文件；配置 Actions 变量 `LIARS_BAR_ROOM_SERVER` 后自动接入公网联机服务。
 
+[星渊牌局](https://zqlab.top/game/astral-deck/)是 Balatro 风格的单机卡牌构筑肉鸽游戏，包含 32 张星灵小丑牌、9 大星象牌型升级、12 种秘术改牌、9 种 Boss 机制、每日挑战种子与无尽星渊模式。发布流程从 [ZQPei/astral-deck](https://github.com/ZQPei/astral-deck) 的 `main` 取静态文件。
+
 更新 24 层魔塔后，在本仓库的 GitHub Actions 中运行 **Deploy game catalog**，工作流会取魔塔仓库的最新 `main` 并重新发布。更新 Saltline 时，在发布工作流中修改镜像的提交哈希。推送本仓库的 `main` 也会触发发布。
 
 新增游戏时，在独立仓库准备带有 `index.html` 的静态文件，在 [发布工作流](.github/workflows/pages.yml) 中将这些文件放到 `public/<游戏名>/`，再给目录页添加指向该目录的相对链接。
