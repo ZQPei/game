@@ -186,10 +186,14 @@ jobs:
                   'box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .15s,border-color .15s;opacity:.86;}'
                   '.play-hub-float:hover{opacity:1;border-color:#b1d4b5;color:#fff;}'
                   '</style>'
-                  '<a class="play-hub-float" href="../" data-play-hub-back title="返回 Play Hub">← Play Hub</a>\n</body>'
+                  '<a class="play-hub-float" href="../" data-play-hub-back title="返回 Play Hub">← Play Hub</a>\n'
               )
               if "</body>" in src:
-                  page.write_text(src.replace("</body>", floating, 1), encoding="utf-8")
+                  page.write_text(src.replace("</body>", floating + "</body>", 1), encoding="utf-8")
+              elif "</html>" in src:
+                  page.write_text(src.replace("</html>", floating + "</html>", 1), encoding="utf-8")
+              else:
+                  page.write_text(src + floating, encoding="utf-8")
 
           inject_back_to_hub("public/ember-front/index.html", "ember")
           inject_back_to_hub("public/splendor-pokemon/index.html", "pokemon")
