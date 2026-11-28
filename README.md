@@ -18,6 +18,8 @@
 
 [谁是卧底](https://zqlab.top/game/undercover/)支持 3–12 人聚会联机、120+ 组精选中文词库、自定义内部梗词对、白板反猜与离线单机传阅发词。发布流程从 [ZQPei/undercover](https://github.com/ZQPei/undercover) 的 `main` 取静态文件；配置 Actions 变量 `UNDERCOVER_ROOM_SERVER` 后自动接入公网联机服务。
 
+[五子棋](https://zqlab.top/game/gomoku/)支持 15×15 好友在线联机与实时观战、三档 AI 人机、双人同屏、战绩统计与历史棋谱逐步回放。发布流程从 [ZQPei/gomoku](https://github.com/ZQPei/gomoku) 的 `main` 取静态文件；配置 Actions 变量 `GOMOKU_ROOM_SERVER` 后自动接入公网联机服务。
+
 更新 24 层魔塔后，在本仓库的 GitHub Actions 中运行 **Deploy game catalog**，工作流会取魔塔仓库的最新 `main` 并重新发布。更新 Saltline 时，在发布工作流中修改镜像的提交哈希。推送本仓库的 `main` 也会触发发布。
 
 新增游戏时，在独立仓库准备带有 `index.html` 的静态文件，在 [发布工作流](.github/workflows/pages.yml) 中将这些文件放到 `public/<游戏名>/`，再给目录页添加指向该目录的相对链接。
