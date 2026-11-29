@@ -251,12 +251,39 @@ jobs:
               else:
                   page.write_text(src + script, encoding="utf-8")
 
+          def inject_mobile_touch_guard(slug: str) -> None:
+              page = Path(f"public/{slug}/index.html")
+              if not page.exists():
+                  return
+              src = page.read_text(encoding="utf-8")
+              if "play-hub-touch-guard" in src:
+                  return
+              snippet = (
+                  '\n<style data-id="play-hub-touch-guard">'
+                  'html,body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;}'
+                  'img,svg,canvas,button,a{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;}'
+                  'input,textarea,[contenteditable="true"]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}'
+                  '</style>'
+                  '<script data-id="play-hub-touch-guard">'
+                  'document.addEventListener("contextmenu",function(e){if(!e.target||!e.target.closest||!e.target.closest("input,textarea,[contenteditable]")){e.preventDefault();}});'
+                  '</script>\n'
+              )
+              if "</head>" in src:
+                  page.write_text(src.replace("</head>", snippet + "</head>", 1), encoding="utf-8")
+              elif "</body>" in src:
+                  page.write_text(src.replace("</body>", snippet + "</body>", 1), encoding="utf-8")
+              elif "</html>" in src:
+                  page.write_text(src.replace("</html>", snippet + "</html>", 1), encoding="utf-8")
+              else:
+                  page.write_text(src + snippet, encoding="utf-8")
+
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
               "chaos-sports",
           ]:
               inject_presence(game_slug)
+              inject_mobile_touch_guard(game_slug)
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
