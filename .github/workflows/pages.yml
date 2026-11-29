@@ -104,6 +104,13 @@ jobs:
           ref: main
           path: sources/chaos-sports
           persist-credentials: false
+      - name: Check out Brass Birmingham
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/brass-birmingham
+          ref: main
+          path: sources/brass-birmingham
+          persist-credentials: false
       - name: Assemble site
         shell: bash
         env:
@@ -114,9 +121,10 @@ jobs:
           GOMOKU_ROOM_SERVER: ${{ vars.GOMOKU_ROOM_SERVER }}
           LIARS_BAR_ROOM_SERVER: ${{ vars.LIARS_BAR_ROOM_SERVER }}
           CHAOS_SPORTS_ROOM_SERVER: ${{ vars.CHAOS_SPORTS_ROOM_SERVER }}
+          BRASS_BIRMINGHAM_ROOM_SERVER: ${{ vars.BRASS_BIRMINGHAM_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham
           install -m 644 index.html public/index.html
           install -m 644 assets/*.webp public/assets/
           git -C sources/mota archive HEAD | tar -x -C public/mota
@@ -131,6 +139,7 @@ jobs:
           git -C sources/liars-bar archive HEAD:dist | tar -x -C public/liars-bar
           git -C sources/astral-deck archive HEAD:dist | tar -x -C public/astral-deck
           git -C sources/chaos-sports archive HEAD:dist | tar -x -C public/chaos-sports
+          git -C sources/brass-birmingham archive HEAD:dist | tar -x -C public/brass-birmingham
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
           test -f public/ember-front/index.html
@@ -142,6 +151,7 @@ jobs:
           test -f public/liars-bar/index.html
           test -f public/astral-deck/index.html
           test -f public/chaos-sports/index.html
+          test -f public/brass-birmingham/index.html
           python3 - <<'PY'
           import html
           import os
@@ -170,6 +180,7 @@ jobs:
           inject_room_server("GOMOKU_ROOM_SERVER", "public/gomoku/index.html")
           inject_room_server("LIARS_BAR_ROOM_SERVER", "public/liars-bar/index.html")
           inject_room_server("CHAOS_SPORTS_ROOM_SERVER", "public/chaos-sports/index.html")
+          inject_room_server("BRASS_BIRMINGHAM_ROOM_SERVER", "public/brass-birmingham/index.html")
 
           def inject_back_to_hub(page_path: str, kind: str) -> None:
               page = Path(page_path)
@@ -280,7 +291,7 @@ jobs:
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
-              "chaos-sports",
+              "chaos-sports", "brass-birmingham",
           ]:
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
