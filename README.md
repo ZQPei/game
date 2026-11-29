@@ -24,7 +24,9 @@
 
 [星渊牌局](https://zqlab.top/game/astral-deck/)是 Balatro 风格的单机卡牌构筑肉鸽游戏，包含 32 张星灵小丑牌、9 大星象牌型升级、12 种秘术改牌、9 种 Boss 机制、每日挑战种子与无尽星渊模式。发布流程从 [ZQPei/astral-deck](https://github.com/ZQPei/astral-deck) 的 `main` 取静态文件。
 
-[胡闹运动会](https://zqlab.top/game/chaos-sports/)支持 2–8 人实时 WebSocket 联机派对竞技与单人 AI 混战，包含香蕉跨栏冲刺、摇晃浮台相扑、烫手炸弹乱斗、疯狂多球抢夺、滚木大扫荡五大项目及手机扫码虚拟摇杆同玩。发布流程从 [ZQPei/chaos-sports](https://github.com/ZQPei/chaos-sports) 的 `main` 取静态文件；配置 Actions 变量 `CHAOS_SPORTS_ROOM_SERVER` 后自动接入公网联机服务。
+[胡闹运动会（Magical Athlete）](https://zqlab.top/game/magical-athlete/)完整还原 CMYK 2025/2026 正版规则，包含 36 位奇葩超能力选手、蛇形选秀、双面 30 格温和/狂野赛道、2–6 人扫码联机（含 2 人双选手官方变体）与 AI 教练对战。发布流程从 [ZQPei/magical-athlete](https://github.com/ZQPei/magical-athlete) 的 `main` 取静态文件；配置 Actions 变量 `MAGICAL_ATHLETE_ROOM_SERVER` 后自动接入公网联机服务。
+
+[派对大乱斗](https://zqlab.top/game/chaos-sports/)支持 2–8 人实时 WebSocket 动作派对竞技与单人 AI 混战，包含香蕉跨栏冲刺、摇晃浮台相扑、烫手炸弹乱斗、疯狂多球抢夺、滚木大扫荡五大项目及手机扫码虚拟摇杆同玩。发布流程从 [ZQPei/chaos-sports](https://github.com/ZQPei/chaos-sports) 的 `main` 取静态文件；配置 Actions 变量 `CHAOS_SPORTS_ROOM_SERVER` 后自动接入公网联机服务。
 
 更新 24 层魔塔后，在本仓库的 GitHub Actions 中运行 **Deploy game catalog**，工作流会取魔塔仓库的最新 `main` 并重新发布。更新 Saltline 时，在发布工作流中修改镜像的提交哈希。推送本仓库的 `main` 也会触发发布。
 
