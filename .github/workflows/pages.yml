@@ -118,6 +118,20 @@ jobs:
           ref: main
           path: sources/magical-athlete
           persist-credentials: false
+      - name: Check out Brass Lancashire
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/brass-lancashire
+          ref: main
+          path: sources/brass-lancashire
+          persist-credentials: false
+      - name: Check out Brass Pittsburgh
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/brass-pittsburgh
+          ref: main
+          path: sources/brass-pittsburgh
+          persist-credentials: false
       - name: Assemble site
         shell: bash
         env:
@@ -129,10 +143,12 @@ jobs:
           LIARS_BAR_ROOM_SERVER: ${{ vars.LIARS_BAR_ROOM_SERVER }}
           CHAOS_SPORTS_ROOM_SERVER: ${{ vars.CHAOS_SPORTS_ROOM_SERVER }}
           BRASS_BIRMINGHAM_ROOM_SERVER: ${{ vars.BRASS_BIRMINGHAM_ROOM_SERVER }}
+          BRASS_LANCASHIRE_ROOM_SERVER: ${{ vars.BRASS_LANCASHIRE_ROOM_SERVER }}
+          BRASS_PITTSBURGH_ROOM_SERVER: ${{ vars.BRASS_PITTSBURGH_ROOM_SERVER }}
           MAGICAL_ATHLETE_ROOM_SERVER: ${{ vars.MAGICAL_ATHLETE_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/magical-athlete
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/brass-lancashire public/brass-pittsburgh public/magical-athlete
           install -m 644 index.html public/index.html
           install -m 644 assets/*.webp public/assets/
           git -C sources/mota archive HEAD | tar -x -C public/mota
@@ -148,6 +164,8 @@ jobs:
           git -C sources/astral-deck archive HEAD:dist | tar -x -C public/astral-deck
           git -C sources/chaos-sports archive HEAD:dist | tar -x -C public/chaos-sports
           git -C sources/brass-birmingham archive HEAD:dist | tar -x -C public/brass-birmingham
+          git -C sources/brass-lancashire archive HEAD:dist | tar -x -C public/brass-lancashire
+          git -C sources/brass-pittsburgh archive HEAD:dist | tar -x -C public/brass-pittsburgh
           git -C sources/magical-athlete archive HEAD:dist | tar -x -C public/magical-athlete
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
@@ -161,6 +179,8 @@ jobs:
           test -f public/astral-deck/index.html
           test -f public/chaos-sports/index.html
           test -f public/brass-birmingham/index.html
+          test -f public/brass-lancashire/index.html
+          test -f public/brass-pittsburgh/index.html
           test -f public/magical-athlete/index.html
           python3 - <<'PY'
           import html
@@ -191,6 +211,8 @@ jobs:
           inject_room_server("LIARS_BAR_ROOM_SERVER", "public/liars-bar/index.html")
           inject_room_server("CHAOS_SPORTS_ROOM_SERVER", "public/chaos-sports/index.html")
           inject_room_server("BRASS_BIRMINGHAM_ROOM_SERVER", "public/brass-birmingham/index.html")
+          inject_room_server("BRASS_LANCASHIRE_ROOM_SERVER", "public/brass-lancashire/index.html")
+          inject_room_server("BRASS_PITTSBURGH_ROOM_SERVER", "public/brass-pittsburgh/index.html")
           inject_room_server("MAGICAL_ATHLETE_ROOM_SERVER", "public/magical-athlete/index.html")
 
           def inject_back_to_hub(page_path: str, kind: str) -> None:
@@ -302,7 +324,8 @@ jobs:
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
-              "chaos-sports", "brass-birmingham", "magical-athlete",
+              "chaos-sports", "brass-birmingham", "brass-lancashire", "brass-pittsburgh",
+              "magical-athlete",
           ]:
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
