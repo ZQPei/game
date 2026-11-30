@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="在浏览器里玩胡闹运动会（Magical Athlete）、派对大乱斗、星渊牌局、24 层魔塔、Saltline、璀璨宝石宝可梦、余烬防线、墨韵江湖、阿瓦隆、狼人杀、谁是卧底、五子棋和骗子酒馆。">
   <title>桌游小馆 · Board & Brew</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <meta name="theme-color" content="#2f6549">
   <script>
     const themeStorageKey = "play-hub-theme";
     const viewStorageKey = "play-hub-view";
@@ -483,7 +485,16 @@
       justify-content: space-between;
       gap: .65rem 1rem;
     }
-    .site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; }
+    .site-brand { display: flex; align-items: center; gap: .72rem; }
+    .site-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      flex-shrink: 0;
+      display: block;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, .28), 0 0 0 1px rgba(255, 244, 214, .26);
+    }
+    .site-titles { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .65rem; }
     h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.05rem); letter-spacing: -.03em; line-height: 1.1; color: var(--topbar-fg); }
     .site-en {
       font-size: clamp(.78rem, 1.3vw, .98rem);
@@ -958,8 +969,11 @@
   <header class="top-bar">
     <div class="top-bar-inner">
       <div class="site-brand">
-        <h1 id="brand-main">桌游小馆</h1>
-        <span class="site-en" id="brand-sub">Board &amp; Brew</span>
+        <img class="site-logo" src="assets/logo.svg" width="42" height="42" alt="桌游小馆 Board &amp; Brew Logo">
+        <div class="site-titles">
+          <h1 id="brand-main">桌游小馆</h1>
+          <span class="site-en" id="brand-sub">Board &amp; Brew</span>
+        </div>
       </div>
       <div class="header-actions">
         <span class="online-pill" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">

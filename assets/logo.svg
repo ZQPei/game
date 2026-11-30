@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="aBg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#356f50"/>
+      <stop offset="100%" stop-color="#1e4330"/>
+    </linearGradient>
+    <linearGradient id="aGold" x1="40" y1="20" x2="90" y2="95" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#d99a3a"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#aBg)"/>
+  <rect x="11" y="11" width="106" height="106" rx="23" stroke="#e9e4d4" stroke-opacity="0.22" stroke-width="2"/>
+  <!-- Steam wisps -->
+  <path d="M48 39 C44 33, 52 28, 48 21" stroke="url(#aGold)" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M64 36 C60 29, 68 24, 64 17" stroke="#f7f4eb" stroke-opacity="0.88" stroke-width="4.2" stroke-linecap="round"/>
+  <!-- Cup handle -->
+  <path d="M88 57 H96 C103 57, 107 62, 107 69 C107 76, 103 81, 96 81 H88" stroke="#f7f4eb" stroke-width="6.5" stroke-linecap="round"/>
+  <!-- Cup body -->
+  <path d="M30 48 H88 V74 C88 91, 75 103, 59 103 C43 103, 30 91, 30 74 Z" fill="#f7f4eb"/>
+  <!-- Brew rim -->
+  <rect x="27" y="45" width="64" height="8" rx="4" fill="url(#aGold)"/>
+  <!-- Tilted Die emblem on cup -->
+  <g transform="rotate(-8 59 75)">
+    <rect x="44" y="60" width="30" height="30" rx="7.5" fill="#25513a"/>
+    <circle cx="52.5" cy="68.5" r="2.7" fill="#fde68a"/>
+    <circle cx="65.5" cy="68.5" r="2.7" fill="#fde68a"/>
+    <circle cx="59" cy="75" r="2.9" fill="#f7f4eb"/>
+    <circle cx="52.5" cy="81.5" r="2.7" fill="#fde68a"/>
+    <circle cx="65.5" cy="81.5" r="2.7" fill="#fde68a"/>
+  </g>
+</svg>
