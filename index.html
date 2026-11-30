@@ -445,6 +445,16 @@
       --single-fg: light-dark(#7b4e1d, #f0c98d);
       --single-bg: light-dark(#f7efe2, #382e21);
       --arrow-background: light-dark(#edf2ea, #303e33);
+      --topbar-bg-start: light-dark(#1b382a, #152920);
+      --topbar-bg-end: light-dark(#244a38, #1e3a2d);
+      --topbar-fg: light-dark(#f5f8f2, #f1f6f0);
+      --topbar-muted: light-dark(#b7d1c1, #a4c3b0);
+      --topbar-border: light-dark(rgba(255, 255, 255, 0.14), rgba(177, 212, 181, 0.24));
+      --topbar-pill-bg: light-dark(rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.08));
+      --topbar-pill-border: light-dark(rgba(255, 255, 255, 0.2), rgba(177, 212, 181, 0.26));
+      --topbar-pill-active-bg: light-dark(#f5f8f2, #325943);
+      --topbar-pill-active-fg: light-dark(#1c3a2c, #ecf7ee);
+      --topbar-shadow-color: light-dark(rgba(17, 40, 29, 0.18), rgba(0, 0, 0, 0.42));
     }
     :root[data-theme="light"] { color-scheme: light; }
     :root[data-theme="dark"] { color-scheme: dark; }
@@ -452,89 +462,119 @@
     html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
     img { -webkit-user-drag: none; }
     body { margin: 0; }
-    main { width: min(1120px, calc(100% - 2.5rem)); margin-inline: auto; padding-block: clamp(2rem, 5vw, 4.2rem) 4rem; }
-    .page-header {
+
+    /* Top Brand Bar (distinct surface from page body) */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: linear-gradient(135deg, var(--topbar-bg-start) 0%, var(--topbar-bg-end) 100%);
+      color: var(--topbar-fg);
+      border-bottom: 1px solid var(--topbar-border);
+      box-shadow: 0 4px 18px var(--topbar-shadow-color);
+    }
+    .top-bar-inner {
+      width: min(1120px, calc(100% - 2.5rem));
+      margin-inline: auto;
+      padding-block: .85rem;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: .75rem;
-      margin-bottom: clamp(1.1rem, 2.5vw, 1.75rem);
+      gap: .65rem 1rem;
     }
-    .site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .85rem; }
-    h1 { margin: 0; font-size: clamp(2.3rem, 5.5vw, 3.8rem); letter-spacing: -.04em; line-height: 1.08; }
+    .site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .7rem; }
+    h1 { margin: 0; font-size: clamp(1.45rem, 3vw, 2.05rem); letter-spacing: -.03em; line-height: 1.1; color: var(--topbar-fg); }
     .site-en {
-      font-size: clamp(.95rem, 1.8vw, 1.25rem);
+      font-size: clamp(.78rem, 1.3vw, .98rem);
       font-weight: 600;
       letter-spacing: .08em;
-      color: var(--muted);
+      color: var(--topbar-muted);
     }
     .header-actions {
       display: inline-flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: .5rem;
+      gap: .45rem;
       margin-inline-start: auto;
     }
+    .top-bar .segmented {
+      background: var(--topbar-pill-bg);
+      border-color: var(--topbar-pill-border);
+    }
+    .top-bar .seg-btn {
+      color: var(--topbar-muted);
+    }
+    .top-bar .seg-btn:hover { color: var(--topbar-fg); }
+    .top-bar .seg-btn.active {
+      background: var(--topbar-pill-active-bg);
+      color: var(--topbar-pill-active-fg);
+    }
     .lang-switch {
-      min-height: 44px;
-      padding: .2rem;
+      min-height: 36px;
+      padding: .18rem;
     }
     .lang-switch .seg-btn {
-      min-height: 34px;
-      padding: .25rem .7rem;
-      font-size: .82rem;
+      min-height: 28px;
+      padding: .2rem .62rem;
+      font-size: .8rem;
     }
     .nav-pill {
       display: inline-flex;
       align-items: center;
-      min-height: 44px;
-      padding: .5rem .9rem;
-      border: 1px solid var(--line);
+      min-height: 36px;
+      padding: .35rem .8rem;
+      border: 1px solid var(--topbar-pill-border);
       border-radius: 999px;
-      background: var(--surface);
-      color: inherit;
-      font-size: .875rem;
+      background: var(--topbar-pill-bg);
+      color: var(--topbar-fg);
+      font-size: .84rem;
       text-decoration: none;
     }
-    .nav-pill:hover { border-color: var(--accent); }
-    .nav-pill:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .nav-pill:hover { border-color: var(--topbar-fg); }
+    .nav-pill:focus-visible { outline: 3px solid var(--topbar-fg); outline-offset: 3px; }
     .theme-toggle {
       align-items: center;
-      gap: .5rem;
-      min-height: 44px;
-      padding: .5rem .75rem;
-      border: 1px solid var(--line);
+      gap: .45rem;
+      min-height: 36px;
+      padding: .35rem .72rem;
+      border: 1px solid var(--topbar-pill-border);
       border-radius: 999px;
-      background: var(--surface);
-      color: inherit;
+      background: var(--topbar-pill-bg);
+      color: var(--topbar-fg);
       font: inherit;
-      font-size: .875rem;
+      font-size: .82rem;
+      font-weight: 600;
       cursor: pointer;
     }
     .theme-toggle:not([hidden]) { display: inline-flex; }
-    .theme-toggle:hover { border-color: var(--accent); }
-    .theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .theme-toggle:hover { border-color: var(--topbar-fg); }
+    .theme-toggle:focus-visible { outline: 3px solid var(--topbar-fg); outline-offset: 3px; }
     .theme-toggle-indicator {
       display: flex;
       align-items: center;
-      width: 1.75rem;
-      height: 1rem;
-      padding: .125rem;
+      width: 1.65rem;
+      height: .95rem;
+      padding: .12rem;
       border-radius: 999px;
-      background: var(--muted);
+      background: rgba(255, 255, 255, 0.28);
     }
     .theme-toggle-indicator::before {
-      width: .75rem;
-      height: .75rem;
+      width: .7rem;
+      height: .7rem;
       border-radius: 50%;
-      background: var(--surface);
+      background: #ffffff;
       content: "";
     }
     .theme-toggle[aria-pressed="true"] .theme-toggle-indicator {
       justify-content: flex-end;
-      background: var(--accent);
+      background: #6ee7a8;
     }
+    .theme-toggle[aria-pressed="true"] .theme-toggle-indicator::before {
+      background: #10241a;
+    }
+
+    main { width: min(1120px, calc(100% - 2.5rem)); margin-inline: auto; padding-block: clamp(1.25rem, 2.8vw, 1.9rem) 3.5rem; }
 
     /* Filter & View Toolbar */
     .toolbar {
@@ -543,7 +583,7 @@
       align-items: center;
       justify-content: space-between;
       gap: .75rem;
-      margin-bottom: 1.25rem;
+      margin-bottom: 1.15rem;
     }
     .segmented {
       display: inline-flex;
@@ -633,31 +673,32 @@
     .online-pill {
       display: inline-flex;
       align-items: center;
-      gap: .45rem;
-      min-height: 44px;
-      padding: .5rem .85rem;
-      border: 1px solid var(--line);
+      gap: .4rem;
+      min-height: 36px;
+      padding: .35rem .75rem;
+      border: 1px solid var(--topbar-pill-border);
       border-radius: 999px;
-      background: var(--surface);
-      font-size: .875rem;
+      background: var(--topbar-pill-bg);
+      color: var(--topbar-fg);
+      font-size: .82rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
     }
     .online-pill[hidden] { display: none; }
     .live-dot {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+      background: #4ade80;
+      box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.25);
       flex-shrink: 0;
     }
 
     /* Cards Grid View (标签图示) */
     .games {
       display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: clamp(1rem, 2.1vw, 1.5rem);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(.65rem, 2.1vw, 1.5rem);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -695,41 +736,189 @@
     }
     .game:hover .arrow { background: var(--accent); color: var(--surface); }
 
-    @media (min-width: 39rem) { .games[data-view="cards"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     @media (min-width: 61rem) { .games[data-view="cards"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
     /* Compact List View (列表图示) */
     .games[data-view="list"] {
       grid-template-columns: minmax(0, 1fr);
-      gap: .7rem;
+      gap: .65rem;
     }
     .games[data-view="list"] .game {
       flex-direction: row;
       align-items: center;
-      padding: .65rem .85rem .65rem .65rem;
-      gap: .95rem;
+      padding: .58rem .8rem .58rem .58rem;
+      gap: .9rem;
       border-radius: .9rem;
     }
     .games[data-view="list"] .game img {
-      width: clamp(92px, 18vw, 144px);
+      width: clamp(92px, 16vw, 136px);
       flex: 0 0 auto;
-      border-radius: .6rem;
+      border-radius: .58rem;
     }
     .games[data-view="list"] .game-info {
       padding: 0;
-      gap: .32rem;
+      gap: .28rem;
       min-width: 0;
     }
     .games[data-view="list"] h2 {
-      font-size: clamp(1.02rem, 1.7vw, 1.2rem);
+      font-size: clamp(1.02rem, 1.7vw, 1.18rem);
     }
     .games[data-view="list"] .game p {
-      font-size: .86rem;
-      line-height: 1.5;
+      font-size: .85rem;
+      line-height: 1.45;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+    }
+
+    /* Mobile layout optimizations: 2-col cards, compact list rows, tight top bar */
+    @media (max-width: 38.99rem) {
+      .top-bar-inner {
+        width: calc(100% - 1.5rem);
+        padding-block: .62rem;
+        gap: .45rem .6rem;
+      }
+      .site-brand { gap: .15rem .45rem; }
+      h1 { font-size: 1.28rem; }
+      .site-en { font-size: .74rem; letter-spacing: .05em; }
+      .header-actions {
+        width: 100%;
+        margin-inline-start: 0;
+        justify-content: space-between;
+        gap: .35rem;
+      }
+      .online-pill {
+        min-height: 30px;
+        padding: .22rem .58rem;
+        font-size: .74rem;
+        gap: .32rem;
+      }
+      .lang-switch { min-height: 30px; padding: .14rem; }
+      .lang-switch .seg-btn { min-height: 24px; padding: .14rem .48rem; font-size: .74rem; }
+      .theme-toggle {
+        min-height: 30px;
+        padding: .22rem .55rem;
+        font-size: .74rem;
+        gap: .35rem;
+      }
+      .theme-toggle-indicator { width: 1.4rem; height: .82rem; }
+      .theme-toggle-indicator::before { width: .58rem; height: .58rem; }
+
+      main {
+        width: calc(100% - 1.5rem);
+        padding-block: .9rem 2.5rem;
+      }
+      .toolbar {
+        gap: .5rem;
+        margin-bottom: .85rem;
+      }
+      .toolbar .segmented { padding: .2rem; gap: .15rem; }
+      .toolbar .seg-btn {
+        min-height: 32px;
+        padding: .25rem .6rem;
+        font-size: .78rem;
+        gap: .28rem;
+      }
+      .toolbar .seg-btn svg { width: .88rem; height: .88rem; }
+      .pill-count { padding: .02rem .34rem; font-size: .68rem; }
+      .toolbar-right {
+        width: 100%;
+        margin-inline-start: 0;
+        justify-content: space-between;
+        gap: .45rem;
+      }
+      .catalog-count { font-size: .76rem; }
+
+      /* Mobile 2-column card grid */
+      .games[data-view="cards"] {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: .65rem;
+      }
+      .games[data-view="cards"] .game { border-radius: .78rem; }
+      .games[data-view="cards"] .game-info {
+        padding: .55rem .6rem .68rem;
+        gap: .3rem;
+      }
+      .games[data-view="cards"] .game-heading { gap: .3rem; }
+      .games[data-view="cards"] h2 {
+        font-size: .92rem;
+        line-height: 1.25;
+      }
+      .games[data-view="cards"] .arrow { display: none; }
+      .games[data-view="cards"] .game-tags { gap: .22rem; }
+      .games[data-view="cards"] .badge {
+        padding: .07rem .36rem;
+        font-size: .65rem;
+        line-height: 1.35;
+      }
+      .games[data-view="cards"] .game p {
+        font-size: .75rem;
+        line-height: 1.42;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      /* Mobile compact list rows (low height) */
+      .games[data-view="list"] {
+        gap: .45rem;
+      }
+      .games[data-view="list"] .game {
+        padding: .42rem .55rem .42rem .42rem;
+        gap: .6rem;
+        border-radius: .72rem;
+      }
+      .games[data-view="list"] .game img {
+        width: 68px;
+        height: 48px;
+        aspect-ratio: auto;
+        border-radius: .46rem;
+      }
+      .games[data-view="list"] .game-info {
+        gap: .16rem;
+      }
+      .games[data-view="list"] .game-heading {
+        gap: .35rem;
+      }
+      .games[data-view="list"] h2 {
+        font-size: .9rem;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .games[data-view="list"] .arrow {
+        flex: 0 0 1.4rem;
+        height: 1.4rem;
+        font-size: .78rem;
+      }
+      .games[data-view="list"] .game-tags {
+        flex-wrap: nowrap;
+        overflow: hidden;
+        gap: .2rem;
+      }
+      .games[data-view="list"] .badge {
+        padding: .04rem .34rem;
+        font-size: .64rem;
+        line-height: 1.32;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .games[data-view="list"] .badge:not(.online):not(.single):not(.live) {
+        display: block;
+        order: 2;
+        flex-shrink: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .games[data-view="list"] .game p {
+        font-size: .74rem;
+        line-height: 1.32;
+        -webkit-line-clamp: 1;
+      }
     }
 
     .page-footer {
@@ -766,8 +955,8 @@
   </style>
 </head>
 <body>
-  <main>
-    <header class="page-header">
+  <header class="top-bar">
+    <div class="top-bar-inner">
       <div class="site-brand">
         <h1 id="brand-main">桌游小馆</h1>
         <span class="site-en" id="brand-sub">Board &amp; Brew</span>
@@ -786,7 +975,10 @@
           <span id="theme-label">深色模式</span>
         </button>
       </div>
-    </header>
+    </div>
+  </header>
+
+  <main>
 
     <section class="toolbar" aria-label="游戏筛选与图示切换">
       <div class="segmented" role="group" aria-label="游戏分类">
