@@ -222,13 +222,13 @@ jobs:
                   return
               if kind == "ember":
                   marker = '<div class="top-actions">'
-                  snippet = marker + '\n        <a class="button button-quiet" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;">← Play Hub</a>'
+                  snippet = marker + '\n        <a class="button button-quiet" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;">← 桌游小馆</a>'
                   if marker in src:
                       page.write_text(src.replace(marker, snippet, 1), encoding="utf-8")
                       return
               elif kind == "pokemon":
                   marker = '<nav id="game-tools"'
-                  snippet = '<a class="nav-link" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;margin-left:auto;">← Play Hub</a>\n      ' + marker
+                  snippet = '<a class="nav-link" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;margin-left:auto;">← 桌游小馆</a>\n      ' + marker
                   if marker in src:
                       page.write_text(src.replace(marker, snippet, 1), encoding="utf-8")
                       return
@@ -241,7 +241,7 @@ jobs:
                   'box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .15s,border-color .15s;opacity:.86;}'
                   '.play-hub-float:hover{opacity:1;border-color:#b1d4b5;color:#fff;}'
                   '</style>'
-                  '<a class="play-hub-float" href="../" data-play-hub-back title="返回 Play Hub">← Play Hub</a>\n'
+                  '<a class="play-hub-float" href="../" data-play-hub-back title="返回桌游小馆">← 桌游小馆</a>\n'
               )
               if "</body>" in src:
                   page.write_text(src.replace("</body>", floating + "</body>", 1), encoding="utf-8")
@@ -276,7 +276,7 @@ jobs:
                   'border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.14);color:#34d399;white-space:nowrap;font-variant-numeric:tabular-nums;";'
                   'if(anchor.classList.contains("play-hub-float")){pill.style.cssText+="position:fixed;top:12px;left:118px;z-index:2147483000;backdrop-filter:blur(8px);background:rgba(20,24,22,.82);";'
                   'document.body.appendChild(pill);}else{anchor.insertAdjacentElement("afterend",pill);}}'
-                  'pill.title="本游戏当前在线 "+d.gameOnline+" 人 · Play Hub 全站在线 "+d.totalOnline+" 人";'
+                  'pill.title="本游戏当前在线 "+d.gameOnline+" 人 · 桌游小馆全站在线 "+d.totalOnline+" 人";'
                   'pill.innerHTML="<i style=\\"width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;\\"></i>"+d.gameOnline+"人在线";}'
                   'function ping(leave){return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},'
                   'body:JSON.stringify({game:slug,visitorId:vid,leave:!!leave}),keepalive:!!leave,cache:"no-store"})'
@@ -321,12 +321,22 @@ jobs:
               else:
                   page.write_text(src + snippet, encoding="utf-8")
 
+          def rebrand_back_links(slug: str) -> None:
+              page = Path(f"public/{slug}/index.html")
+              if not page.exists():
+                  return
+              src = page.read_text(encoding="utf-8")
+              updated = src.replace("← Play Hub", "← 桌游小馆").replace("返回 Play Hub", "返回桌游小馆")
+              if updated != src:
+                  page.write_text(updated, encoding="utf-8")
+
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
               "chaos-sports", "brass-birmingham", "brass-lancashire", "brass-pittsburgh",
               "magical-athlete",
           ]:
+              rebrand_back_links(game_slug)
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
           PY

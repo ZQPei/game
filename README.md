@@ -1,6 +1,6 @@
-# 游戏目录
+# 桌游小馆 · Board & Brew
 
-[打开游戏目录](https://zqpei.github.io/game/)
+[打开桌游小馆](https://zqlab.top/game/)
 
 本仓库维护目录页和 GitHub Pages 部署流程。24 层魔塔的源码在 [ZQPei/mota](https://github.com/ZQPei/mota)，发布到 [游戏页面](https://zqpei.github.io/game/mota/)。
 

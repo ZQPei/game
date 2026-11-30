@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="在浏览器里玩胡闹运动会（Magical Athlete）、派对大乱斗、星渊牌局、24 层魔塔、Saltline、璀璨宝石宝可梦、余烬防线、墨韵江湖、阿瓦隆、狼人杀、谁是卧底、五子棋和骗子酒馆。">
-  <title>Play Hub</title>
+  <title>桌游小馆 · Board & Brew</title>
   <script>
     const themeStorageKey = "play-hub-theme";
     const viewStorageKey = "play-hub-view";
@@ -218,7 +218,14 @@
       gap: .75rem;
       margin-bottom: clamp(1.1rem, 2.5vw, 1.75rem);
     }
-    h1 { margin: 0; font-size: clamp(2.5rem, 6vw, 4.4rem); letter-spacing: -.06em; line-height: 1.08; }
+    .site-brand { display: flex; flex-wrap: wrap; align-items: baseline; gap: .45rem .85rem; }
+    h1 { margin: 0; font-size: clamp(2.3rem, 5.5vw, 3.8rem); letter-spacing: -.04em; line-height: 1.08; }
+    .site-en {
+      font-size: clamp(.95rem, 1.8vw, 1.25rem);
+      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--muted);
+    }
     .header-actions {
       display: inline-flex;
       align-items: center;
@@ -508,7 +515,10 @@
 <body>
   <main>
     <header class="page-header">
-      <h1>Play Hub</h1>
+      <div class="site-brand">
+        <h1>桌游小馆</h1>
+        <span class="site-en">Board &amp; Brew</span>
+      </div>
       <div class="header-actions">
         <span class="online-pill" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
           <i class="live-dot" aria-hidden="true"></i>
@@ -777,7 +787,7 @@
       </li>
     </ul>
     <footer class="page-footer">
-      <p>© 2026 ZQPei · Play Hub (zqlab.top). All rights reserved.</p>
+      <p>© 2026 ZQPei · 桌游小馆 Board &amp; Brew (zqlab.top). All rights reserved.</p>
       <nav class="footer-links" aria-label="站点链接">
         <a href="/blog/">开发者博客</a>
         <a href="https://github.com/ZQPei" target="_blank" rel="noopener noreferrer">GitHub</a>
