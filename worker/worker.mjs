@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
 import {
+  ALL_SHOP_IDS,
   DEFAULT_AVATAR,
   DEFAULT_FRAME,
   DEFAULT_OWNED,
@@ -9,6 +10,7 @@ import {
 } from './shop-catalog.mjs';
 
 const HUB_DO_NAME = '__BOARD_BREW_MEMBERS__';
+const PRIVILEGED_USERNAMES = new Set(['zqqq']);
 const SESSION_TTL_MS = 90 * 24 * 3600 * 1000;
 const DAILY_GAME_CAP = 300;
 const MAX_SINGLE_AWARD = 120;
@@ -124,17 +126,23 @@ export class MemberHub extends DurableObject {
   }
 
   serializeUser(row) {
+    const isPrivileged = PRIVILEGED_USERNAMES.has(String(row.username_lower || row.username || '').toLowerCase());
     let owned = DEFAULT_OWNED.slice();
-    try {
-      const parsed = JSON.parse(row.owned_items);
-      if (Array.isArray(parsed)) owned = [...new Set([...DEFAULT_OWNED, ...parsed.filter(id => SHOP_MAP[id])])];
-    } catch {}
+    if (isPrivileged) {
+      owned = ALL_SHOP_IDS.slice();
+    } else {
+      try {
+        const parsed = JSON.parse(row.owned_items);
+        if (Array.isArray(parsed)) owned = [...new Set([...DEFAULT_OWNED, ...parsed.filter(id => SHOP_MAP[id])])];
+      } catch {}
+    }
     const today = todayCn();
     return {
       id: row.id,
       username: row.username,
       nickname: row.nickname,
       bio: String(row.bio || ''),
+      isPrivileged,
       points: row.points,
       lifetimePoints: row.lifetime_points,
       avatarId: SHOP_MAP[row.avatar_id] ? row.avatar_id : DEFAULT_AVATAR,

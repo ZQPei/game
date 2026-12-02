@@ -9,24 +9,60 @@
   const GUEST_PTS_KEY = 'board-brew.guest.points.v1';
   const GUEST_DEDUP_KEY = 'board-brew.guest.dedup.v1';
 
+  const SDK_BASE_URL = (document.currentScript && document.currentScript.src) || location.href;
+  function pokemonAvatarUrl(dexId) {
+    try {
+      return new URL('./splendor-pokemon/assets/' + dexId + '.webp', SDK_BASE_URL).href;
+    } catch {
+      return '/game/splendor-pokemon/assets/' + dexId + '.webp';
+    }
+  }
+
   const FALLBACK_CATALOG = [
-    { id: 'fr_none',   type: 'frame', name: '简约素框', rarity: 'free',      price: 0,    desc: '清爽克制的默认圆角边框。' },
-    { id: 'fr_leaf',   type: 'frame', name: '森野翠环', rarity: 'common',    price: 60,   desc: '桌游小馆经典祖母绿双层辉环。' },
-    { id: 'fr_bronze', type: 'frame', name: '复古铜章', rarity: 'common',    price: 120,  desc: '工业与木质棋盘风格的暖古铜框。' },
-    { id: 'fr_ice',    type: 'frame', name: '极寒冰晶', rarity: 'uncommon',  price: 220,  desc: '晶莹霜蓝冷光与冰棱折射质感。' },
-    { id: 'fr_flame',  type: 'frame', name: '炽焰徽环', rarity: 'uncommon',  price: 320,  desc: '热烈熔金赤焰脉动边框。' },
-    { id: 'fr_gold',   type: 'frame', name: '冠军鎏金', rarity: 'rare',      price: 480,  desc: '香槟金流光边框，彰显常胜底气。' },
-    { id: 'fr_nebula', type: 'frame', name: '星渊流光', rarity: 'rare',      price: 680,  desc: '深空星云霓虹渐变，暗夜最吸睛。' },
-    { id: 'fr_prism',  type: 'frame', name: '彩虹棱镜', rarity: 'legendary', price: 1000, desc: '全息幻彩缓慢流转的传说级光环。' },
-    { id: 'fr_master', type: 'frame', name: '大师王冠', rarity: 'legendary', price: 1500, desc: '黑金圣殿加冕皇冠徽标与呼吸金芒。' },
+    { id: 'fr_none',    type: 'frame', name: '简约素框', rarity: 'free',      price: 0,    desc: '清爽克制的默认圆角边框。' },
+    { id: 'fr_leaf',    type: 'frame', name: '森野翠环', rarity: 'common',    price: 60,   desc: '桌游小馆经典祖母绿双层辉环。' },
+    { id: 'fr_bronze',  type: 'frame', name: '复古铜章', rarity: 'common',    price: 120,  desc: '工业与木质棋盘风格的暖古铜框。' },
+    { id: 'fr_sakura',  type: 'frame', name: '樱花绯云', rarity: 'common',    price: 160,  desc: '柔和樱粉渐变光环，清新灵动。' },
+    { id: 'fr_ice',     type: 'frame', name: '极寒冰晶', rarity: 'uncommon',  price: 220,  desc: '晶莹霜蓝冷光与冰棱折射质感。' },
+    { id: 'fr_flame',   type: 'frame', name: '炽焰徽环', rarity: 'uncommon',  price: 320,  desc: '热烈熔金赤焰脉动边框。' },
+    { id: 'fr_thunder', type: 'frame', name: '十万伏特', rarity: 'uncommon',  price: 380,  desc: '金黄雷电脉冲边框，与电系宝可梦绝配。' },
+    { id: 'fr_gold',    type: 'frame', name: '冠军鎏金', rarity: 'rare',      price: 480,  desc: '香槟金流光边框，彰显常胜底气。' },
+    { id: 'fr_emerald', type: 'frame', name: '翡翠秘境', rarity: 'rare',      price: 580,  desc: '翠玉宝石流光双环，尊贵沉稳。' },
+    { id: 'fr_nebula',  type: 'frame', name: '星渊流光', rarity: 'rare',      price: 680,  desc: '深空星云霓虹渐变，暗夜最吸睛。' },
+    { id: 'fr_prism',   type: 'frame', name: '彩虹棱镜', rarity: 'legendary', price: 1000, desc: '全息幻彩缓慢流转的传说级光环。' },
+    { id: 'fr_master',  type: 'frame', name: '大师王冠', rarity: 'legendary', price: 1500, desc: '黑金圣殿加冕皇冠徽标与呼吸金芒。' },
+    { id: 'pk_25',  type: 'avatar', dexId: 25,  bg: '#fef3c7', name: '皮卡丘',   rarity: 'free', price: 0, desc: '关都人气电系搭档。' },
+    { id: 'pk_1',   type: 'avatar', dexId: 1,   bg: '#dcfce7', name: '妙蛙种子', rarity: 'free', price: 0, desc: '温柔可靠的草系初始伙伴。' },
+    { id: 'pk_3',   type: 'avatar', dexId: 3,   bg: '#bbf7d0', name: '妙蛙花',   rarity: 'free', price: 0, desc: '盛放巨花的草系霸主。' },
+    { id: 'pk_4',   type: 'avatar', dexId: 4,   bg: '#ffedd5', name: '小火龙',   rarity: 'free', price: 0, desc: '尾焰炽热的火系初始伙伴。' },
+    { id: 'pk_6',   type: 'avatar', dexId: 6,   bg: '#fed7aa', name: '喷火龙',   rarity: 'free', price: 0, desc: '冠军赤红的王牌烈焰飞龙。' },
+    { id: 'pk_7',   type: 'avatar', dexId: 7,   bg: '#e0f2fe', name: '杰尼龟',   rarity: 'free', price: 0, desc: '机灵可爱的水系初始伙伴。' },
+    { id: 'pk_9',   type: 'avatar', dexId: 9,   bg: '#bae6fd', name: '水箭龟',   rarity: 'free', price: 0, desc: '双炮齐发的重装水系王者。' },
+    { id: 'pk_133', type: 'avatar', dexId: 133, bg: '#f5ead6', name: '伊布',     rarity: 'free', price: 0, desc: '蕴含无限进化可能的人气萌宠。' },
+    { id: 'pk_132', type: 'avatar', dexId: 132, bg: '#f3e8ff', name: '百变怪',   rarity: 'free', price: 0, desc: '呆萌治愈的变形大师。' },
+    { id: 'pk_143', type: 'avatar', dexId: 143, bg: '#e2ece9', name: '卡比兽',   rarity: 'free', price: 0, desc: '稳如泰山的懒洋洋守护神。' },
+    { id: 'pk_131', type: 'avatar', dexId: 131, bg: '#dbeafe', name: '拉普拉斯', rarity: 'free', price: 0, desc: '乘风破浪的温柔海洋之歌。' },
+    { id: 'pk_12',  type: 'avatar', dexId: 12,  bg: '#ede9fe', name: '巴大蝶',   rarity: 'free', price: 0, desc: '翩翩起舞的鳞粉蝶影。' },
+    { id: 'pk_18',  type: 'avatar', dexId: 18,  bg: '#fef9c3', name: '大比鸟',   rarity: 'free', price: 0, desc: '驰骋长空的疾风之翼。' },
+    { id: 'pk_65',  type: 'avatar', dexId: 65,  bg: '#fef08a', name: '胡地',     rarity: 'free', price: 0, desc: '智商超群的超能力谋士。' },
+    { id: 'pk_68',  type: 'avatar', dexId: 68,  bg: '#e2e8f0', name: '怪力',     rarity: 'free', price: 0, desc: '四臂连击的格斗系豪杰。' },
+    { id: 'pk_94',  type: 'avatar', dexId: 94,  bg: '#ddd6fe', name: '耿鬼',     rarity: 'free', price: 0, desc: '坏笑登场的暗影幽灵之王。' },
+    { id: 'pk_142', type: 'avatar', dexId: 142, bg: '#e5e7eb', name: '化石翼龙', rarity: 'free', price: 0, desc: '来自远古天空的迅捷猎手。' },
+    { id: 'pk_147', type: 'avatar', dexId: 147, bg: '#dbeafe', name: '迷你龙',   rarity: 'free', price: 0, desc: '优雅神秘的传说幼龙。' },
+    { id: 'pk_149', type: 'avatar', dexId: 149, bg: '#ffedd5', name: '快龙',     rarity: 'free', price: 0, desc: '四天王渡的标志性准神龙系。' },
+    { id: 'pk_144', type: 'avatar', dexId: 144, bg: '#e0f2fe', name: '急冻鸟',   rarity: 'free', price: 0, desc: '冰封雪原的传说圣鸟。' },
+    { id: 'pk_145', type: 'avatar', dexId: 145, bg: '#fef3c7', name: '闪电鸟',   rarity: 'free', price: 0, desc: '掌控雷云的传说圣鸟。' },
+    { id: 'pk_146', type: 'avatar', dexId: 146, bg: '#fee2e2', name: '火焰鸟',   rarity: 'free', price: 0, desc: '浴火翱翔的传说圣鸟。' },
+    { id: 'pk_150', type: 'avatar', dexId: 150, bg: '#f3e8ff', name: '超梦',     rarity: 'free', price: 0, desc: '最强念力觉醒的传说宝可梦。' },
+    { id: 'pk_151', type: 'avatar', dexId: 151, bg: '#fce7f3', name: '梦幻',     rarity: 'free', price: 0, desc: '灵动神秘的幻之宝可梦。' },
     { id: 'av_dice',      type: 'avatar', icon: '🎲', bg: '#2f6549', name: '幸运骰子', rarity: 'free',      price: 0,   desc: '桌游小馆经典开局骰子。' },
     { id: 'av_coffee',    type: 'avatar', icon: '☕', bg: '#6b442a', name: '小馆手冲', rarity: 'free',      price: 0,   desc: '一杯热咖啡，开一盘好桌游。' },
     { id: 'av_cat',       type: 'avatar', icon: '🐱', bg: '#c07b39', name: '驻店橘猫', rarity: 'free',      price: 0,   desc: '爱趴在棋盘边观战的小馆吉祥物。' },
-    { id: 'av_pikachu',   type: 'avatar', icon: '⚡', bg: '#d49b1a', name: '雷光伙伴', rarity: 'common',    price: 80,  desc: '元气满满的十万伏特闪电徽章。' },
+    { id: 'av_pikachu',   type: 'avatar', icon: '⚡', bg: '#d49b1a', name: '雷光徽章', rarity: 'common',    price: 80,  desc: '元气满满的十万伏特闪电徽章。' },
     { id: 'av_wolf',      type: 'avatar', icon: '🐺', bg: '#3c4c6e', name: '银月孤狼', rarity: 'common',    price: 110, desc: '狼人杀与圆桌推理达人专属。' },
     { id: 'av_knight',    type: 'avatar', icon: '⚔️', bg: '#2c5577', name: '圆桌骑士', rarity: 'uncommon',  price: 160, desc: '阿瓦隆忠诚与智谋的象征。' },
     { id: 'av_fox',       type: 'avatar', icon: '🦊', bg: '#b84b2a', name: '绯红灵狐', rarity: 'uncommon',  price: 220, desc: '灵巧多变的策略玩家标志。' },
-    { id: 'av_dragon',    type: 'avatar', icon: '🐉', bg: '#8a2d2d', name: '烈焰飞龙', rarity: 'rare',      price: 360, desc: '四天王级气场，震慑全场牌桌。' },
+    { id: 'av_dragon',    type: 'avatar', icon: '🐉', bg: '#8a2d2d', name: '烈焰龙纹', rarity: 'rare',      price: 360, desc: '四天王级气场，震慑全场牌桌。' },
     { id: 'av_astronaut', type: 'avatar', icon: '🌌', bg: '#2d2359', name: '星渊旅人', rarity: 'rare',      price: 450, desc: '游历星河卡牌与未知宇宙的旅者。' },
     { id: 'av_crown',     type: 'avatar', icon: '👑', bg: '#262118', name: '馆长王冠', rarity: 'legendary', price: 750, desc: '桌游小馆殿堂级荣誉象征。' },
     { id: 'ti_guest',      type: 'title', name: '新晋桌客',   rarity: 'free',      price: 0,   desc: '初来乍到，请多指教。' },
@@ -284,10 +320,11 @@
   function renderAvatarHtml(opts = {}) {
     const size = Number(opts.size) || 34;
     const snap = getState();
-    const av = catalogMap[opts.avatarId] || (snap.isMember ? snap.avatar : catalogMap.av_dice);
+    const av = catalogMap[opts.avatarId] || (snap.isMember ? snap.avatar : catalogMap.pk_25 || catalogMap.av_dice);
     const frId = opts.frameId || (snap.isMember ? snap.frame.id : 'fr_none');
-    const innerImg = opts.imgSrc
-      ? `<img class="hub-av-img" src="${esc(opts.imgSrc)}" alt="">`
+    const imgSrc = opts.imgSrc || (av.dexId ? pokemonAvatarUrl(av.dexId) : '');
+    const innerImg = imgSrc
+      ? `<img class="hub-av-img" src="${esc(imgSrc)}" alt="" loading="lazy">`
       : `<span class="hub-av-icon" aria-hidden="true">${av.icon || '🎲'}</span>`;
     const crown = frId === 'fr_master' ? '<i class="hub-av-crown" aria-hidden="true">👑</i>' : '';
     return `<span class="hub-av-wrap hub-frame-${esc(frId)}" style="--hub-av-size:${size}px;--hub-av-bg:${esc(av.bg || '#2f6549')}">${crown}<span class="hub-av-core">${innerImg}</span></span>`;
@@ -341,8 +378,8 @@
         width: 100%;
         height: 100%;
         object-fit: contain;
-        background: #eef4e9;
-        padding: 2px;
+        background: transparent;
+        padding: 1px;
       }
       .hub-av-crown {
         position: absolute;
@@ -357,7 +394,7 @@
         pointer-events: none;
       }
 
-      /* 9 Collectible Avatar Frames */
+      /* 12 Collectible Avatar Frames */
       .hub-frame-fr_none { background: rgba(148, 163, 154, 0.45); padding: 2px; }
       .hub-frame-fr_leaf {
         background: linear-gradient(135deg, #34d399, #15803d, #86efac);
@@ -367,6 +404,10 @@
         background: linear-gradient(135deg, #f3c18c, #9a5b25, #e2a463, #783f15);
         box-shadow: 0 0 0 1px rgba(180, 108, 45, 0.6), 0 2px 6px rgba(120, 63, 21, 0.35);
       }
+      .hub-frame-fr_sakura {
+        background: linear-gradient(135deg, #fbcfe8, #f472b6, #fda4af, #fce7f3);
+        box-shadow: 0 0 0 1.5px rgba(244, 114, 182, 0.55), 0 0 10px rgba(244, 114, 182, 0.4);
+      }
       .hub-frame-fr_ice {
         background: linear-gradient(135deg, #e0f2fe, #38bdf8, #818cf8, #bae6fd);
         box-shadow: 0 0 0 1.5px rgba(125, 211, 252, 0.7), 0 0 11px rgba(56, 189, 248, 0.55);
@@ -375,9 +416,17 @@
         background: linear-gradient(135deg, #fde047, #f97316, #dc2626, #fb923c);
         animation: hubFlamePulse 2.4s ease-in-out infinite;
       }
+      .hub-frame-fr_thunder {
+        background: linear-gradient(135deg, #fef08a, #facc15, #f59e0b, #fef9c3);
+        box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.8), 0 0 12px rgba(245, 158, 11, 0.65);
+      }
       .hub-frame-fr_gold {
         background: linear-gradient(135deg, #fef08a, #eab308, #ca8a04, #fef9c3, #d97706);
         box-shadow: 0 0 0 1.5px #fde047, 0 0 12px rgba(234, 179, 8, 0.6);
+      }
+      .hub-frame-fr_emerald {
+        background: linear-gradient(135deg, #a7f3d0, #10b981, #047857, #34d399, #6ee7b7);
+        box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.75), 0 0 13px rgba(16, 185, 129, 0.6);
       }
       .hub-frame-fr_nebula {
         background: linear-gradient(135deg, #c084fc, #6366f1, #22d3ee, #ec4899);
@@ -731,6 +780,45 @@
         cursor: pointer;
       }
       .hub-danger-btn:hover { background: #fde4e4; }
+      .hub-priv-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        padding: 1px 7px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #fde047, #f59e0b);
+        color: #291a03;
+        font-size: 10.5px;
+        font-weight: 800;
+      }
+      .hub-avatar-gallery {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .hub-av-tile {
+        display: grid;
+        justify-items: center;
+        gap: 4px;
+        padding: 8px 4px;
+        border-radius: 11px;
+        border: 1.5px solid #d9e3da;
+        background: #ffffff;
+        color: #1f2b24;
+        cursor: pointer;
+        transition: border-color .15s, transform .12s, background .15s;
+      }
+      .hub-av-tile:hover:not(:disabled) { border-color: #367d57; background: #f2f9f1; transform: translateY(-1px); }
+      .hub-av-tile.equipped { border-color: #1f7a4c; background: #e6f5e3; box-shadow: 0 0 0 1px #7bc893; }
+      .hub-av-tile strong { font-size: 11.5px; font-weight: 700; line-height: 1.2; text-align: center; }
+      .hub-av-tile small { font-size: 10px; color: #15803d; font-weight: 700; }
+      :root[data-theme="dark"] .hub-av-tile { background: #242d27; border-color: #35443a; color: #e8f1e9; }
+      :root[data-theme="dark"] .hub-av-tile:hover:not(:disabled) { border-color: #5ea37c; background: #2c3830; }
+      :root[data-theme="dark"] .hub-av-tile.equipped { border-color: #4ade80; background: #1e3528; }
+      :root[data-theme="dark"] .hub-av-tile small { color: #86efac; }
+      @media (max-width: 480px) {
+        .hub-avatar-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
 
       /* Dark theme support for Personal Center modal */
       :root[data-theme="dark"] .hub-modal-card { background: #1d241f; color: #ecf3ec; border-color: #35443a; }
@@ -975,7 +1063,12 @@
     modalState.error = '';
     modalState.notice = '';
     if (act === 'close') { closeModal(); return; }
-    if (act === 'tab') { modalState.tab = id; renderModal(); return; }
+    if (act === 'tab') {
+      modalState.tab = id;
+      if (btn.dataset.shopType) modalState.shopType = btn.dataset.shopType;
+      renderModal();
+      return;
+    }
     if (act === 'auth-mode') { modalState.authMode = id; renderModal(); return; }
     if (act === 'shop-type') { modalState.shopType = id; renderModal(); return; }
     if (act === 'set-theme') { applyThemePref(id); return; }
@@ -1042,7 +1135,7 @@
 
   function renderItemPreview(item, snap) {
     if (item.type === 'frame') {
-      return renderAvatarHtml({ size: 42, avatarId: snap.isMember ? snap.user.avatarId : 'av_dice', frameId: item.id });
+      return renderAvatarHtml({ size: 42, avatarId: snap.isMember ? snap.user.avatarId : 'pk_25', frameId: item.id });
     }
     if (item.type === 'avatar') {
       return renderAvatarHtml({ size: 42, avatarId: item.id, frameId: snap.isMember ? snap.user.frameId : 'fr_none' });
@@ -1051,15 +1144,43 @@
   }
 
   function renderShopBody(snap, ownedOnly) {
-    const types = [['frame', '头像边框'], ['avatar', '会员头像'], ['title', '专属称号']];
-    const ownedSet = new Set(snap.isMember ? snap.user.owned : ['av_dice', 'av_coffee', 'av_cat', 'fr_none', 'ti_guest']);
-    const list = catalog.filter(item =>
-      item.type === modalState.shopType && (!ownedOnly || ownedSet.has(item.id))
-    );
+    const types = [['frame', '头像边框'], ['avatar', ownedOnly ? '宝可梦与头像' : '限定头像'], ['title', '专属称号']];
+    const freeIds = catalog.filter(i => i.price === 0).map(i => i.id);
+    const ownedSet = new Set(snap.isMember ? snap.user.owned : freeIds);
+    const list = catalog.filter(item => {
+      if (item.type !== modalState.shopType) return false;
+      if (ownedOnly) return ownedSet.has(item.id);
+      // In shop: for avatar tab show paid badges (free 24 Pokemon avatars live neatly in Wardrobe)
+      if (modalState.shopType === 'avatar') return item.price > 0;
+      return true;
+    });
 
     const filterRow = `<div class="hub-shop-filters">${types.map(([k, lbl]) =>
       `<button type="button" class="hub-chip${modalState.shopType === k ? ' active' : ''}" data-hub-act="shop-type" data-id="${k}">${lbl}</button>`
     ).join('')}<span style="margin-left:auto;font-size:12px;font-weight:800;color:#b45309;align-self:center;">🪙 ${snap.points} 积分</span></div>`;
+
+    const extraTip = (!ownedOnly && modalState.shopType === 'avatar')
+      ? `<div class="hub-guest-hint" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span>⚡ 已免费开放 <strong>24 只关都宝可梦高清头像</strong>，登录后可在「我的装扮」直接切换！</span>
+          <button type="button" class="hub-btn primary" data-hub-act="tab" data-id="wardrobe">去选宝可梦头像 →</button>
+        </div>`
+      : '';
+
+    // Compact 4-column Pokemon & Avatar picker gallery inside Wardrobe
+    if (ownedOnly && modalState.shopType === 'avatar') {
+      const tiles = list.map(item => {
+        const equipped = snap.isMember && snap.user.avatarId === item.id;
+        return `<button type="button" class="hub-av-tile${equipped ? ' equipped' : ''}" data-hub-act="${snap.isMember ? 'equip' : 'tab'}" data-id="${snap.isMember ? item.id : 'profile'}"${modalState.busy ? ' disabled' : ''}>
+          ${renderAvatarHtml({ size: 46, avatarId: item.id, frameId: snap.isMember ? snap.user.frameId : 'fr_none' })}
+          <strong>${esc(item.name)}</strong>
+          ${equipped ? '<small>✓ 使用中</small>' : (item.dexId ? '<small style="color:#6d7d73;">宝可梦</small>' : '')}
+        </button>`;
+      }).join('');
+      const guestNote = !snap.isMember
+        ? '<p class="hub-guest-hint">当前为游客预览。免费注册/登录会员后，即可一键佩戴全部 24 只关都宝可梦头像！</p>'
+        : '';
+      return filterRow + guestNote + `<div class="hub-avatar-gallery">${tiles}</div>`;
+    }
 
     const cards = list.map(item => {
       const owned = ownedSet.has(item.id);
@@ -1090,13 +1211,13 @@
         </div>
         <p class="hub-item-desc">${esc(item.desc)}</p>
         <div class="hub-item-foot">
-          <span class="hub-price">${item.price > 0 ? '🪙 ' + item.price : '免费'}</span>
+          <span class="hub-price">${snap.user?.isPrivileged && item.price > 0 ? '👑 特权免费' : item.price > 0 ? '🪙 ' + item.price : '免费'}</span>
           ${actionHtml}
         </div>
       </div>`;
     }).join('');
 
-    return filterRow + `<div class="hub-shop-grid">${cards}</div>`;
+    return filterRow + extraTip + `<div class="hub-shop-grid">${cards}</div>`;
   }
 
   function renderProfileBody(snap) {
@@ -1141,8 +1262,8 @@
     return `<div class="hub-profile-card">
         ${renderAvatarHtml({ size: 58 })}
         <div class="hub-profile-meta">
-          <div class="hub-profile-name">${esc(u.nickname)} <span class="hub-title-tag">${esc(snap.title.name)}</span></div>
-          <div class="hub-profile-sub">@${esc(u.username)} · 入馆第 ${st.joinedDays} 天</div>
+          <div class="hub-profile-name">${esc(u.nickname)} <span class="hub-title-tag">${esc(snap.title.name)}</span>${u.isPrivileged ? ' <span class="hub-priv-tag">👑 特权账号</span>' : ''}</div>
+          <div class="hub-profile-sub">@${esc(u.username)} · 入馆第 ${st.joinedDays} 天${u.isPrivileged ? ' · 全商城装扮已解锁' : ''}</div>
           ${u.bio ? `<div class="hub-profile-bio">${esc(u.bio)}</div>` : ''}
         </div>
         <div class="hub-pts-box"><b>🪙 ${u.points}</b><small>可用积分</small></div>
@@ -1161,7 +1282,8 @@
         <button type="button" class="hub-btn primary" data-hub-act="checkin"${modalState.busy || u.checkedInToday ? ' disabled' : ''}>
           ${u.checkedInToday ? `✓ 今日已签到（连签 ${u.checkinStreak} 天）` : '📅 每日签到 +10 积分'}
         </button>
-        <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop">✨ 积分商城</button>
+        <button type="button" class="hub-btn" data-hub-act="tab" data-id="wardrobe" data-shop-type="avatar">⚡ 换宝可梦头像</button>
+        <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop" data-shop-type="frame">✨ 边框商城</button>
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="settings">⚙️ 账号设置</button>
       </div>
       ${logsHtml}`;
