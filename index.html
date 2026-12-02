@@ -168,6 +168,18 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       let renderMemberPillRef = () => {};
+      const quickThemeBtn = document.getElementById("quick-theme-btn");
+      const quickLangBtn = document.getElementById("quick-lang-btn");
+      const SUN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+      const MOON_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+      const isDarkNow = () => (root.dataset.theme ?? (systemTheme.matches ? "dark" : "light")) === "dark";
+      const syncQuickThemeBtn = () => {
+        if (!quickThemeBtn) return;
+        const dark = isDarkNow();
+        quickThemeBtn.innerHTML = dark ? SUN_ICON : MOON_ICON;
+        quickThemeBtn.setAttribute("aria-pressed", String(dark));
+        quickThemeBtn.title = dark ? (activeLang === "en" ? "Switch to light mode" : "切换浅色模式") : (activeLang === "en" ? "Switch to dark mode" : "切换深色模式");
+      };
       const getThemePref = () => {
         try {
           const saved = localStorage.getItem(themeStorageKey);
@@ -183,7 +195,12 @@
           delete root.dataset.theme;
           try { localStorage.removeItem(themeStorageKey); } catch {}
         }
+        syncQuickThemeBtn();
       };
+      if (quickThemeBtn) {
+        quickThemeBtn.addEventListener("click", () => setThemePref(isDarkNow() ? "light" : "dark"));
+      }
+      systemTheme.addEventListener("change", syncQuickThemeBtn);
 
       // Category filtering & View mode switcher
       const items = [...document.querySelectorAll(".games > li[data-modes]")];
@@ -333,8 +350,17 @@
         const visible = items.filter(el => !el.hidden).length;
         updateCountText(visible);
         if (lastPresenceData) renderPresence(lastPresenceData);
+        if (quickLangBtn) {
+          quickLangBtn.textContent = activeLang === "en" ? "中" : "EN";
+          quickLangBtn.title = activeLang === "en" ? "切换为简体中文" : "Switch to English";
+        }
+        syncQuickThemeBtn();
         try { localStorage.setItem(langStorageKey, activeLang); } catch {}
         renderMemberPillRef();
+      }
+
+      if (quickLangBtn) {
+        quickLangBtn.addEventListener("click", () => applyLang(activeLang === "en" ? "zh" : "en"));
       }
 
       for (const btn of filterButtons) {
@@ -1009,6 +1035,30 @@
       gap: .25rem .65rem;
     }
 
+    /* Compact minimal icon buttons next to user pill */
+    .top-icon-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid var(--topbar-pill-border);
+      border-radius: 50%;
+      background: var(--topbar-pill-bg);
+      color: var(--topbar-fg);
+      font: inherit;
+      font-size: .72rem;
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+      flex-shrink: 0;
+    }
+    .top-icon-btn svg { width: 15px; height: 15px; display: block; }
+    .top-icon-btn:hover { border-color: var(--topbar-fg); background: rgba(255, 255, 255, 0.17); }
+    .top-icon-btn:focus-visible { outline: 2px solid var(--topbar-fg); outline-offset: 2px; }
+
     /* Personal Center top-bar button */
     .member-pill {
       display: inline-flex;
@@ -1038,9 +1088,12 @@
       font-size: .78rem;
     }
     @media (max-width: 38.99rem) {
-      .member-pill { min-height: 32px; padding: .18rem .66rem .18rem .28rem; font-size: .78rem; gap: .34rem; }
-      .member-name { max-width: 84px; }
-      .member-guest-dot { width: 22px; height: 22px; font-size: .72rem; }
+      .header-actions { gap: .32rem; }
+      .top-icon-btn { width: 28px; height: 28px; font-size: .66rem; }
+      .top-icon-btn svg { width: 13.5px; height: 13.5px; }
+      .member-pill { min-height: 30px; padding: .16rem .6rem .16rem .24rem; font-size: .76rem; gap: .3rem; }
+      .member-name { max-width: 72px; }
+      .member-guest-dot { width: 21px; height: 21px; font-size: .7rem; }
       .online-inline { font-size: .74rem; }
     }
 
@@ -1060,6 +1113,8 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="top-icon-btn" id="quick-theme-btn" type="button" aria-label="切换明暗主题" title="切换深色模式"></button>
+        <button class="top-icon-btn" id="quick-lang-btn" type="button" aria-label="切换中英文" title="Switch to English">EN</button>
         <button class="member-pill" id="hub-member-btn" type="button" title="游客模式 · 点击进入个人中心">
           <span class="member-guest-dot" aria-hidden="true">👤</span>
           <span class="member-name">游客</span>
