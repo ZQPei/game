@@ -1,0 +1,954 @@
+// 桌游小馆 · Board & Brew 全站共享会员与积分商城 SDK
+// 可在首页及所有子游戏（如 ../member-sdk.js）直接引入，共享登录态、积分、头像与头像边框。
+(function () {
+  if (window.HubMember) return;
+
+  const API_BASE = 'https://hub-api.zqlab.top';
+  const TOKEN_KEY = 'board-brew.member.token.v1';
+  const USER_CACHE_KEY = 'board-brew.member.user.v1';
+  const GUEST_PTS_KEY = 'board-brew.guest.points.v1';
+  const GUEST_DEDUP_KEY = 'board-brew.guest.dedup.v1';
+
+  const FALLBACK_CATALOG = [
+    { id: 'fr_none',   type: 'frame', name: '简约素框', rarity: 'free',      price: 0,    desc: '清爽克制的默认圆角边框。' },
+    { id: 'fr_leaf',   type: 'frame', name: '森野翠环', rarity: 'common',    price: 60,   desc: '桌游小馆经典祖母绿双层辉环。' },
+    { id: 'fr_bronze', type: 'frame', name: '复古铜章', rarity: 'common',    price: 120,  desc: '工业与木质棋盘风格的暖古铜框。' },
+    { id: 'fr_ice',    type: 'frame', name: '极寒冰晶', rarity: 'uncommon',  price: 220,  desc: '晶莹霜蓝冷光与冰棱折射质感。' },
+    { id: 'fr_flame',  type: 'frame', name: '炽焰徽环', rarity: 'uncommon',  price: 320,  desc: '热烈熔金赤焰脉动边框。' },
+    { id: 'fr_gold',   type: 'frame', name: '冠军鎏金', rarity: 'rare',      price: 480,  desc: '香槟金流光边框，彰显常胜底气。' },
+    { id: 'fr_nebula', type: 'frame', name: '星渊流光', rarity: 'rare',      price: 680,  desc: '深空星云霓虹渐变，暗夜最吸睛。' },
+    { id: 'fr_prism',  type: 'frame', name: '彩虹棱镜', rarity: 'legendary', price: 1000, desc: '全息幻彩缓慢流转的传说级光环。' },
+    { id: 'fr_master', type: 'frame', name: '大师王冠', rarity: 'legendary', price: 1500, desc: '黑金圣殿加冕皇冠徽标与呼吸金芒。' },
+    { id: 'av_dice',      type: 'avatar', icon: '🎲', bg: '#2f6549', name: '幸运骰子', rarity: 'free',      price: 0,   desc: '桌游小馆经典开局骰子。' },
+    { id: 'av_coffee',    type: 'avatar', icon: '☕', bg: '#6b442a', name: '小馆手冲', rarity: 'free',      price: 0,   desc: '一杯热咖啡，开一盘好桌游。' },
+    { id: 'av_cat',       type: 'avatar', icon: '🐱', bg: '#c07b39', name: '驻店橘猫', rarity: 'free',      price: 0,   desc: '爱趴在棋盘边观战的小馆吉祥物。' },
+    { id: 'av_pikachu',   type: 'avatar', icon: '⚡', bg: '#d49b1a', name: '雷光伙伴', rarity: 'common',    price: 80,  desc: '元气满满的十万伏特闪电徽章。' },
+    { id: 'av_wolf',      type: 'avatar', icon: '🐺', bg: '#3c4c6e', name: '银月孤狼', rarity: 'common',    price: 110, desc: '狼人杀与圆桌推理达人专属。' },
+    { id: 'av_knight',    type: 'avatar', icon: '⚔️', bg: '#2c5577', name: '圆桌骑士', rarity: 'uncommon',  price: 160, desc: '阿瓦隆忠诚与智谋的象征。' },
+    { id: 'av_fox',       type: 'avatar', icon: '🦊', bg: '#b84b2a', name: '绯红灵狐', rarity: 'uncommon',  price: 220, desc: '灵巧多变的策略玩家标志。' },
+    { id: 'av_dragon',    type: 'avatar', icon: '🐉', bg: '#8a2d2d', name: '烈焰飞龙', rarity: 'rare',      price: 360, desc: '四天王级气场，震慑全场牌桌。' },
+    { id: 'av_astronaut', type: 'avatar', icon: '🌌', bg: '#2d2359', name: '星渊旅人', rarity: 'rare',      price: 450, desc: '游历星河卡牌与未知宇宙的旅者。' },
+    { id: 'av_crown',     type: 'avatar', icon: '👑', bg: '#262118', name: '馆长王冠', rarity: 'legendary', price: 750, desc: '桌游小馆殿堂级荣誉象征。' },
+    { id: 'ti_guest',      type: 'title', name: '新晋桌客',   rarity: 'free',      price: 0,   desc: '初来乍到，请多指教。' },
+    { id: 'ti_regular',    type: 'title', name: '常驻茶客',   rarity: 'common',    price: 80,  desc: '桌游小馆的熟面孔。' },
+    { id: 'ti_strategist', type: 'title', name: '关都策略家', rarity: 'uncommon',  price: 180, desc: '步步为营，掌控全场节奏。' },
+    { id: 'ti_collector',  type: 'title', name: '宝石收藏家', rarity: 'uncommon',  price: 320, desc: '精挑细选每一张高分收藏。' },
+    { id: 'ti_champion',   type: 'title', name: '冠军挑战者', rarity: 'rare',      price: 550, desc: '迎战大师 AI 依然从容破局。' },
+    { id: 'ti_legend',     type: 'title', name: '传说驯兽师', rarity: 'legendary', price: 900, desc: '桌游小馆的传奇人物。' },
+  ];
+
+  const RARITY_LABELS = { free: '免费', common: '普通', uncommon: '罕见', rare: '稀有', legendary: '传说' };
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[c]);
+
+  let token = '';
+  let user = null;
+  let logs = [];
+  let catalog = FALLBACK_CATALOG.slice();
+  let catalogMap = Object.fromEntries(catalog.map(i => [i.id, i]));
+  let guestPoints = 0;
+  let listeners = new Set();
+  let modalEl = null;
+  let modalState = { tab: 'profile', authMode: 'login', shopType: 'frame', notice: '', error: '', busy: false };
+
+  function loadLocal() {
+    try {
+      token = localStorage.getItem(TOKEN_KEY) || '';
+      const cached = JSON.parse(localStorage.getItem(USER_CACHE_KEY) || 'null');
+      if (token && cached && cached.id) user = cached;
+      guestPoints = Math.max(0, Math.floor(Number(localStorage.getItem(GUEST_PTS_KEY)) || 0));
+    } catch {}
+  }
+
+  function saveLocal() {
+    try {
+      if (token && user) {
+        localStorage.setItem(TOKEN_KEY, token);
+        localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_CACHE_KEY);
+      }
+      localStorage.setItem(GUEST_PTS_KEY, String(guestPoints));
+    } catch {}
+  }
+
+  function getState() {
+    const isMember = Boolean(token && user);
+    const av = catalogMap[user?.avatarId] || catalogMap.av_dice;
+    const fr = catalogMap[user?.frameId] || catalogMap.fr_none;
+    const ti = catalogMap[user?.titleId] || catalogMap.ti_guest;
+    return {
+      isMember,
+      user,
+      logs,
+      guestPoints,
+      points: isMember ? user.points : guestPoints,
+      avatar: av,
+      frame: fr,
+      title: ti,
+      catalog,
+    };
+  }
+
+  function notify() {
+    const snap = getState();
+    for (const fn of listeners) {
+      try { fn(snap); } catch {}
+    }
+    if (modalEl && !modalEl.hidden) renderModal();
+  }
+
+  function setCatalog(items) {
+    if (!Array.isArray(items) || !items.length) return;
+    catalog = items;
+    catalogMap = Object.fromEntries(items.map(i => [i.id, i]));
+  }
+
+  async function api(path, opts = {}) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (token) headers.Authorization = 'Bearer ' + token;
+    const res = await fetch(API_BASE + path, {
+      method: opts.method || 'GET',
+      headers,
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      cache: 'no-store',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const err = new Error(data.error || '请求失败，请稍后重试。');
+      err.status = res.status;
+      throw err;
+    }
+    return data;
+  }
+
+  async function refresh() {
+    try {
+      if (!token) {
+        const shopRes = await api('/api/shop').catch(() => null);
+        if (shopRes?.items) setCatalog(shopRes.items);
+        notify();
+        return getState();
+      }
+      const data = await api('/api/member/me');
+      if (data.shop) setCatalog(data.shop);
+      if (data.user) {
+        user = data.user;
+        logs = Array.isArray(data.logs) ? data.logs : [];
+        saveLocal();
+      }
+    } catch (err) {
+      if (err?.status === 401) {
+        token = '';
+        user = null;
+        logs = [];
+        saveLocal();
+      }
+    }
+    notify();
+    return getState();
+  }
+
+  async function register({ username, password, nickname }) {
+    const data = await api('/api/auth/register', {
+      method: 'POST',
+      body: { username, password, nickname, guestPoints },
+    });
+    token = data.token;
+    user = data.user;
+    logs = Array.isArray(data.logs) ? data.logs : [];
+    guestPoints = 0;
+    try { localStorage.removeItem(GUEST_DEDUP_KEY); } catch {}
+    saveLocal();
+    notify();
+    return data;
+  }
+
+  async function login({ username, password }) {
+    const data = await api('/api/auth/login', {
+      method: 'POST',
+      body: { username, password },
+    });
+    token = data.token;
+    user = data.user;
+    logs = Array.isArray(data.logs) ? data.logs : [];
+    saveLocal();
+    notify();
+    return data;
+  }
+
+  async function logout() {
+    try { if (token) await api('/api/auth/logout', { method: 'POST', body: {} }); } catch {}
+    token = '';
+    user = null;
+    logs = [];
+    saveLocal();
+    notify();
+  }
+
+  async function checkin() {
+    const data = await api('/api/member/checkin', { method: 'POST', body: {} });
+    if (data.user) user = data.user;
+    if (data.logs) logs = data.logs;
+    saveLocal();
+    notify();
+    return data;
+  }
+
+  async function buy(itemId) {
+    const data = await api('/api/member/buy', { method: 'POST', body: { itemId } });
+    if (data.user) user = data.user;
+    if (data.logs) logs = data.logs;
+    saveLocal();
+    notify();
+    return data;
+  }
+
+  async function equip(patch) {
+    const data = await api('/api/member/equip', { method: 'POST', body: patch });
+    if (data.user) user = data.user;
+    saveLocal();
+    notify();
+    return data;
+  }
+
+  async function awardPoints({ game, delta, reason, dedupKey }) {
+    const amount = Math.max(0, Math.floor(Number(delta) || 0));
+    if (!amount) return { mode: token && user ? 'member' : 'guest', awarded: 0 };
+
+    if (token && user) {
+      try {
+        const data = await api('/api/member/award', {
+          method: 'POST',
+          body: { game, delta: amount, reason, dedupKey },
+        });
+        if (data.user) user = data.user;
+        if (data.logs) logs = data.logs;
+        saveLocal();
+        notify();
+        return { mode: 'member', ...data };
+      } catch (err) {
+        if (err?.status === 401) {
+          token = '';
+          user = null;
+          saveLocal();
+          notify();
+        } else {
+          return { mode: 'member', awarded: 0, error: err.message };
+        }
+      }
+    }
+
+    // Guest local points accumulation (mergeable on registration up to 80 pts)
+    try {
+      const seen = new Set(JSON.parse(localStorage.getItem(GUEST_DEDUP_KEY) || '[]'));
+      if (dedupKey && seen.has(dedupKey)) return { mode: 'guest', awarded: 0, duplicate: true, guestPoints };
+      if (dedupKey) {
+        seen.add(dedupKey);
+        localStorage.setItem(GUEST_DEDUP_KEY, JSON.stringify([...seen].slice(-40)));
+      }
+    } catch {}
+    guestPoints = Math.min(80, guestPoints + amount);
+    saveLocal();
+    notify();
+    return { mode: 'guest', awarded: amount, guestPoints, cap: 80 };
+  }
+
+  function renderAvatarHtml(opts = {}) {
+    const size = Number(opts.size) || 34;
+    const snap = getState();
+    const av = catalogMap[opts.avatarId] || (snap.isMember ? snap.avatar : catalogMap.av_dice);
+    const frId = opts.frameId || (snap.isMember ? snap.frame.id : 'fr_none');
+    const innerImg = opts.imgSrc
+      ? `<img class="hub-av-img" src="${esc(opts.imgSrc)}" alt="">`
+      : `<span class="hub-av-icon" aria-hidden="true">${av.icon || '🎲'}</span>`;
+    const crown = frId === 'fr_master' ? '<i class="hub-av-crown" aria-hidden="true">👑</i>' : '';
+    return `<span class="hub-av-wrap hub-frame-${esc(frId)}" style="--hub-av-size:${size}px;--hub-av-bg:${esc(av.bg || '#2f6549')}">${crown}<span class="hub-av-core">${innerImg}</span></span>`;
+  }
+
+  // -------------------- Styles & Unified Member Modal --------------------
+
+  function injectStyles() {
+    if (document.getElementById('hub-member-sdk-style')) return;
+    const style = document.createElement('style');
+    style.id = 'hub-member-sdk-style';
+    style.textContent = `
+      @keyframes hubPrismSpin { to { transform: rotate(360deg); } }
+      @keyframes hubMasterGlow {
+        0%, 100% { box-shadow: 0 0 0 2px #facc15, 0 0 10px rgba(250, 204, 21, 0.55); }
+        50% { box-shadow: 0 0 0 2.5px #fde047, 0 0 18px rgba(250, 204, 21, 0.9); }
+      }
+      @keyframes hubFlamePulse {
+        0%, 100% { box-shadow: 0 0 0 2px #f97316, 0 0 8px rgba(239, 68, 68, 0.5); }
+        50% { box-shadow: 0 0 0 2.5px #fb923c, 0 0 14px rgba(249, 115, 22, 0.8); }
+      }
+
+      .hub-av-wrap {
+        position: relative;
+        display: inline-grid;
+        place-items: center;
+        width: var(--hub-av-size, 34px);
+        height: var(--hub-av-size, 34px);
+        border-radius: 50%;
+        padding: 2.5px;
+        flex-shrink: 0;
+        background: rgba(255, 255, 255, 0.25);
+        box-sizing: border-box;
+      }
+      .hub-av-core {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        border-radius: 50%;
+        background: var(--hub-av-bg, #2f6549);
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+      }
+      .hub-av-icon {
+        font-size: calc(var(--hub-av-size, 34px) * 0.5);
+        line-height: 1;
+      }
+      .hub-av-img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background: #eef4e9;
+        padding: 2px;
+      }
+      .hub-av-crown {
+        position: absolute;
+        top: calc(var(--hub-av-size, 34px) * -0.28);
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: calc(var(--hub-av-size, 34px) * 0.34);
+        font-style: normal;
+        line-height: 1;
+        z-index: 3;
+        filter: drop-shadow(0 1px 2px rgba(0,0,0,0.45));
+        pointer-events: none;
+      }
+
+      /* 9 Collectible Avatar Frames */
+      .hub-frame-fr_none { background: rgba(148, 163, 154, 0.45); padding: 2px; }
+      .hub-frame-fr_leaf {
+        background: linear-gradient(135deg, #34d399, #15803d, #86efac);
+        box-shadow: 0 0 0 1.5px rgba(52, 211, 153, 0.45), 0 0 8px rgba(34, 197, 94, 0.35);
+      }
+      .hub-frame-fr_bronze {
+        background: linear-gradient(135deg, #f3c18c, #9a5b25, #e2a463, #783f15);
+        box-shadow: 0 0 0 1px rgba(180, 108, 45, 0.6), 0 2px 6px rgba(120, 63, 21, 0.35);
+      }
+      .hub-frame-fr_ice {
+        background: linear-gradient(135deg, #e0f2fe, #38bdf8, #818cf8, #bae6fd);
+        box-shadow: 0 0 0 1.5px rgba(125, 211, 252, 0.7), 0 0 11px rgba(56, 189, 248, 0.55);
+      }
+      .hub-frame-fr_flame {
+        background: linear-gradient(135deg, #fde047, #f97316, #dc2626, #fb923c);
+        animation: hubFlamePulse 2.4s ease-in-out infinite;
+      }
+      .hub-frame-fr_gold {
+        background: linear-gradient(135deg, #fef08a, #eab308, #ca8a04, #fef9c3, #d97706);
+        box-shadow: 0 0 0 1.5px #fde047, 0 0 12px rgba(234, 179, 8, 0.6);
+      }
+      .hub-frame-fr_nebula {
+        background: linear-gradient(135deg, #c084fc, #6366f1, #22d3ee, #ec4899);
+        box-shadow: 0 0 0 1.5px rgba(192, 132, 252, 0.7), 0 0 13px rgba(99, 102, 241, 0.65);
+      }
+      .hub-frame-fr_prism {
+        overflow: visible;
+        padding: 3px;
+        background: transparent;
+      }
+      .hub-frame-fr_prism::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        background: conic-gradient(#f43f5e, #f59e0b, #22c55e, #06b6d4, #6366f1, #ec4899, #f43f5e);
+        animation: hubPrismSpin 4s linear infinite;
+        box-shadow: 0 0 12px rgba(236, 72, 153, 0.45);
+      }
+      .hub-frame-fr_master {
+        padding: 3px;
+        background: linear-gradient(135deg, #fef08a, #ca8a04, #1c1917, #facc15, #fef08a);
+        animation: hubMasterGlow 2.4s ease-in-out infinite;
+      }
+
+      /* Member Modal Overlay */
+      .hub-modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483500;
+        background: rgba(12, 24, 18, 0.62);
+        backdrop-filter: blur(4px);
+        display: grid;
+        place-items: center;
+        padding: 14px;
+        font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      }
+      .hub-modal-backdrop[hidden] { display: none; }
+      .hub-modal-card {
+        width: min(560px, 100%);
+        max-height: 88vh;
+        overflow: auto;
+        background: #fafbf7;
+        color: #1d2822;
+        border-radius: 18px;
+        border: 1px solid #d4dfd5;
+        box-shadow: 0 22px 60px rgba(8, 22, 15, 0.38);
+        padding: 18px;
+        box-sizing: border-box;
+      }
+      .hub-modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .hub-modal-head h2 { margin: 0; font-size: 19px; font-weight: 800; color: #163024; }
+      .hub-close-btn {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid #d2ddd4;
+        background: #eff4ec;
+        color: #294034;
+        font-size: 18px;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .hub-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        margin-bottom: 14px;
+        padding: 4px;
+        border-radius: 12px;
+        background: #ebf0e8;
+      }
+      .hub-tab {
+        border: 0;
+        border-radius: 9px;
+        padding: 7px 8px;
+        background: transparent;
+        color: #536459;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .hub-tab.active { background: #1f4432; color: #f6faf4; }
+      .hub-banner-notice {
+        margin: 0 0 10px;
+        padding: 8px 11px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        background: #e6f5e3;
+        border: 1px solid #95ca9a;
+        color: #195335;
+      }
+      .hub-banner-error {
+        margin: 0 0 10px;
+        padding: 8px 11px;
+        border-radius: 10px;
+        font-size: 12.5px;
+        font-weight: 600;
+        background: #fdecec;
+        border: 1px solid #f2b4b4;
+        color: #9e2626;
+      }
+      .hub-profile-card {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #1b382a 0%, #274f3b 100%);
+        color: #f4f8f2;
+        margin-bottom: 12px;
+      }
+      .hub-profile-meta { flex: 1; min-width: 0; }
+      .hub-profile-name { font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+      .hub-title-tag {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.16);
+        color: #d7f5dc;
+      }
+      .hub-profile-sub { font-size: 12px; color: #bed6c7; margin-top: 3px; }
+      .hub-pts-box {
+        text-align: right;
+        padding: 6px 11px;
+        border-radius: 11px;
+        background: rgba(0, 0, 0, 0.22);
+      }
+      .hub-pts-box b { display: block; font-size: 20px; color: #fde047; font-variant-numeric: tabular-nums; }
+      .hub-pts-box small { font-size: 10.5px; color: #cde1d3; }
+      .hub-action-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 12px;
+      }
+      .hub-btn {
+        border: 1px solid #c6d5c8;
+        border-radius: 9px;
+        padding: 8px 13px;
+        background: #f1f6ee;
+        color: #1f392c;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .hub-btn.primary { background: #21573c; border-color: #21573c; color: #ffffff; }
+      .hub-btn.primary:hover:not(:disabled) { background: #1a4730; }
+      .hub-btn:disabled { opacity: .55; cursor: not-allowed; }
+      .hub-form { display: grid; gap: 10px; }
+      .hub-form label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 700; color: #2b3c32; }
+      .hub-form input {
+        width: 100%;
+        padding: 9px 11px;
+        border: 1px solid #bfd0c2;
+        border-radius: 9px;
+        font-size: 14px;
+        background: #fff;
+        color: #1d2822;
+        box-sizing: border-box;
+      }
+      .hub-auth-switch {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .hub-auth-switch button {
+        flex: 1;
+        padding: 8px;
+        border-radius: 9px;
+        border: 1px solid #cbd9cd;
+        background: #f2f6ef;
+        font-weight: 700;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .hub-auth-switch button.active {
+        background: #e3f3e6;
+        border-color: #286a48;
+        color: #194d32;
+      }
+      .hub-guest-hint {
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: #f3f7ee;
+        border: 1px solid #d5e2d2;
+        font-size: 12.5px;
+        color: #3a5244;
+        line-height: 1.5;
+        margin-bottom: 12px;
+      }
+      .hub-shop-filters {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .hub-chip {
+        padding: 5px 11px;
+        border-radius: 999px;
+        border: 1px solid #cbd8cd;
+        background: #f3f6f0;
+        color: #46584d;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .hub-chip.active { background: #1f4c36; border-color: #1f4c36; color: #fff; }
+      .hub-shop-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .hub-item-card {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        padding: 10px;
+        border-radius: 12px;
+        border: 1.5px solid #dbe4da;
+        background: #ffffff;
+      }
+      .hub-item-card.equipped { border-color: #24724a; background: #edf8ea; }
+      .hub-item-card.rarity-rare { border-color: #d4a73c; }
+      .hub-item-card.rarity-legendary { border-color: #c084fc; background: linear-gradient(180deg, #fffdf8 0%, #f9f3ff 100%); }
+      .hub-item-top { display: flex; align-items: center; gap: 10px; }
+      .hub-item-info { flex: 1; min-width: 0; }
+      .hub-item-info strong { display: block; font-size: 13px; color: #1b2821; }
+      .hub-rarity {
+        display: inline-block;
+        font-size: 10px;
+        padding: 1px 6px;
+        border-radius: 999px;
+        font-weight: 700;
+        background: #edf2ea;
+        color: #4f6356;
+        margin-top: 2px;
+      }
+      .hub-rarity.rare { background: #fef3c7; color: #92400e; }
+      .hub-rarity.legendary { background: #f3e8ff; color: #6b21a8; }
+      .hub-item-desc { margin: 0; font-size: 11px; color: #5c6d62; line-height: 1.4; flex: 1; }
+      .hub-item-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+      .hub-price { font-size: 12.5px; font-weight: 800; color: #b45309; font-variant-numeric: tabular-nums; }
+      .hub-logs { margin-top: 10px; border-top: 1px solid #e1e9e0; padding-top: 10px; }
+      .hub-logs h3 { margin: 0 0 6px; font-size: 13px; color: #31473b; }
+      .hub-logs ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; max-height: 150px; overflow: auto; }
+      .hub-logs li {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12px;
+        padding: 5px 8px;
+        border-radius: 7px;
+        background: #f2f6ef;
+      }
+      .hub-logs .pos { color: #15803d; font-weight: 800; }
+      .hub-logs .neg { color: #b45309; font-weight: 800; }
+      .hub-nick-row { display: flex; gap: 6px; margin-bottom: 10px; }
+      .hub-nick-row input {
+        flex: 1;
+        padding: 7px 9px;
+        border: 1px solid #c5d4c7;
+        border-radius: 8px;
+        font-size: 13px;
+      }
+      @media (max-width: 480px) {
+        .hub-shop-grid { grid-template-columns: 1fr; }
+        .hub-profile-card { flex-wrap: wrap; }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function ensureModal() {
+    injectStyles();
+    if (!modalEl) {
+      modalEl = document.createElement('div');
+      modalEl.className = 'hub-modal-backdrop';
+      modalEl.hidden = true;
+      modalEl.addEventListener('click', e => {
+        if (e.target === modalEl) closeModal();
+        const btn = e.target.closest('[data-hub-act]');
+        if (!btn || btn.disabled) return;
+        void handleModalAction(btn);
+      });
+      modalEl.addEventListener('submit', e => {
+        if (e.target.matches('#hub-auth-form')) {
+          e.preventDefault();
+          void handleAuthSubmit(e.target);
+        } else if (e.target.matches('#hub-nick-form')) {
+          e.preventDefault();
+          void handleNickSubmit(e.target);
+        }
+      });
+      document.body.appendChild(modalEl);
+    }
+    return modalEl;
+  }
+
+  function openModal(tab = 'profile') {
+    modalState.tab = tab;
+    modalState.error = '';
+    modalState.notice = '';
+    ensureModal().hidden = false;
+    renderModal();
+    void refresh();
+  }
+
+  function closeModal() {
+    if (modalEl) modalEl.hidden = true;
+  }
+
+  async function handleAuthSubmit(form) {
+    const fd = new FormData(form);
+    const username = String(fd.get('username') || '').trim();
+    const password = String(fd.get('password') || '');
+    const nickname = String(fd.get('nickname') || '').trim();
+    modalState.busy = true;
+    modalState.error = '';
+    modalState.notice = '';
+    renderModal();
+    try {
+      if (modalState.authMode === 'register') {
+        const res = await register({ username, password, nickname: nickname || username });
+        const extra = res.importedGuestPoints ? `，并合并了 ${res.importedGuestPoints} 游客积分` : '';
+        modalState.notice = `🎉 注册成功！赠送 +${res.welcomeBonus} 新人积分${extra}。`;
+      } else {
+        await login({ username, password });
+        modalState.notice = '✓ 欢迎回到桌游小馆！';
+      }
+    } catch (err) {
+      modalState.error = err.message || '操作失败，请重试。';
+    } finally {
+      modalState.busy = false;
+      renderModal();
+    }
+  }
+
+  async function handleNickSubmit(form) {
+    const nickname = String(new FormData(form).get('nickname') || '').trim();
+    if (!nickname) return;
+    modalState.busy = true;
+    modalState.error = '';
+    renderModal();
+    try {
+      await equip({ nickname });
+      modalState.notice = '✓ 昵称已更新！';
+    } catch (err) {
+      modalState.error = err.message;
+    } finally {
+      modalState.busy = false;
+      renderModal();
+    }
+  }
+
+  async function handleModalAction(btn) {
+    const act = btn.dataset.hubAct;
+    const id = btn.dataset.id;
+    modalState.error = '';
+    modalState.notice = '';
+    if (act === 'close') { closeModal(); return; }
+    if (act === 'tab') { modalState.tab = id; renderModal(); return; }
+    if (act === 'auth-mode') { modalState.authMode = id; renderModal(); return; }
+    if (act === 'shop-type') { modalState.shopType = id; renderModal(); return; }
+    if (act === 'logout') {
+      await logout();
+      modalState.notice = '已切换回游客模式。';
+      renderModal();
+      return;
+    }
+    if (act === 'checkin') {
+      modalState.busy = true;
+      renderModal();
+      try {
+        const res = await checkin();
+        modalState.notice = `✓ ${res.reason}，获得 +${res.delta} 积分！`;
+      } catch (err) {
+        modalState.error = err.message;
+      } finally {
+        modalState.busy = false;
+        renderModal();
+      }
+      return;
+    }
+    if (act === 'buy') {
+      if (!token || !user) {
+        modalState.tab = 'profile';
+        modalState.authMode = 'register';
+        modalState.error = '请先注册或登录会员，再使用积分兑换装扮！';
+        renderModal();
+        return;
+      }
+      modalState.busy = true;
+      renderModal();
+      try {
+        const res = await buy(id);
+        modalState.notice = `🎉 兑换成功并已佩戴「${res.item.name}」！`;
+      } catch (err) {
+        modalState.error = err.message;
+      } finally {
+        modalState.busy = false;
+        renderModal();
+      }
+      return;
+    }
+    if (act === 'equip') {
+      const item = catalogMap[id];
+      if (!item) return;
+      modalState.busy = true;
+      renderModal();
+      try {
+        const patch = item.type === 'avatar' ? { avatarId: id } : item.type === 'frame' ? { frameId: id } : { titleId: id };
+        await equip(patch);
+        modalState.notice = `✓ 已佩戴「${item.name}」！`;
+      } catch (err) {
+        modalState.error = err.message;
+      } finally {
+        modalState.busy = false;
+        renderModal();
+      }
+    }
+  }
+
+  function renderItemPreview(item, snap) {
+    if (item.type === 'frame') {
+      return renderAvatarHtml({ size: 42, avatarId: snap.isMember ? snap.user.avatarId : 'av_dice', frameId: item.id });
+    }
+    if (item.type === 'avatar') {
+      return renderAvatarHtml({ size: 42, avatarId: item.id, frameId: snap.isMember ? snap.user.frameId : 'fr_none' });
+    }
+    return `<span class="hub-title-tag" style="background:#1f4432;color:#e6f9e8;padding:4px 10px;font-size:12px;">${esc(item.name)}</span>`;
+  }
+
+  function renderShopBody(snap, ownedOnly) {
+    const types = [['frame', '头像边框'], ['avatar', '会员头像'], ['title', '专属称号']];
+    const ownedSet = new Set(snap.isMember ? snap.user.owned : ['av_dice', 'av_coffee', 'av_cat', 'fr_none', 'ti_guest']);
+    const list = catalog.filter(item =>
+      item.type === modalState.shopType && (!ownedOnly || ownedSet.has(item.id))
+    );
+
+    const filterRow = `<div class="hub-shop-filters">${types.map(([k, lbl]) =>
+      `<button type="button" class="hub-chip${modalState.shopType === k ? ' active' : ''}" data-hub-act="shop-type" data-id="${k}">${lbl}</button>`
+    ).join('')}<span style="margin-left:auto;font-size:12px;font-weight:800;color:#b45309;align-self:center;">🪙 ${snap.points} 积分</span></div>`;
+
+    const cards = list.map(item => {
+      const owned = ownedSet.has(item.id);
+      const equipped = snap.isMember && (
+        snap.user.avatarId === item.id || snap.user.frameId === item.id || snap.user.titleId === item.id
+      );
+      let actionHtml = '';
+      if (!snap.isMember) {
+        actionHtml = owned
+          ? '<span style="font-size:11.5px;color:#5c6d62;">默认自带</span>'
+          : `<button type="button" class="hub-btn" data-hub-act="buy" data-id="${item.id}">登录后兑换</button>`;
+      } else if (equipped) {
+        actionHtml = '<span style="font-size:12px;font-weight:800;color:#15803d;">✓ 佩戴中</span>';
+      } else if (owned) {
+        actionHtml = `<button type="button" class="hub-btn" data-hub-act="equip" data-id="${item.id}"${modalState.busy ? ' disabled' : ''}>佩戴</button>`;
+      } else {
+        const canAfford = snap.user.points >= item.price;
+        actionHtml = `<button type="button" class="hub-btn primary" data-hub-act="buy" data-id="${item.id}"${modalState.busy || !canAfford ? ' disabled' : ''}>${canAfford ? '兑换' : '积分不足'}</button>`;
+      }
+
+      return `<div class="hub-item-card rarity-${item.rarity}${equipped ? ' equipped' : ''}">
+        <div class="hub-item-top">
+          ${renderItemPreview(item, snap)}
+          <div class="hub-item-info">
+            <strong>${esc(item.name)}</strong>
+            <span class="hub-rarity ${item.rarity}">${RARITY_LABELS[item.rarity] || item.rarity}</span>
+          </div>
+        </div>
+        <p class="hub-item-desc">${esc(item.desc)}</p>
+        <div class="hub-item-foot">
+          <span class="hub-price">${item.price > 0 ? '🪙 ' + item.price : '免费'}</span>
+          ${actionHtml}
+        </div>
+      </div>`;
+    }).join('');
+
+    return filterRow + `<div class="hub-shop-grid">${cards}</div>`;
+  }
+
+  function renderProfileBody(snap) {
+    if (!snap.isMember) {
+      const isReg = modalState.authMode === 'register';
+      return `<div class="hub-guest-hint">
+          当前为<strong>游客模式</strong>，可直接畅玩所有桌游。注册桌游小馆会员即送 <strong>+30 积分</strong>，全站游戏赢取的积分均可跨设备永久保存并兑换酷炫头像边框！
+          ${snap.guestPoints > 0 ? `<br>🪙 检测到你当前有 <strong>${snap.guestPoints}</strong> 游客暂存积分，现在注册将自动合并进账号！` : ''}
+        </div>
+        <div class="hub-auth-switch">
+          <button type="button" class="${!isReg ? 'active' : ''}" data-hub-act="auth-mode" data-id="login">会员登录</button>
+          <button type="button" class="${isReg ? 'active' : ''}" data-hub-act="auth-mode" data-id="register">免费注册会员</button>
+        </div>
+        <form id="hub-auth-form" class="hub-form">
+          <label>用户名（2–20 位中文/字母/数字）
+            <input name="username" required minlength="2" maxlength="20" autocomplete="username" placeholder="例如：关都小智">
+          </label>
+          ${isReg ? '<label>展示昵称（可选，默认同用户名）<input name="nickname" maxlength="16" placeholder="对局与名片显示的名字"></label>' : ''}
+          <label>密码（4–64 位）
+            <input name="password" type="password" required minlength="4" maxlength="64" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="请设置或输入密码">
+          </label>
+          <button type="submit" class="hub-btn primary"${modalState.busy ? ' disabled' : ''}>${modalState.busy ? '处理中...' : isReg ? '注册并领取新人积分' : '立即登录'}</button>
+        </form>`;
+    }
+
+    const u = snap.user;
+    const logsHtml = snap.logs.length
+      ? `<div class="hub-logs"><h3>最近积分记录</h3><ul>${snap.logs.map(l =>
+          `<li><span>${esc(l.reason)}</span><span class="${l.delta >= 0 ? 'pos' : 'neg'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span></li>`
+        ).join('')}</ul></div>`
+      : '';
+
+    return `<div class="hub-profile-card">
+        ${renderAvatarHtml({ size: 54 })}
+        <div class="hub-profile-meta">
+          <div class="hub-profile-name">${esc(u.nickname)} <span class="hub-title-tag">${esc(snap.title.name)}</span></div>
+          <div class="hub-profile-sub">账号：@${esc(u.username)} · 累计赚取 ${u.lifetimePoints} 分</div>
+        </div>
+        <div class="hub-pts-box"><b>🪙 ${u.points}</b><small>可用积分</small></div>
+      </div>
+      <div class="hub-action-row">
+        <button type="button" class="hub-btn primary" data-hub-act="checkin"${modalState.busy || u.checkedInToday ? ' disabled' : ''}>
+          ${u.checkedInToday ? `✓ 今日已签到（连签 ${u.checkinStreak} 天）` : '📅 每日签到 +10 积分'}
+        </button>
+        <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop">✨ 去逛积分商城</button>
+        <button type="button" class="hub-btn" data-hub-act="logout" style="margin-left:auto;">退出登录</button>
+      </div>
+      <form id="hub-nick-form" class="hub-nick-row">
+        <input name="nickname" maxlength="16" value="${esc(u.nickname)}" placeholder="修改展示昵称">
+        <button type="submit" class="hub-btn"${modalState.busy ? ' disabled' : ''}>改昵称</button>
+      </form>
+      ${logsHtml}`;
+  }
+
+  function renderModal() {
+    if (!modalEl) return;
+    const snap = getState();
+    const tabs = [
+      ['profile', snap.isMember ? '我的名片' : '登录 / 注册'],
+      ['shop', '积分商城'],
+      ['wardrobe', '我的装扮'],
+    ];
+    let body = '';
+    if (modalState.tab === 'profile') body = renderProfileBody(snap);
+    else if (modalState.tab === 'shop') body = renderShopBody(snap, false);
+    else body = renderShopBody(snap, true);
+
+    modalEl.innerHTML = `<div class="hub-modal-card" role="dialog" aria-modal="true" aria-label="桌游小馆会员中心">
+      <div class="hub-modal-head">
+        <h2>桌游小馆 · 会员中心</h2>
+        <button type="button" class="hub-close-btn" data-hub-act="close" aria-label="关闭">×</button>
+      </div>
+      <div class="hub-tabs">${tabs.map(([id, lbl]) =>
+        `<button type="button" class="hub-tab${modalState.tab === id ? ' active' : ''}" data-hub-act="tab" data-id="${id}">${lbl}</button>`
+      ).join('')}</div>
+      ${modalState.notice ? `<p class="hub-banner-notice">${esc(modalState.notice)}</p>` : ''}
+      ${modalState.error ? `<p class="hub-banner-error">${esc(modalState.error)}</p>` : ''}
+      ${body}
+    </div>`;
+  }
+
+  loadLocal();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { injectStyles(); void refresh(); });
+  } else {
+    injectStyles();
+    void refresh();
+  }
+
+  window.HubMember = {
+    API_BASE,
+    getState,
+    refresh,
+    register,
+    login,
+    logout,
+    checkin,
+    buy,
+    equip,
+    awardPoints,
+    renderAvatarHtml,
+    openModal,
+    closeModal,
+    onChange(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+  };
+})();

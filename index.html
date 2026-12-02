@@ -428,8 +428,37 @@
       });
       window.addEventListener("pagehide", () => { void pingPresence(true); });
       void pingPresence(false).finally(schedulePresence);
+
+      // Member center & points pill in top bar
+      const memberBtn = document.getElementById("hub-member-btn");
+      function renderMemberPill(snap) {
+        if (!memberBtn || !window.HubMember) return;
+        const s = snap || window.HubMember.getState();
+        if (s.isMember) {
+          memberBtn.innerHTML =
+            window.HubMember.renderAvatarHtml({ size: 26 }) +
+            '<span class="member-name">' + (s.user.nickname || s.user.username).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])) + '</span>' +
+            '<span class="member-pts">🪙 ' + s.user.points + '</span>';
+          memberBtn.title = "点击打开会员中心与积分商城";
+        } else {
+          const ptsTag = s.guestPoints > 0 ? '<span class="member-pts">🪙 ' + s.guestPoints + '</span>' : '';
+          memberBtn.innerHTML =
+            '<span class="member-guest-dot" aria-hidden="true">👤</span>' +
+            '<span class="member-name">' + (activeLang === "en" ? "Guest · Sign in" : "游客 · 会员/商城") + '</span>' +
+            ptsTag;
+          memberBtn.title = "当前为游客模式，点击登录/注册会员或浏览积分商城";
+        }
+      }
+      if (memberBtn) {
+        memberBtn.addEventListener("click", () => window.HubMember?.openModal("profile"));
+      }
+      if (window.HubMember) {
+        window.HubMember.onChange(renderMemberPill);
+        renderMemberPill();
+      }
     });
   </script>
+  <script src="./member-sdk.js?v=1"></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -960,6 +989,50 @@
     .footer-links a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
     .footer-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
+    /* Member top-bar pill */
+    .member-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: .42rem;
+      min-height: 36px;
+      padding: .22rem .72rem .22rem .35rem;
+      border: 1px solid var(--topbar-pill-border);
+      border-radius: 999px;
+      background: var(--topbar-pill-bg);
+      color: var(--topbar-fg);
+      font: inherit;
+      font-size: .82rem;
+      font-weight: 650;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    .member-pill:hover { border-color: var(--topbar-fg); background: rgba(255, 255, 255, 0.17); }
+    .member-name { max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .member-pts {
+      padding: .08rem .42rem;
+      border-radius: 999px;
+      background: rgba(250, 204, 21, 0.2);
+      color: #fde047;
+      font-size: .74rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .member-guest-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.14);
+      display: inline-grid;
+      place-items: center;
+      font-size: .78rem;
+    }
+    @media (max-width: 38.99rem) {
+      .member-pill { min-height: 30px; padding: .16rem .52rem .16rem .24rem; font-size: .74rem; gap: .3rem; }
+      .member-name { max-width: 74px; }
+      .member-pts { font-size: .68rem; padding: .04rem .32rem; }
+      .member-guest-dot { width: 20px; height: 20px; font-size: .7rem; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .game, .seg-btn { transition: none; }
     }
@@ -976,6 +1049,10 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="member-pill" id="hub-member-btn" type="button" title="会员中心与积分商城">
+          <span class="member-guest-dot" aria-hidden="true">👤</span>
+          <span class="member-name">游客 · 会员/商城</span>
+        </button>
         <span class="online-pill" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
           <i class="live-dot" aria-hidden="true"></i>
           <span><span id="hub-online-pre">当前在线 </span><strong id="hub-online-num">1</strong><span id="hub-online-suf"> 人</span></span>
