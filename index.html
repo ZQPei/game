@@ -438,8 +438,8 @@
         } else {
           memberBtn.innerHTML =
             '<span class="member-guest-dot" aria-hidden="true">👤</span>' +
-            '<span class="member-name">' + (activeLang === "en" ? "Profile" : "个人中心") + '</span>';
-          memberBtn.title = "打开个人中心（登录/注册、积分商城、主题与语言设置）";
+            '<span class="member-name">' + (activeLang === "en" ? "Guest" : "游客") + '</span>';
+          memberBtn.title = "游客模式 · 点击进入个人中心（登录/注册、积分商城、设置）";
         }
       }
       renderMemberPillRef = () => renderMemberPill();
@@ -1060,9 +1060,9 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="member-pill" id="hub-member-btn" type="button" title="打开个人中心">
+        <button class="member-pill" id="hub-member-btn" type="button" title="游客模式 · 点击进入个人中心">
           <span class="member-guest-dot" aria-hidden="true">👤</span>
-          <span class="member-name">个人中心</span>
+          <span class="member-name">游客</span>
         </button>
       </div>
     </div>
