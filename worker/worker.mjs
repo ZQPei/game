@@ -10,7 +10,7 @@ import {
 } from './shop-catalog.mjs';
 
 const HUB_DO_NAME = '__BOARD_BREW_MEMBERS__';
-const PRIVILEGED_USERNAMES = new Set(['zqqq']);
+const PRIVILEGED_USERNAMES = new Set(['zqlab', 'zqqq']);
 const SESSION_TTL_MS = 90 * 24 * 3600 * 1000;
 const DAILY_GAME_CAP = 300;
 const MAX_SINGLE_AWARD = 120;
