@@ -46,10 +46,12 @@
   let token = '';
   let user = null;
   let logs = [];
+  let stats = null;
   let catalog = FALLBACK_CATALOG.slice();
   let catalogMap = Object.fromEntries(catalog.map(i => [i.id, i]));
   let guestPoints = 0;
   let listeners = new Set();
+  let prefHooks = null;
   let modalEl = null;
   let modalState = { tab: 'profile', authMode: 'login', shopType: 'frame', notice: '', error: '', busy: false };
 
@@ -84,6 +86,7 @@
       isMember,
       user,
       logs,
+      stats,
       guestPoints,
       points: isMember ? user.points : guestPoints,
       avatar: av,
@@ -138,6 +141,7 @@
       if (data.user) {
         user = data.user;
         logs = Array.isArray(data.logs) ? data.logs : [];
+        stats = data.stats || stats;
         saveLocal();
       }
     } catch (err) {
@@ -145,6 +149,7 @@
         token = '';
         user = null;
         logs = [];
+        stats = null;
         saveLocal();
       }
     }
@@ -160,10 +165,12 @@
     token = data.token;
     user = data.user;
     logs = Array.isArray(data.logs) ? data.logs : [];
+    stats = null;
     guestPoints = 0;
     try { localStorage.removeItem(GUEST_DEDUP_KEY); } catch {}
     saveLocal();
     notify();
+    void refresh();
     return data;
   }
 
@@ -175,8 +182,10 @@
     token = data.token;
     user = data.user;
     logs = Array.isArray(data.logs) ? data.logs : [];
+    stats = null;
     saveLocal();
     notify();
+    void refresh();
     return data;
   }
 
@@ -185,6 +194,7 @@
     token = '';
     user = null;
     logs = [];
+    stats = null;
     saveLocal();
     notify();
   }
@@ -202,6 +212,7 @@
     const data = await api('/api/member/buy', { method: 'POST', body: { itemId } });
     if (data.user) user = data.user;
     if (data.logs) logs = data.logs;
+    if (stats && user) stats = { ...stats, ownedCount: user.owned.length };
     saveLocal();
     notify();
     return data;
@@ -209,6 +220,19 @@
 
   async function equip(patch) {
     const data = await api('/api/member/equip', { method: 'POST', body: patch });
+    if (data.user) user = data.user;
+    if (data.stats) stats = data.stats;
+    saveLocal();
+    notify();
+    return data;
+  }
+
+  async function changePassword({ oldPassword, newPassword }) {
+    const data = await api('/api/member/password', {
+      method: 'POST',
+      body: { oldPassword, newPassword },
+    });
+    if (data.token) token = data.token;
     if (data.user) user = data.user;
     saveLocal();
     notify();
@@ -426,8 +450,8 @@
       }
       .hub-tabs {
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 6px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 5px;
         margin-bottom: 14px;
         padding: 4px;
         border-radius: 12px;
@@ -620,6 +644,74 @@
       }
       .hub-logs .pos { color: #15803d; font-weight: 800; }
       .hub-logs .neg { color: #b45309; font-weight: 800; }
+      .hub-logs .log-meta { display: block; font-size: 10.5px; color: #718176; margin-top: 1px; }
+      .hub-profile-bio {
+        font-size: 12px;
+        color: #c7e0d0;
+        margin-top: 4px;
+        line-height: 1.4;
+      }
+      .hub-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+        margin-bottom: 12px;
+      }
+      .hub-stat-tile {
+        background: #ffffff;
+        border: 1px solid #d9e3da;
+        border-radius: 10px;
+        padding: 8px 6px;
+        text-align: center;
+      }
+      .hub-stat-tile b { display: block; font-size: 15px; font-weight: 800; color: #1c4a34; font-variant-numeric: tabular-nums; }
+      .hub-stat-tile small { display: block; font-size: 10.5px; color: #64746a; margin-top: 2px; }
+      .hub-cap-box {
+        background: #ffffff;
+        border: 1px solid #d9e3da;
+        border-radius: 10px;
+        padding: 9px 11px;
+        margin-bottom: 12px;
+      }
+      .hub-cap-head { display: flex; justify-content: space-between; font-size: 11.5px; color: #47584d; margin-bottom: 6px; }
+      .hub-cap-bar { height: 7px; border-radius: 999px; background: #e6eee7; overflow: hidden; }
+      .hub-cap-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2f7d57, #52b788); transition: width .25s ease; }
+      .hub-settings-section {
+        background: #ffffff;
+        border: 1px solid #d9e3da;
+        border-radius: 12px;
+        padding: 12px;
+        margin-bottom: 10px;
+      }
+      .hub-settings-section h3 { margin: 0 0 9px; font-size: 13.5px; font-weight: 800; color: #1b382a; }
+      .hub-pref-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 6px 0;
+      }
+      .hub-pref-row + .hub-pref-row { border-top: 1px solid #ecf1ec; }
+      .hub-pref-label { font-size: 12.5px; font-weight: 700; color: #2b3a31; }
+      .hub-pref-seg {
+        display: inline-flex;
+        gap: 3px;
+        padding: 3px;
+        border-radius: 999px;
+        background: #ebf0e8;
+        border: 1px solid #d6e0d7;
+      }
+      .hub-pref-seg button {
+        border: 0;
+        border-radius: 999px;
+        padding: 4px 10px;
+        background: transparent;
+        color: #536459;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .hub-pref-seg button.active { background: #1e4231; color: #f4faf5; }
       .hub-nick-row { display: flex; gap: 6px; margin-bottom: 10px; }
       .hub-nick-row input {
         flex: 1;
@@ -628,8 +720,62 @@
         border-radius: 8px;
         font-size: 13px;
       }
+      .hub-danger-btn {
+        border: 1px solid #e7b9b9;
+        background: #fff3f3;
+        color: #a62b2b;
+        border-radius: 9px;
+        padding: 7px 14px;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .hub-danger-btn:hover { background: #fde4e4; }
+
+      /* Dark theme support for Personal Center modal */
+      :root[data-theme="dark"] .hub-modal-card { background: #1d241f; color: #ecf3ec; border-color: #35443a; }
+      :root[data-theme="dark"] .hub-modal-head h2 { color: #edf7ee; }
+      :root[data-theme="dark"] .hub-close-btn { background: #29332c; border-color: #3c4d41; color: #d8e6da; }
+      :root[data-theme="dark"] .hub-tabs,
+      :root[data-theme="dark"] .hub-auth-switch,
+      :root[data-theme="dark"] .hub-pref-seg { background: #252e28; border-color: #35443a; }
+      :root[data-theme="dark"] .hub-tab,
+      :root[data-theme="dark"] .hub-auth-switch button,
+      :root[data-theme="dark"] .hub-pref-seg button { color: #a9bbb0; }
+      :root[data-theme="dark"] .hub-tab.active,
+      :root[data-theme="dark"] .hub-pref-seg button.active { background: #2f6549; color: #f5fbf6; }
+      :root[data-theme="dark"] .hub-auth-switch button.active { background: #334237; color: #edf7ee; }
+      :root[data-theme="dark"] .hub-stat-tile,
+      :root[data-theme="dark"] .hub-cap-box,
+      :root[data-theme="dark"] .hub-settings-section,
+      :root[data-theme="dark"] .hub-item-card,
+      :root[data-theme="dark"] .hub-logs { background: #242d27; border-color: #35443a; color: #e8f1e9; }
+      :root[data-theme="dark"] .hub-stat-tile b,
+      :root[data-theme="dark"] .hub-settings-section h3,
+      :root[data-theme="dark"] .hub-pref-label,
+      :root[data-theme="dark"] .hub-item-info strong { color: #ecf6ee; }
+      :root[data-theme="dark"] .hub-stat-tile small,
+      :root[data-theme="dark"] .hub-cap-head,
+      :root[data-theme="dark"] .hub-item-desc,
+      :root[data-theme="dark"] .hub-logs .log-meta { color: #9eb0a3; }
+      :root[data-theme="dark"] .hub-cap-bar { background: #313e35; }
+      :root[data-theme="dark"] .hub-form label { color: #cfe0d3; }
+      :root[data-theme="dark"] .hub-form input,
+      :root[data-theme="dark"] .hub-nick-row input { background: #19201b; border-color: #3b4b40; color: #edf5ee; }
+      :root[data-theme="dark"] .hub-btn { background: #2a362e; border-color: #3e5245; color: #e2efe4; }
+      :root[data-theme="dark"] .hub-btn.primary { background: #2f6c4d; border-color: #3f8a64; color: #fff; }
+      :root[data-theme="dark"] .hub-chip { background: #26312a; border-color: #3b4d41; color: #b7c8bc; }
+      :root[data-theme="dark"] .hub-chip.active { background: #2f6549; color: #fff; border-color: #468a66; }
+      :root[data-theme="dark"] .hub-guest-hint { background: #243028; border-color: #384c3f; color: #d5e4d8; }
+      :root[data-theme="dark"] .hub-pref-row + .hub-pref-row,
+      :root[data-theme="dark"] .hub-logs li + li { border-color: #313e35; }
+      :root[data-theme="dark"] .hub-danger-btn { background: #3a2325; border-color: #6b383b; color: #f7b3b3; }
+
       @media (max-width: 480px) {
         .hub-shop-grid { grid-template-columns: 1fr; }
+        .hub-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .hub-tabs { gap: 4px; }
+        .hub-tab { font-size: 12px; padding: 7px 4px; }
         .hub-profile-card { flex-wrap: wrap; }
       }
     `;
@@ -652,9 +798,12 @@
         if (e.target.matches('#hub-auth-form')) {
           e.preventDefault();
           void handleAuthSubmit(e.target);
-        } else if (e.target.matches('#hub-nick-form')) {
+        } else if (e.target.matches('#hub-profile-form')) {
           e.preventDefault();
-          void handleNickSubmit(e.target);
+          void handleProfileSubmit(e.target);
+        } else if (e.target.matches('#hub-password-form')) {
+          e.preventDefault();
+          void handlePasswordSubmit(e.target);
         }
       });
       document.body.appendChild(modalEl);
@@ -701,21 +850,123 @@
     }
   }
 
-  async function handleNickSubmit(form) {
-    const nickname = String(new FormData(form).get('nickname') || '').trim();
-    if (!nickname) return;
+  async function handleProfileSubmit(form) {
+    const fd = new FormData(form);
+    const nickname = String(fd.get('nickname') || '').trim();
+    const bio = String(fd.get('bio') || '').trim();
+    if (!nickname) {
+      modalState.error = '展示昵称不能为空。';
+      renderModal();
+      return;
+    }
     modalState.busy = true;
     modalState.error = '';
+    modalState.notice = '';
     renderModal();
     try {
-      await equip({ nickname });
-      modalState.notice = '✓ 昵称已更新！';
+      await equip({ nickname, bio });
+      modalState.notice = '✓ 个人资料已保存！';
     } catch (err) {
       modalState.error = err.message;
     } finally {
       modalState.busy = false;
       renderModal();
     }
+  }
+
+  async function handlePasswordSubmit(form) {
+    const fd = new FormData(form);
+    const oldPassword = String(fd.get('oldPassword') || '');
+    const newPassword = String(fd.get('newPassword') || '');
+    const confirmPassword = String(fd.get('confirmPassword') || '');
+    if (newPassword !== confirmPassword) {
+      modalState.error = '两次输入的新密码不一致。';
+      renderModal();
+      return;
+    }
+    modalState.busy = true;
+    modalState.error = '';
+    modalState.notice = '';
+    renderModal();
+    try {
+      await changePassword({ oldPassword, newPassword });
+      form.reset();
+      modalState.notice = '✓ 密码已修改成功，其他设备的旧登录已自动失效。';
+    } catch (err) {
+      modalState.error = err.message;
+    } finally {
+      modalState.busy = false;
+      renderModal();
+    }
+  }
+
+  function currentThemePref() {
+    if (prefHooks?.getTheme) return prefHooks.getTheme();
+    try {
+      const saved = localStorage.getItem('play-hub-theme');
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {}
+    return 'auto';
+  }
+
+  function applyThemePref(val) {
+    if (prefHooks?.setTheme) {
+      prefHooks.setTheme(val);
+    } else {
+      const root = document.documentElement;
+      if (val === 'light' || val === 'dark') {
+        root.dataset.theme = val;
+        try { localStorage.setItem('play-hub-theme', val); } catch {}
+      } else {
+        delete root.dataset.theme;
+        try { localStorage.removeItem('play-hub-theme'); } catch {}
+      }
+    }
+    renderModal();
+  }
+
+  function currentLangPref() {
+    if (prefHooks?.getLang) return prefHooks.getLang();
+    try {
+      const saved = localStorage.getItem('play-hub-lang');
+      if (saved === 'en' || saved === 'zh') return saved;
+    } catch {}
+    return 'zh';
+  }
+
+  function applyLangPref(val) {
+    if (prefHooks?.setLang) prefHooks.setLang(val);
+    else { try { localStorage.setItem('play-hub-lang', val); } catch {} }
+    renderModal();
+  }
+
+  const GAME_LABELS = {
+    hub: '小馆签到/活动',
+    shop: '积分商城',
+    'splendor-pokemon': '璀璨宝石 · 宝可梦',
+    'brass-birmingham': '工业革命：伯明翰',
+    'brass-lancashire': '工业革命：兰开夏',
+    'brass-pittsburgh': '工业时代：匹兹堡',
+    avalon: '阿瓦隆',
+    werewolf: '狼人杀',
+    undercover: '谁是卧底',
+    gomoku: '五子棋',
+    'liars-bar': '骗子酒馆',
+    'astral-deck': '星渊牌局',
+    'magical-athlete': '胡闹运动会',
+    'chaos-sports': '派对大乱斗',
+  };
+
+  function formatLogTime(ts) {
+    if (!ts) return '';
+    try {
+      const d = new Date(ts);
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${mm}-${dd} ${hh}:${mi}`;
+    } catch { return ''; }
   }
 
   async function handleModalAction(btn) {
@@ -727,9 +978,12 @@
     if (act === 'tab') { modalState.tab = id; renderModal(); return; }
     if (act === 'auth-mode') { modalState.authMode = id; renderModal(); return; }
     if (act === 'shop-type') { modalState.shopType = id; renderModal(); return; }
+    if (act === 'set-theme') { applyThemePref(id); return; }
+    if (act === 'set-lang') { applyLangPref(id); return; }
     if (act === 'logout') {
       await logout();
-      modalState.notice = '已切换回游客模式。';
+      modalState.tab = 'profile';
+      modalState.notice = '已安全退出登录，切换回游客模式。';
       renderModal();
       return;
     }
@@ -869,50 +1123,133 @@
     }
 
     const u = snap.user;
+    const st = snap.stats || {
+      todayEarned: 0,
+      dailyCap: 300,
+      totalMatchesRewarded: 0,
+      ownedCount: u.owned.length,
+      totalShopCount: catalog.length,
+      joinedDays: Math.max(1, Math.floor((Date.now() - (u.createdAt || Date.now())) / 86400000) + 1),
+    };
+    const capPct = Math.min(100, Math.round((st.todayEarned / Math.max(1, st.dailyCap)) * 100));
     const logsHtml = snap.logs.length
-      ? `<div class="hub-logs"><h3>最近积分记录</h3><ul>${snap.logs.map(l =>
-          `<li><span>${esc(l.reason)}</span><span class="${l.delta >= 0 ? 'pos' : 'neg'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span></li>`
+      ? `<div class="hub-logs"><h3>最近积分流水</h3><ul>${snap.logs.slice(0, 15).map(l =>
+          `<li><span>${esc(l.reason)}<span class="log-meta">${esc(GAME_LABELS[l.game] || l.game)} · ${formatLogTime(l.createdAt)}</span></span><span class="${l.delta >= 0 ? 'pos' : 'neg'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span></li>`
         ).join('')}</ul></div>`
-      : '';
+      : '<div class="hub-logs"><h3>最近积分流水</h3><p style="margin:6px 0 0;font-size:12px;color:#718176;">暂无积分记录，快去赢一局桌游或签到吧！</p></div>';
 
     return `<div class="hub-profile-card">
-        ${renderAvatarHtml({ size: 54 })}
+        ${renderAvatarHtml({ size: 58 })}
         <div class="hub-profile-meta">
           <div class="hub-profile-name">${esc(u.nickname)} <span class="hub-title-tag">${esc(snap.title.name)}</span></div>
-          <div class="hub-profile-sub">账号：@${esc(u.username)} · 累计赚取 ${u.lifetimePoints} 分</div>
+          <div class="hub-profile-sub">@${esc(u.username)} · 入馆第 ${st.joinedDays} 天</div>
+          ${u.bio ? `<div class="hub-profile-bio">${esc(u.bio)}</div>` : ''}
         </div>
         <div class="hub-pts-box"><b>🪙 ${u.points}</b><small>可用积分</small></div>
+      </div>
+      <div class="hub-stats-grid">
+        <div class="hub-stat-tile"><b>${u.lifetimePoints}</b><small>累计积分</small></div>
+        <div class="hub-stat-tile"><b>${st.ownedCount}/${st.totalShopCount}</b><small>装扮收藏</small></div>
+        <div class="hub-stat-tile"><b>${u.checkinStreak} 天</b><small>连续签到</small></div>
+        <div class="hub-stat-tile"><b>${st.totalMatchesRewarded}</b><small>获赏对局</small></div>
+      </div>
+      <div class="hub-cap-box">
+        <div class="hub-cap-head"><span>今日对局积分进度</span><strong>${st.todayEarned} / ${st.dailyCap}</strong></div>
+        <div class="hub-cap-bar"><div class="hub-cap-fill" style="width:${capPct}%"></div></div>
       </div>
       <div class="hub-action-row">
         <button type="button" class="hub-btn primary" data-hub-act="checkin"${modalState.busy || u.checkedInToday ? ' disabled' : ''}>
           ${u.checkedInToday ? `✓ 今日已签到（连签 ${u.checkinStreak} 天）` : '📅 每日签到 +10 积分'}
         </button>
-        <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop">✨ 去逛积分商城</button>
-        <button type="button" class="hub-btn" data-hub-act="logout" style="margin-left:auto;">退出登录</button>
+        <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop">✨ 积分商城</button>
+        <button type="button" class="hub-btn" data-hub-act="tab" data-id="settings">⚙️ 账号设置</button>
       </div>
-      <form id="hub-nick-form" class="hub-nick-row">
-        <input name="nickname" maxlength="16" value="${esc(u.nickname)}" placeholder="修改展示昵称">
-        <button type="submit" class="hub-btn"${modalState.busy ? ' disabled' : ''}>改昵称</button>
-      </form>
       ${logsHtml}`;
+  }
+
+  function renderSettingsBody(snap) {
+    const theme = currentThemePref();
+    const lang = currentLangPref();
+    const showLang = Boolean(prefHooks?.setLang);
+    const prefsBlock = `<div class="hub-settings-section">
+      <h3>站点显示偏好</h3>
+      <div class="hub-pref-row">
+        <span class="hub-pref-label">🌗 界面主题</span>
+        <div class="hub-pref-seg">
+          <button type="button" class="${theme === 'light' ? 'active' : ''}" data-hub-act="set-theme" data-id="light">浅色</button>
+          <button type="button" class="${theme === 'dark' ? 'active' : ''}" data-hub-act="set-theme" data-id="dark">深色</button>
+          <button type="button" class="${theme === 'auto' ? 'active' : ''}" data-hub-act="set-theme" data-id="auto">自动</button>
+        </div>
+      </div>
+      ${showLang ? `<div class="hub-pref-row">
+        <span class="hub-pref-label">🌐 页面语言</span>
+        <div class="hub-pref-seg">
+          <button type="button" class="${lang === 'zh' ? 'active' : ''}" data-hub-act="set-lang" data-id="zh">简体中文</button>
+          <button type="button" class="${lang === 'en' ? 'active' : ''}" data-hub-act="set-lang" data-id="en">English</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+
+    if (!snap.isMember) {
+      return prefsBlock + `<div class="hub-settings-section">
+        <h3>会员账号</h3>
+        <p style="margin:0 0 10px;font-size:12.5px;color:#5c6d62;line-height:1.55;">当前为游客模式，登录或注册桌游小馆账号后即可管理昵称、个性签名、密码并永久保存跨设备积分与头像边框。</p>
+        <button type="button" class="hub-btn primary" data-hub-act="tab" data-id="profile">前往登录 / 注册</button>
+      </div>`;
+    }
+
+    const u = snap.user;
+    return prefsBlock + `<div class="hub-settings-section">
+      <h3>编辑个人资料</h3>
+      <form id="hub-profile-form" class="hub-form">
+        <label>展示昵称（最多 16 字）
+          <input name="nickname" required maxlength="16" value="${esc(u.nickname)}" placeholder="对局和名片上显示的名字">
+        </label>
+        <label>个性签名（最多 48 字，展示在个人名片）
+          <input name="bio" maxlength="48" value="${esc(u.bio || '')}" placeholder="写一句你的桌游座右铭，例如：只打公平局">
+        </label>
+        <button type="submit" class="hub-btn primary"${modalState.busy ? ' disabled' : ''}>${modalState.busy ? '保存中...' : '保存个人资料'}</button>
+      </form>
+    </div>
+    <div class="hub-settings-section">
+      <h3>修改登录密码</h3>
+      <form id="hub-password-form" class="hub-form">
+        <label>当前密码
+          <input name="oldPassword" type="password" required minlength="4" maxlength="64" autocomplete="current-password" placeholder="请输入当前登录密码">
+        </label>
+        <label>新密码（4–64 位）
+          <input name="newPassword" type="password" required minlength="4" maxlength="64" autocomplete="new-password" placeholder="请输入新密码">
+        </label>
+        <label>确认新密码
+          <input name="confirmPassword" type="password" required minlength="4" maxlength="64" autocomplete="new-password" placeholder="请再次输入新密码">
+        </label>
+        <button type="submit" class="hub-btn"${modalState.busy ? ' disabled' : ''}>${modalState.busy ? '更新中...' : '更新密码'}</button>
+      </form>
+    </div>
+    <div class="hub-settings-section" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <span style="font-size:12.5px;">退出当前账号 <strong>@${esc(u.username)}</strong></span>
+      <button type="button" class="hub-danger-btn" data-hub-act="logout"${modalState.busy ? ' disabled' : ''}>退出登录</button>
+    </div>`;
   }
 
   function renderModal() {
     if (!modalEl) return;
     const snap = getState();
     const tabs = [
-      ['profile', snap.isMember ? '我的名片' : '登录 / 注册'],
+      ['profile', snap.isMember ? '个人主页' : '登录注册'],
       ['shop', '积分商城'],
       ['wardrobe', '我的装扮'],
+      ['settings', '账号设置'],
     ];
     let body = '';
     if (modalState.tab === 'profile') body = renderProfileBody(snap);
     else if (modalState.tab === 'shop') body = renderShopBody(snap, false);
-    else body = renderShopBody(snap, true);
+    else if (modalState.tab === 'wardrobe') body = renderShopBody(snap, true);
+    else body = renderSettingsBody(snap);
 
-    modalEl.innerHTML = `<div class="hub-modal-card" role="dialog" aria-modal="true" aria-label="桌游小馆会员中心">
+    modalEl.innerHTML = `<div class="hub-modal-card" role="dialog" aria-modal="true" aria-label="桌游小馆个人中心">
       <div class="hub-modal-head">
-        <h2>桌游小馆 · 会员中心</h2>
+        <h2>桌游小馆 · 个人中心</h2>
         <button type="button" class="hub-close-btn" data-hub-act="close" aria-label="关闭">×</button>
       </div>
       <div class="hub-tabs">${tabs.map(([id, lbl]) =>
@@ -942,10 +1279,14 @@
     checkin,
     buy,
     equip,
+    changePassword,
     awardPoints,
     renderAvatarHtml,
     openModal,
     closeModal,
+    setPreferenceHooks(hooks) {
+      prefHooks = hooks;
+    },
     onChange(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

@@ -115,6 +115,11 @@ export class MemberHub extends DurableObject {
     `);
     this.sql.exec('CREATE INDEX IF NOT EXISTS idx_logs_user_day ON point_logs(user_id, day_cn)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS idx_logs_user_dedup ON point_logs(user_id, dedup_key)');
+    try {
+      this.sql.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
+    } catch {
+      // Column already exists.
+    }
     this.schemaReady = true;
   }
 
@@ -129,6 +134,7 @@ export class MemberHub extends DurableObject {
       id: row.id,
       username: row.username,
       nickname: row.nickname,
+      bio: String(row.bio || ''),
       points: row.points,
       lifetimePoints: row.lifetime_points,
       avatarId: SHOP_MAP[row.avatar_id] ? row.avatar_id : DEFAULT_AVATAR,
@@ -138,6 +144,29 @@ export class MemberHub extends DurableObject {
       checkedInToday: row.last_checkin === today,
       checkinStreak: row.checkin_streak || 0,
       createdAt: row.created_at,
+    };
+  }
+
+  getMemberStats(userId, row) {
+    const today = todayCn();
+    const todayRow = this.sql.exec(
+      "SELECT COALESCE(SUM(delta), 0) AS total FROM point_logs WHERE user_id = ? AND day_cn = ? AND delta > 0 AND game != 'hub'",
+      userId,
+      today,
+    ).toArray()[0];
+    const winsRow = this.sql.exec(
+      "SELECT COUNT(*) AS cnt FROM point_logs WHERE user_id = ? AND delta > 0 AND game != 'hub'",
+      userId,
+    ).toArray()[0];
+    const userObj = this.serializeUser(row);
+    const joinedDays = Math.max(1, Math.floor((Date.now() - (Number(row.created_at) || Date.now())) / 86400000) + 1);
+    return {
+      todayEarned: Number(todayRow?.total ?? 0),
+      dailyCap: DAILY_GAME_CAP,
+      totalMatchesRewarded: Number(winsRow?.cnt ?? 0),
+      ownedCount: userObj.owned.length,
+      totalShopCount: SHOP_ITEMS.length,
+      joinedDays,
     };
   }
 
@@ -277,7 +306,8 @@ export class MemberHub extends DurableObject {
     if (!auth) return json({ error: '未登录或登录已过期。' }, 401);
     return json({
       user: this.serializeUser(auth.row),
-      logs: this.getRecentLogs(auth.row.id),
+      logs: this.getRecentLogs(auth.row.id, 30),
+      stats: this.getMemberStats(auth.row.id, auth.row),
       shop: SHOP_ITEMS,
     });
   }
@@ -420,6 +450,7 @@ export class MemberHub extends DurableObject {
     let nextFrame = userObj.frameId;
     let nextTitle = userObj.titleId;
     let nextNick = userObj.nickname;
+    let nextBio = userObj.bio;
 
     if (body.avatarId !== undefined) {
       const id = String(body.avatarId);
@@ -447,13 +478,42 @@ export class MemberHub extends DurableObject {
       if (n.length < 1) return json({ error: '昵称不能为空。' }, 400);
       nextNick = n;
     }
+    if (body.bio !== undefined) {
+      nextBio = String(body.bio).replace(/\s+/g, ' ').trim().slice(0, 48);
+    }
 
     this.sql.exec(
-      'UPDATE users SET avatar_id = ?, frame_id = ?, title_id = ?, nickname = ? WHERE id = ?',
-      nextAvatar, nextFrame, nextTitle, nextNick, auth.row.id,
+      'UPDATE users SET avatar_id = ?, frame_id = ?, title_id = ?, nickname = ?, bio = ? WHERE id = ?',
+      nextAvatar, nextFrame, nextTitle, nextNick, nextBio, auth.row.id,
     );
     const updated = this.sql.exec('SELECT * FROM users WHERE id = ?', auth.row.id).toArray()[0];
-    return json({ user: this.serializeUser(updated) });
+    return json({
+      user: this.serializeUser(updated),
+      stats: this.getMemberStats(auth.row.id, updated),
+    });
+  }
+
+  async handlePassword(request) {
+    const auth = this.getUserByToken(request);
+    if (!auth) return json({ error: '请先登录会员。' }, 401);
+    const body = await this.readBody(request);
+    const oldPassword = String(body.oldPassword || '');
+    const newPassword = String(body.newPassword || '');
+    if (!oldPassword || newPassword.length < 4 || newPassword.length > 64) {
+      return json({ error: '请输入当前密码，且新密码长度需在 4–64 位之间。' }, 400);
+    }
+    const oldHash = await hashPassword(oldPassword, auth.row.pw_salt);
+    if (oldHash !== auth.row.pw_hash) {
+      return json({ error: '当前密码不正确。' }, 401);
+    }
+    const nextSalt = randomHex(16);
+    const nextHash = await hashPassword(newPassword, nextSalt);
+    this.sql.exec('UPDATE users SET pw_salt = ?, pw_hash = ? WHERE id = ?', nextSalt, nextHash, auth.row.id);
+    // Invalidate previous sessions and issue a fresh token
+    this.sql.exec('DELETE FROM sessions WHERE user_id = ?', auth.row.id);
+    const token = this.createSession(auth.row.id);
+    const updated = this.sql.exec('SELECT * FROM users WHERE id = ?', auth.row.id).toArray()[0];
+    return json({ ok: true, token, user: this.serializeUser(updated) });
   }
 
   async fetch(request) {
@@ -470,6 +530,7 @@ export class MemberHub extends DurableObject {
       if (method === 'POST' && url.pathname === '/api/member/award') return await this.handleAward(request);
       if (method === 'POST' && url.pathname === '/api/member/buy') return await this.handleBuy(request);
       if (method === 'POST' && url.pathname === '/api/member/equip') return await this.handleEquip(request);
+      if (method === 'POST' && url.pathname === '/api/member/password') return await this.handlePassword(request);
       return json({ error: '接口不存在。' }, 404);
     } catch (err) {
       console.error('MemberHub error:', err?.message || err);

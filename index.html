@@ -167,25 +167,28 @@
     };
 
     document.addEventListener("DOMContentLoaded", () => {
-      const themeToggle = document.getElementById("theme-toggle");
-      const isDark = () => (root.dataset.theme ?? (systemTheme.matches ? "dark" : "light")) === "dark";
-      const updateToggle = () => themeToggle.setAttribute("aria-pressed", String(isDark()));
-
-      themeToggle.addEventListener("click", () => {
-        const theme = isDark() ? "light" : "dark";
-        root.dataset.theme = theme;
-        updateToggle();
-        try { localStorage.setItem(themeStorageKey, theme); } catch {}
-      });
-      systemTheme.addEventListener("change", updateToggle);
-      updateToggle();
-      themeToggle.hidden = false;
+      let renderMemberPillRef = () => {};
+      const getThemePref = () => {
+        try {
+          const saved = localStorage.getItem(themeStorageKey);
+          if (saved === "light" || saved === "dark") return saved;
+        } catch {}
+        return "auto";
+      };
+      const setThemePref = (val) => {
+        if (val === "light" || val === "dark") {
+          root.dataset.theme = val;
+          try { localStorage.setItem(themeStorageKey, val); } catch {}
+        } else {
+          delete root.dataset.theme;
+          try { localStorage.removeItem(themeStorageKey); } catch {}
+        }
+      };
 
       // Category filtering & View mode switcher
       const items = [...document.querySelectorAll(".games > li[data-modes]")];
       const filterButtons = [...document.querySelectorAll("[data-filter]")];
       const viewButtons = [...document.querySelectorAll("[data-view-mode]")];
-      const langButtons = [...document.querySelectorAll("[data-lang-pick]")];
       const gamesList = document.getElementById("games-list");
       const countStatus = document.getElementById("catalog-count");
 
@@ -327,16 +330,11 @@
           });
         }
 
-        for (const btn of langButtons) {
-          const pressed = btn.dataset.langPick === activeLang;
-          btn.setAttribute("aria-pressed", String(pressed));
-          btn.classList.toggle("active", pressed);
-        }
-
         const visible = items.filter(el => !el.hidden).length;
         updateCountText(visible);
         if (lastPresenceData) renderPresence(lastPresenceData);
         try { localStorage.setItem(langStorageKey, activeLang); } catch {}
+        renderMemberPillRef();
       }
 
       for (const btn of filterButtons) {
@@ -344,9 +342,6 @@
       }
       for (const btn of viewButtons) {
         btn.addEventListener("click", () => applyView(btn.dataset.viewMode));
-      }
-      for (const btn of langButtons) {
-        btn.addEventListener("click", () => applyLang(btn.dataset.langPick));
       }
 
       applyFilter(activeFilter);
@@ -429,36 +424,44 @@
       window.addEventListener("pagehide", () => { void pingPresence(true); });
       void pingPresence(false).finally(schedulePresence);
 
-      // Member center & points pill in top bar
+      // Personal Center entry (sole right-side top bar control)
       const memberBtn = document.getElementById("hub-member-btn");
       function renderMemberPill(snap) {
         if (!memberBtn || !window.HubMember) return;
         const s = snap || window.HubMember.getState();
         if (s.isMember) {
+          const safeName = (s.user.nickname || s.user.username).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
           memberBtn.innerHTML =
             window.HubMember.renderAvatarHtml({ size: 26 }) +
-            '<span class="member-name">' + (s.user.nickname || s.user.username).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])) + '</span>' +
-            '<span class="member-pts">🪙 ' + s.user.points + '</span>';
-          memberBtn.title = "点击打开会员中心与积分商城";
+            '<span class="member-name">' + safeName + '</span>';
+          memberBtn.title = "个人中心 · " + s.user.nickname + "（可用积分：" + s.user.points + "）";
         } else {
-          const ptsTag = s.guestPoints > 0 ? '<span class="member-pts">🪙 ' + s.guestPoints + '</span>' : '';
           memberBtn.innerHTML =
             '<span class="member-guest-dot" aria-hidden="true">👤</span>' +
-            '<span class="member-name">' + (activeLang === "en" ? "Guest · Sign in" : "游客 · 会员/商城") + '</span>' +
-            ptsTag;
-          memberBtn.title = "当前为游客模式，点击登录/注册会员或浏览积分商城";
+            '<span class="member-name">' + (activeLang === "en" ? "Profile" : "个人中心") + '</span>';
+          memberBtn.title = "打开个人中心（登录/注册、积分商城、主题与语言设置）";
         }
       }
+      renderMemberPillRef = () => renderMemberPill();
       if (memberBtn) {
         memberBtn.addEventListener("click", () => window.HubMember?.openModal("profile"));
       }
       if (window.HubMember) {
+        window.HubMember.setPreferenceHooks({
+          getTheme: getThemePref,
+          setTheme: setThemePref,
+          getLang: () => activeLang,
+          setLang: (lang) => applyLang(lang),
+        });
         window.HubMember.onChange(renderMemberPill);
         renderMemberPill();
+        if (new URLSearchParams(location.search).get("shop") === "1") {
+          window.HubMember.openModal("shop");
+        }
       }
     });
   </script>
-  <script src="./member-sdk.js?v=1"></script>
+  <script src="./member-sdk.js?v=2"></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -812,21 +815,21 @@
       overflow: hidden;
     }
 
-    /* Mobile layout optimizations: 2-col cards, compact list rows, tight top bar */
+    /* Mobile layout optimizations: 2-col cards, compact list rows, single-row top bar */
     @media (max-width: 38.99rem) {
       .top-bar-inner {
         width: calc(100% - 1.5rem);
         padding-block: .62rem;
-        gap: .45rem .6rem;
+        flex-wrap: nowrap;
+        gap: .5rem;
       }
-      .site-brand { gap: .15rem .45rem; }
-      h1 { font-size: 1.28rem; }
-      .site-en { font-size: .74rem; letter-spacing: .05em; }
+      .site-brand { gap: .48rem; min-width: 0; }
+      .site-logo { width: 34px; height: 34px; border-radius: 9px; }
+      h1 { font-size: 1.2rem; }
+      .site-en { font-size: .68rem; letter-spacing: .04em; }
       .header-actions {
-        width: 100%;
-        margin-inline-start: 0;
-        justify-content: space-between;
-        gap: .35rem;
+        margin-inline-start: auto;
+        flex-shrink: 0;
       }
       .online-pill {
         min-height: 30px;
@@ -989,48 +992,56 @@
     .footer-links a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 4px; }
     .footer-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
-    /* Member top-bar pill */
+    .online-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: .32rem;
+      color: var(--muted);
+      font-size: .8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .online-inline[hidden] { display: none; }
+    .catalog-meta {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .25rem .65rem;
+    }
+
+    /* Personal Center top-bar button */
     .member-pill {
       display: inline-flex;
       align-items: center;
-      gap: .42rem;
+      gap: .44rem;
       min-height: 36px;
-      padding: .22rem .72rem .22rem .35rem;
+      padding: .22rem .82rem .22rem .34rem;
       border: 1px solid var(--topbar-pill-border);
       border-radius: 999px;
       background: var(--topbar-pill-bg);
       color: var(--topbar-fg);
       font: inherit;
-      font-size: .82rem;
+      font-size: .84rem;
       font-weight: 650;
       cursor: pointer;
       transition: border-color .15s, background .15s;
     }
     .member-pill:hover { border-color: var(--topbar-fg); background: rgba(255, 255, 255, 0.17); }
-    .member-name { max-width: 96px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .member-pts {
-      padding: .08rem .42rem;
-      border-radius: 999px;
-      background: rgba(250, 204, 21, 0.2);
-      color: #fde047;
-      font-size: .74rem;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
+    .member-name { max-width: 108px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .member-guest-dot {
       width: 24px;
       height: 24px;
       border-radius: 50%;
-      background: rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.16);
       display: inline-grid;
       place-items: center;
       font-size: .78rem;
     }
     @media (max-width: 38.99rem) {
-      .member-pill { min-height: 30px; padding: .16rem .52rem .16rem .24rem; font-size: .74rem; gap: .3rem; }
-      .member-name { max-width: 74px; }
-      .member-pts { font-size: .68rem; padding: .04rem .32rem; }
-      .member-guest-dot { width: 20px; height: 20px; font-size: .7rem; }
+      .member-pill { min-height: 32px; padding: .18rem .66rem .18rem .28rem; font-size: .78rem; gap: .34rem; }
+      .member-name { max-width: 84px; }
+      .member-guest-dot { width: 22px; height: 22px; font-size: .72rem; }
+      .online-inline { font-size: .74rem; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -1049,21 +1060,9 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="member-pill" id="hub-member-btn" type="button" title="会员中心与积分商城">
+        <button class="member-pill" id="hub-member-btn" type="button" title="打开个人中心">
           <span class="member-guest-dot" aria-hidden="true">👤</span>
-          <span class="member-name">游客 · 会员/商城</span>
-        </button>
-        <span class="online-pill" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
-          <i class="live-dot" aria-hidden="true"></i>
-          <span><span id="hub-online-pre">当前在线 </span><strong id="hub-online-num">1</strong><span id="hub-online-suf"> 人</span></span>
-        </span>
-        <div class="segmented lang-switch" role="group" aria-label="Language / 语言切换">
-          <button type="button" class="seg-btn active" data-lang-pick="zh" aria-pressed="true">中文</button>
-          <button type="button" class="seg-btn" data-lang-pick="en" aria-pressed="false">EN</button>
-        </div>
-        <button class="theme-toggle" id="theme-toggle" type="button" aria-pressed="false" hidden>
-          <span class="theme-toggle-indicator" aria-hidden="true"></span>
-          <span id="theme-label">深色模式</span>
+          <span class="member-name">个人中心</span>
         </button>
       </div>
     </div>
@@ -1085,7 +1084,13 @@
       </div>
 
       <div class="toolbar-right">
-        <p class="catalog-count" id="catalog-count" role="status">全部游戏 · 共 16 款</p>
+        <div class="catalog-meta">
+          <p class="catalog-count" id="catalog-count" role="status">全部游戏 · 共 16 款</p>
+          <span class="online-inline" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
+            <i class="live-dot" aria-hidden="true"></i>
+            <span><span id="hub-online-pre">当前在线 </span><strong id="hub-online-num">1</strong><span id="hub-online-suf"> 人</span></span>
+          </span>
+        </div>
         <div class="segmented" role="group" aria-label="视图切换">
           <button type="button" class="seg-btn active" data-view-mode="cards" aria-pressed="true" title="卡片标签图示">
             <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
