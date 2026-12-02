@@ -45,6 +45,11 @@
         onlineSuffix: " 人",
         onlineTitle: "当前全站实时在线人数（含正在玩各游戏的玩家）",
         darkMode: "深色模式",
+        featuredTitle: "为你推荐",
+        featuredSub: "馆长精选 · 开箱即玩",
+        allGamesTitle: "所有桌游",
+        catGroupMode: "游玩方式",
+        catGroupGenre: "游戏品类",
         filterAll: "全部",
         filterOnline: "联机",
         filterSingle: "单人",
@@ -68,7 +73,7 @@
         viewList: "列表图示",
         viewListTitle: "紧凑列表图示",
         liveBadge: c => `● ${c} 人在线`,
-        footerCopy: "© 2026 桌游小馆 Board & Brew (zqlab.top). All rights reserved.",
+        footerCopy: "© 2026 桌游小馆 Board & Brew. All rights reserved.",
         blogLink: "Blog",
       },
       en: {
@@ -79,6 +84,11 @@
         onlineSuffix: " Online",
         onlineTitle: "Total live players across Board & Brew and all games",
         darkMode: "Dark",
+        featuredTitle: "Recommended for You",
+        featuredSub: "Curator's Picks",
+        allGamesTitle: "All Games",
+        catGroupMode: "Play Mode",
+        catGroupGenre: "Genre",
         filterAll: "All",
         filterOnline: "Online",
         filterSingle: "Solo",
@@ -102,7 +112,7 @@
         viewList: "List",
         viewListTitle: "Compact List View",
         liveBadge: c => `● ${c} online`,
-        footerCopy: "© 2026 Board & Brew (zqlab.top). All rights reserved.",
+        footerCopy: "© 2026 Board & Brew. All rights reserved.",
         blogLink: "Blog",
       },
     };
@@ -228,6 +238,7 @@
 
       // Category filtering & View mode switcher
       const items = [...document.querySelectorAll(".games > li[data-modes]")];
+      const featuredItems = [...document.querySelectorAll(".featured-grid > li[data-slug]")];
       const filterButtons = [...document.querySelectorAll("[data-filter]")];
       const viewButtons = [...document.querySelectorAll("[data-view-mode]")];
       const gamesList = document.getElementById("games-list");
@@ -356,16 +367,27 @@
           if (lbl) lbl.textContent = t.viewList;
         }
 
+        const featuredTitleEl = document.getElementById("featured-title");
+        const featuredSubEl = document.getElementById("featured-sub");
+        const allGamesTitleEl = document.getElementById("all-games-title");
+        const catGroupModeEl = document.getElementById("cat-group-mode");
+        const catGroupGenreEl = document.getElementById("cat-group-genre");
+        if (featuredTitleEl) featuredTitleEl.textContent = t.featuredTitle;
+        if (featuredSubEl) featuredSubEl.textContent = t.featuredSub;
+        if (allGamesTitleEl) allGamesTitleEl.textContent = t.allGamesTitle;
+        if (catGroupModeEl) catGroupModeEl.textContent = t.catGroupMode;
+        if (catGroupGenreEl) catGroupGenreEl.textContent = t.catGroupGenre;
+
         const footerCopy = document.getElementById("footer-copy");
         const blogLink = document.getElementById("footer-blog-link");
         if (footerCopy) footerCopy.textContent = t.footerCopy;
         if (blogLink) blogLink.textContent = t.blogLink;
 
-        for (const el of items) {
+        for (const el of [...items, ...featuredItems]) {
           const slug = el.dataset.slug;
           const dict = activeLang === "en" ? (GAMES_EN[slug] || gamesZh[slug]) : gamesZh[slug];
           if (!dict) continue;
-          const h2 = el.querySelector("h2");
+          const h2 = el.querySelector("h2, h3");
           const p = el.querySelector("p");
           const tagEls = [...el.querySelectorAll(".game-tags .badge:not(.live)")];
           if (h2) h2.textContent = dict.title;
@@ -432,7 +454,7 @@
         if (onlinePill) onlinePill.hidden = false;
         const byGame = data.byGame || {};
         const fmt = I18N_UI[activeLang].liveBadge;
-        for (const el of items) {
+        for (const el of [...items, ...featuredItems]) {
           const slug = el.dataset.slug || "";
           const count = byGame[slug] || 0;
           let badge = el.querySelector(".badge.live");
@@ -562,7 +584,7 @@
       box-shadow: 0 4px 18px var(--topbar-shadow-color);
     }
     .top-bar-inner {
-      width: min(1120px, calc(100% - 2.5rem));
+      width: min(1200px, calc(100% - 2.5rem));
       margin-inline: auto;
       padding-block: .85rem;
       display: flex;
@@ -671,47 +693,167 @@
       background: #10241a;
     }
 
-    main { width: min(1120px, calc(100% - 2.5rem)); margin-inline: auto; padding-block: clamp(1.25rem, 2.8vw, 1.9rem) 3.5rem; }
+    main { width: min(1200px, calc(100% - 2.5rem)); margin-inline: auto; padding-block: clamp(1.1rem, 2.2vw, 1.55rem) 3.5rem; }
 
-    /* Filter & View Toolbar */
-    .toolbar {
+    /* Section Headings */
+    .section-head {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: .65rem .75rem;
-      margin-bottom: 1.15rem;
+      gap: .5rem .85rem;
+      margin-bottom: .75rem;
     }
-    .category-bar {
+    .section-title-wrap {
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: .22rem;
-      padding: .24rem;
-      border: 1px solid var(--line);
-      border-radius: 1rem;
-      background: var(--surface);
-      max-width: 100%;
+      align-items: baseline;
+      gap: .55rem;
     }
-    .category-bar .seg-btn {
-      min-height: 33px;
-      padding: .28rem .68rem;
-      font-size: .83rem;
+    .section-title {
+      margin: 0;
+      font-size: clamp(1.06rem, 1.5vw, 1.24rem);
+      font-weight: 800;
+      letter-spacing: -.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+    }
+    .section-sub {
+      font-size: .78rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Featured "为你推荐" Section */
+    .featured-section {
+      margin-bottom: 1.55rem;
+      padding-bottom: 1.4rem;
+      border-bottom: 1px solid var(--line);
+    }
+    .featured-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: .85rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .featured-card {
+      position: relative;
+      display: flex;
+      height: 100%;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+      border-radius: .9rem;
+      background: var(--surface);
+      color: inherit;
+      text-decoration: none;
+      box-shadow: 0 4px 14px #1d3e2614;
+      transition: border-color .18s, box-shadow .18s, transform .18s;
+    }
+    .featured-card:hover {
+      border-color: var(--accent);
+      box-shadow: 0 8px 24px #1d3e2624;
+      transform: translateY(-2px);
+    }
+    .featured-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .featured-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+      background: #29332c;
+    }
+    .featured-pin {
+      position: absolute;
+      top: .5rem;
+      left: .5rem;
+      padding: .12rem .48rem;
+      border-radius: 999px;
+      background: rgba(20, 44, 33, 0.84);
+      color: #f0f9f2;
+      font-size: .66rem;
+      font-weight: 700;
+      letter-spacing: .02em;
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(177, 212, 181, 0.35);
+    }
+    .featured-card .game-info {
+      display: grid;
+      align-content: start;
+      gap: .35rem;
+      padding: .75rem .88rem .85rem;
+      flex: 1;
+    }
+    .featured-card h3 {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.28;
+      letter-spacing: -.02em;
+    }
+    .featured-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.48;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* All Games Layout: Left Category Sidebar + Right Games Grid */
+    .catalog-layout {
+      display: grid;
+      grid-template-columns: 156px minmax(0, 1fr);
+      align-items: start;
+      gap: 1.15rem;
+    }
+    .category-sidebar {
+      position: sticky;
+      top: 4.85rem;
+      padding: .5rem;
+      border: 1px solid var(--line);
+      border-radius: .95rem;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: .18rem;
+    }
+    .cat-group-label {
+      margin: .42rem .55rem .18rem;
+      font-size: .68rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .05em;
+      text-transform: uppercase;
+      opacity: .85;
+    }
+    .category-sidebar .seg-btn {
+      width: 100%;
+      justify-content: space-between;
+      min-height: 32px;
+      padding: .28rem .6rem;
+      border-radius: .6rem;
+      font-size: .8rem;
       white-space: nowrap;
       flex-shrink: 0;
     }
     .cat-divider {
-      width: 1px;
-      height: 18px;
+      height: 1px;
+      width: 100%;
       background: var(--line);
-      margin-inline: .18rem;
+      margin-block: .22rem;
       flex-shrink: 0;
     }
+    .catalog-main { min-width: 0; }
     .segmented {
       display: inline-flex;
       align-items: center;
-      gap: .25rem;
-      padding: .25rem;
+      gap: .2rem;
+      padding: .2rem;
       border: 1px solid var(--line);
       border-radius: 999px;
       background: var(--surface);
@@ -719,15 +861,15 @@
     .seg-btn {
       display: inline-flex;
       align-items: center;
-      gap: .38rem;
-      min-height: 36px;
-      padding: .35rem .85rem;
+      gap: .34rem;
+      min-height: 32px;
+      padding: .28rem .72rem;
       border: 0;
       border-radius: 999px;
       background: transparent;
       color: var(--muted);
       font: inherit;
-      font-size: .875rem;
+      font-size: .8rem;
       font-weight: 600;
       cursor: pointer;
       transition: background .15s, color .15s;
@@ -738,11 +880,11 @@
       color: var(--accent);
     }
     .seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-    .seg-btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
+    .seg-btn svg { width: .92rem; height: .92rem; flex-shrink: 0; }
     .pill-count {
-      padding: .05rem .42rem;
+      padding: .04rem .38rem;
       border-radius: 999px;
-      font-size: .74rem;
+      font-size: .7rem;
       background: var(--surface-soft);
       color: inherit;
       font-variant-numeric: tabular-nums;
@@ -754,30 +896,30 @@
       display: inline-flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: .7rem;
+      gap: .6rem;
       margin-inline-start: auto;
     }
     .catalog-count {
       margin: 0;
       color: var(--muted);
-      font-size: .84rem;
+      font-size: .8rem;
     }
 
-    /* Badges */
+    /* Badges (more compact & refined) */
     .game-tags {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: .35rem;
+      gap: .24rem;
     }
     .badge {
       display: inline-flex;
       align-items: center;
-      padding: .12rem .5rem;
+      padding: .07rem .4rem;
       border-radius: 999px;
-      font-size: .74rem;
+      font-size: .66rem;
       font-weight: 600;
-      line-height: 1.4;
+      line-height: 1.38;
       background: var(--surface-soft);
       color: var(--muted);
     }
@@ -816,11 +958,11 @@
       flex-shrink: 0;
     }
 
-    /* Cards Grid View (标签图示) */
+    /* Cards Grid View (标签图示 — compact refined cards) */
     .games {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: clamp(.65rem, 2.1vw, 1.5rem);
+      gap: .82rem;
       margin: 0;
       padding: 0;
       list-style: none;
@@ -832,33 +974,75 @@
       flex-direction: column;
       overflow: hidden;
       border: 1px solid var(--line);
-      border-radius: 1rem;
+      border-radius: .85rem;
       background: var(--surface);
       color: inherit;
       text-decoration: none;
-      box-shadow: 0 3px 12px #1d3e2610;
-      transition: border-color .18s, box-shadow .18s;
+      box-shadow: 0 2px 10px #1d3e260e;
+      transition: border-color .18s, box-shadow .18s, transform .18s;
     }
-    .game:hover { border-color: var(--accent); box-shadow: 0 8px 24px #1d3e2622; }
-    .game:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
-    .game img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #29332c; }
-    .game-info { display: grid; align-content: start; gap: .5rem; padding: 1.1rem 1.2rem 1.3rem; flex: 1; }
-    .game-heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
-    h2 { margin: 0; font-size: clamp(1.12rem, 2vw, 1.4rem); line-height: 1.3; letter-spacing: -.025em; }
-    .game p { margin: 0; color: var(--muted); font-size: .92rem; line-height: 1.65; }
+    .game:hover { border-color: var(--accent); box-shadow: 0 6px 18px #1d3e2620; transform: translateY(-1px); }
+    .game:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .game img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9.5; object-fit: cover; background: #29332c; }
+    .game-info { display: grid; align-content: start; gap: .34rem; padding: .68rem .76rem .78rem; flex: 1; }
+    .game-heading { display: flex; align-items: center; justify-content: space-between; gap: .4rem; }
+    h2 { margin: 0; font-size: .96rem; line-height: 1.28; letter-spacing: -.02em; }
+    .game p {
+      margin: 0;
+      color: var(--muted);
+      font-size: .77rem;
+      line-height: 1.48;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
     .arrow {
       display: grid;
       place-items: center;
-      flex: 0 0 2rem;
-      height: 2rem;
+      flex: 0 0 1.55rem;
+      height: 1.55rem;
       border-radius: 50%;
       background: var(--arrow-background);
       color: var(--accent);
+      font-size: .82rem;
       line-height: 1;
     }
     .game:hover .arrow { background: var(--accent); color: var(--surface); }
 
-    @media (min-width: 61rem) { .games[data-view="cards"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 44rem) { .games[data-view="cards"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 68rem) { .games[data-view="cards"] { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+    /* Tablet / Narrow Desktop: fold left sidebar into top horizontal bar */
+    @media (max-width: 51.99rem) {
+      .catalog-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: .75rem;
+      }
+      .category-sidebar {
+        position: static;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        border-radius: 999px;
+        padding: .22rem;
+        gap: .16rem;
+      }
+      .category-sidebar::-webkit-scrollbar { display: none; }
+      .cat-group-label { display: none; }
+      .category-sidebar .cat-divider { width: 1px; height: 18px; margin-block: 0; margin-inline: .15rem; align-self: center; }
+      .category-sidebar .seg-btn {
+        width: auto;
+        justify-content: center;
+        border-radius: 999px;
+        min-height: 30px;
+        padding: .22rem .58rem;
+        font-size: .77rem;
+        gap: .26rem;
+      }
+    }
 
     /* Compact List View (列表图示) */
     .games[data-view="list"] {
@@ -929,45 +1113,37 @@
 
       main {
         width: calc(100% - 1.5rem);
-        padding-block: .9rem 2.5rem;
+        padding-block: .85rem 2.5rem;
       }
-      .toolbar {
-        gap: .5rem;
-        margin-bottom: .85rem;
+      .featured-section { margin-bottom: 1.1rem; padding-bottom: 1rem; }
+      .featured-grid { gap: .48rem; }
+      .featured-card { border-radius: .68rem; }
+      .featured-pin { top: .3rem; left: .3rem; font-size: .56rem; padding: .08rem .32rem; }
+      .featured-card .game-info { padding: .42rem .45rem .5rem; gap: .18rem; }
+      .featured-card h3 { font-size: .78rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .featured-card .arrow, .featured-card p { display: none; }
+      .featured-card .game-tags { gap: .15rem; }
+      .featured-card .badge { font-size: .58rem; padding: .04rem .26rem; }
+      .featured-card .badge:not(.online):not(.single):not(.live) { display: none; }
+      .section-head { margin-bottom: .55rem; gap: .35rem .5rem; }
+      .section-title { font-size: .98rem; }
+      .section-sub { font-size: .72rem; }
+      .all-games-section .section-title-wrap { flex-direction: column; align-items: flex-start; gap: .08rem; }
+      .toolbar-right {
+        width: auto;
+        margin-inline-start: auto;
+        justify-content: flex-end;
+        gap: .35rem;
       }
-      .category-bar {
-        width: 100%;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
-        border-radius: 999px;
-        padding: .2rem;
-        gap: .16rem;
-      }
-      .category-bar::-webkit-scrollbar { display: none; }
-      .category-bar .seg-btn {
+      .segmented .seg-btn {
         min-height: 30px;
-        padding: .22rem .55rem;
-        font-size: .77rem;
+        padding: .2rem .55rem;
+        font-size: .75rem;
         gap: .25rem;
       }
-      .toolbar .segmented { padding: .2rem; gap: .15rem; }
-      .toolbar .seg-btn {
-        min-height: 32px;
-        padding: .25rem .6rem;
-        font-size: .78rem;
-        gap: .28rem;
-      }
-      .toolbar .seg-btn svg { width: .88rem; height: .88rem; }
-      .pill-count { padding: .02rem .34rem; font-size: .68rem; }
-      .toolbar-right {
-        width: 100%;
-        margin-inline-start: 0;
-        justify-content: space-between;
-        gap: .45rem;
-      }
-      .catalog-count { font-size: .76rem; }
+      .segmented .seg-btn svg { width: .85rem; height: .85rem; }
+      .pill-count { padding: .02rem .32rem; font-size: .66rem; }
+      .catalog-count { font-size: .74rem; }
 
       /* Mobile 2-column card grid */
       .games[data-view="cards"] {
@@ -1195,66 +1371,130 @@
 
   <main>
 
-    <section class="toolbar" aria-label="游戏筛选与图示切换">
-      <div class="category-bar" role="group" aria-label="游戏分类">
-        <button type="button" class="seg-btn active" data-filter="all" aria-pressed="true">
-          <span class="seg-label">全部</span> <span class="pill-count">16</span>
-        </button>
-        <button type="button" class="seg-btn" data-filter="online" aria-pressed="false">
-          <span class="seg-label">联机</span> <span class="pill-count">11</span>
-        </button>
-        <button type="button" class="seg-btn" data-filter="single" aria-pressed="false">
-          <span class="seg-label">单人</span> <span class="pill-count">13</span>
-        </button>
-        <span class="cat-divider" aria-hidden="true"></span>
-        <button type="button" class="seg-btn" data-filter="strategy" aria-pressed="false">
-          <span class="seg-label">策略</span> <span class="pill-count">7</span>
-        </button>
-        <button type="button" class="seg-btn" data-filter="party" aria-pressed="false">
-          <span class="seg-label">聚会</span> <span class="pill-count">6</span>
-        </button>
-        <button type="button" class="seg-btn" data-filter="deduction" aria-pressed="false">
-          <span class="seg-label">推理</span> <span class="pill-count">4</span>
-        </button>
-        <button type="button" class="seg-btn" data-filter="card" aria-pressed="false">
-          <span class="seg-label">卡牌</span> <span class="pill-count">3</span>
-        </button>
-        <button type="button" class="seg-btn" data-filter="adventure" aria-pressed="false">
-          <span class="seg-label">动作冒险</span> <span class="pill-count">5</span>
-        </button>
-      </div>
-
-      <div class="toolbar-right">
-        <div class="catalog-meta">
-          <p class="catalog-count" id="catalog-count" role="status">全部游戏 · 共 16 款</p>
-          <span class="online-inline" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
-            <i class="live-dot" aria-hidden="true"></i>
-            <span><span id="hub-online-pre">当前在线 </span><strong id="hub-online-num">1</strong><span id="hub-online-suf"> 人</span></span>
-          </span>
-        </div>
-        <div class="segmented" role="group" aria-label="视图切换">
-          <button type="button" class="seg-btn active" data-view-mode="cards" aria-pressed="true" title="卡片标签图示">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <rect x="2.5" y="2.5" width="6" height="6" rx="1.2"/>
-              <rect x="11.5" y="2.5" width="6" height="6" rx="1.2"/>
-              <rect x="2.5" y="11.5" width="6" height="6" rx="1.2"/>
-              <rect x="11.5" y="11.5" width="6" height="6" rx="1.2"/>
-            </svg>
-            <span class="seg-label">标签图示</span>
-          </button>
-          <button type="button" class="seg-btn" data-view-mode="list" aria-pressed="false" title="紧凑列表图示">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-              <line x1="3" y1="5" x2="17" y2="5"/>
-              <line x1="3" y1="10" x2="17" y2="10"/>
-              <line x1="3" y1="15" x2="17" y2="15"/>
-            </svg>
-            <span class="seg-label">列表图示</span>
-          </button>
+    <section class="featured-section" aria-labelledby="featured-title">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title"><span aria-hidden="true">★</span> <span id="featured-title">为你推荐</span></h2>
+          <span class="section-sub" id="featured-sub">馆长精选 · 开箱即玩</span>
         </div>
       </div>
+      <ul class="featured-grid">
+        <li data-slug="splendor-pokemon">
+          <a class="featured-card" href="splendor-pokemon/">
+            <span class="featured-pin">推荐</span>
+            <img src="assets/splendor-pokemon.webp" width="800" height="500" alt="">
+            <div class="game-info">
+              <div class="game-heading"><h3>璀璨宝石 · 宝可梦</h3><span class="arrow" aria-hidden="true">→</span></div>
+              <div class="game-tags">
+                <span class="badge online">联机</span>
+                <span class="badge single">单人</span>
+                <span class="badge">2–4 人</span>
+              </div>
+              <p>收集精灵球，捕捉和进化宝可梦。支持公网联机、单人对战、2–4 人同屏和卡牌查询。</p>
+            </div>
+          </a>
+        </li>
+        <li data-slug="avalon">
+          <a class="featured-card" href="avalon/">
+            <span class="featured-pin">推荐</span>
+            <img src="assets/avalon.webp" width="800" height="500" alt="">
+            <div class="game-info">
+              <div class="game-heading"><h3>阿瓦隆</h3><span class="arrow" aria-hidden="true">→</span></div>
+              <div class="game-tags">
+                <span class="badge online">联机</span>
+                <span class="badge">5–10 人 · 圆桌推理</span>
+              </div>
+              <p>支持多人在线完整局、扫码面杀发牌助手、离线单机传阅发牌与历史战报复盘。</p>
+            </div>
+          </a>
+        </li>
+        <li data-slug="brass-birmingham">
+          <a class="featured-card" href="brass-birmingham/">
+            <span class="featured-pin">推荐</span>
+            <img src="assets/brass-birmingham.webp" width="800" height="500" alt="">
+            <div class="game-info">
+              <div class="game-heading"><h3>工业革命：伯明翰</h3><span class="arrow" aria-hidden="true">→</span></div>
+              <div class="game-tags">
+                <span class="badge online">联机</span>
+                <span class="badge single">单人 AI</span>
+                <span class="badge">2–4 人 · 策略桌游</span>
+              </div>
+              <p>采用原版高清地图、全套卡牌与实体玩家面板，还原运河与铁路双时代完整规则，支持三档 AI、同屏热座与好友扫码联机。</p>
+            </div>
+          </a>
+        </li>
+      </ul>
     </section>
 
-    <ul class="games" id="games-list" data-view="cards">
+    <section class="all-games-section" aria-labelledby="all-games-title">
+      <div class="section-head">
+        <div class="section-title-wrap">
+          <h2 class="section-title" id="all-games-title">所有桌游</h2>
+          <div class="catalog-meta">
+            <p class="catalog-count" id="catalog-count" role="status">全部游戏 · 共 16 款</p>
+            <span class="online-inline" id="hub-online-pill" hidden title="当前全站实时在线人数（含正在玩各游戏的玩家）">
+              <i class="live-dot" aria-hidden="true"></i>
+              <span><span id="hub-online-pre">当前在线 </span><strong id="hub-online-num">1</strong><span id="hub-online-suf"> 人</span></span>
+            </span>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <div class="segmented" role="group" aria-label="视图切换">
+            <button type="button" class="seg-btn active" data-view-mode="cards" aria-pressed="true" title="卡片标签图示">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="6" height="6" rx="1.2"/>
+                <rect x="11.5" y="2.5" width="6" height="6" rx="1.2"/>
+                <rect x="2.5" y="11.5" width="6" height="6" rx="1.2"/>
+                <rect x="11.5" y="11.5" width="6" height="6" rx="1.2"/>
+              </svg>
+              <span class="seg-label">标签图示</span>
+            </button>
+            <button type="button" class="seg-btn" data-view-mode="list" aria-pressed="false" title="紧凑列表图示">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <line x1="3" y1="5" x2="17" y2="5"/>
+                <line x1="3" y1="10" x2="17" y2="10"/>
+                <line x1="3" y1="15" x2="17" y2="15"/>
+              </svg>
+              <span class="seg-label">列表图示</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="catalog-layout">
+        <aside class="category-sidebar" role="group" aria-label="游戏分类">
+          <button type="button" class="seg-btn active" data-filter="all" aria-pressed="true">
+            <span class="seg-label">全部</span> <span class="pill-count">16</span>
+          </button>
+          <span class="cat-divider" aria-hidden="true"></span>
+          <span class="cat-group-label" id="cat-group-mode">游玩方式</span>
+          <button type="button" class="seg-btn" data-filter="online" aria-pressed="false">
+            <span class="seg-label">联机</span> <span class="pill-count">11</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="single" aria-pressed="false">
+            <span class="seg-label">单人</span> <span class="pill-count">13</span>
+          </button>
+          <span class="cat-divider" aria-hidden="true"></span>
+          <span class="cat-group-label" id="cat-group-genre">游戏品类</span>
+          <button type="button" class="seg-btn" data-filter="strategy" aria-pressed="false">
+            <span class="seg-label">策略</span> <span class="pill-count">7</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="party" aria-pressed="false">
+            <span class="seg-label">聚会</span> <span class="pill-count">6</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="deduction" aria-pressed="false">
+            <span class="seg-label">推理</span> <span class="pill-count">4</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="card" aria-pressed="false">
+            <span class="seg-label">卡牌</span> <span class="pill-count">3</span>
+          </button>
+          <button type="button" class="seg-btn" data-filter="adventure" aria-pressed="false">
+            <span class="seg-label">动作冒险</span> <span class="pill-count">5</span>
+          </button>
+        </aside>
+
+        <div class="catalog-main">
+          <ul class="games" id="games-list" data-view="cards">
       <li data-modes="online single strategy">
         <a class="game" href="brass-birmingham/">
           <img src="assets/brass-birmingham.webp" width="800" height="500" alt="">
@@ -1472,8 +1712,11 @@
         </a>
       </li>
     </ul>
+        </div>
+      </div>
+    </section>
     <footer class="page-footer">
-      <p id="footer-copy">© 2026 桌游小馆 Board &amp; Brew (zqlab.top). All rights reserved.</p>
+      <p id="footer-copy">© 2026 桌游小馆 Board &amp; Brew. All rights reserved.</p>
       <nav class="footer-links" aria-label="站点链接">
         <a id="footer-blog-link" href="/blog/">Blog</a>
         <a href="https://github.com/ZQPei" target="_blank" rel="noopener noreferrer">GitHub</a>
