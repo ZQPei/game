@@ -10,7 +10,8 @@ import {
 } from './shop-catalog.mjs';
 
 const HUB_DO_NAME = '__BOARD_BREW_MEMBERS__';
-const PRIVILEGED_USERNAMES = new Set(['zqlab', 'zqqq']);
+const OWNER_USERNAMES = new Set(['zqlab', 'zqqq']);
+const VIP_USERNAMES = new Set(['超级会员']);
 const SESSION_TTL_MS = 90 * 24 * 3600 * 1000;
 const DAILY_GAME_CAP = 300;
 const MAX_SINGLE_AWARD = 120;
@@ -131,11 +132,20 @@ export class MemberHub extends DurableObject {
     } catch {
       // Column already exists.
     }
+    try {
+      this.sql.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT ''");
+    } catch {
+      // Column already exists.
+    }
     this.schemaReady = true;
   }
 
   serializeUser(row) {
-    const isPrivileged = PRIVILEGED_USERNAMES.has(String(row.username_lower || row.username || '').toLowerCase());
+    const lower = String(row.username_lower || row.username || '').toLowerCase();
+    const isOwner = OWNER_USERNAMES.has(lower);
+    const isVip = !isOwner && (VIP_USERNAMES.has(lower) || String(row.role || '') === 'vip');
+    const isPrivileged = isOwner || isVip;
+    const role = isOwner ? 'owner' : isVip ? 'vip' : 'member';
     let owned = DEFAULT_OWNED.slice();
     if (isPrivileged) {
       owned = ALL_SHOP_IDS.slice();
@@ -151,7 +161,11 @@ export class MemberHub extends DurableObject {
       username: row.username,
       nickname: row.nickname,
       bio: String(row.bio || ''),
+      role,
+      isOwner,
       isPrivileged,
+      canViewAdmin: isPrivileged,
+      canManageAdmin: isOwner,
       points: row.points,
       lifetimePoints: row.lifetime_points,
       avatarId: SHOP_MAP[row.avatar_id] ? row.avatar_id : DEFAULT_AVATAR,
@@ -577,18 +591,28 @@ export class MemberHub extends DurableObject {
     return json({ ok: true, updatedAt: now });
   }
 
-  requireAdmin(request) {
+  requireAdminViewer(request) {
+    const auth = this.getUserByToken(request);
+    if (!auth) return { error: json({ error: '请先使用特权或馆主账号登录。' }, 401) };
+    const viewer = this.serializeUser(auth.row);
+    if (!viewer.canViewAdmin) {
+      return { error: json({ error: '仅限馆主或特权账号查看后台数据。' }, 403) };
+    }
+    return { auth, viewer };
+  }
+
+  requireOwner(request) {
     const auth = this.getUserByToken(request);
     if (!auth) return { error: json({ error: '请先使用馆主账号登录。' }, 401) };
-    const lower = String(auth.row.username_lower || auth.row.username || '').toLowerCase();
-    if (!PRIVILEGED_USERNAMES.has(lower)) {
-      return { error: json({ error: '仅限馆主特权账号访问后台管理。' }, 403) };
+    const viewer = this.serializeUser(auth.row);
+    if (!viewer.isOwner) {
+      return { error: json({ error: '仅限馆主账号执行此管理操作。' }, 403) };
     }
-    return { auth };
+    return { auth, viewer };
   }
 
   handleAdminOverview(request) {
-    const gate = this.requireAdmin(request);
+    const gate = this.requireAdminViewer(request);
     if (gate.error) return gate.error;
 
     const today = todayCn();
@@ -740,6 +764,8 @@ export class MemberHub extends DurableObject {
     return json({
       generatedAt: now,
       today,
+      viewerRole: gate.viewer.role,
+      canManage: gate.viewer.canManageAdmin,
       kpis: {
         totalMembers: userRows.length,
         todayNewUsers,
@@ -762,7 +788,7 @@ export class MemberHub extends DurableObject {
   }
 
   async handleAdminAdjustPoints(request) {
-    const gate = this.requireAdmin(request);
+    const gate = this.requireOwner(request);
     if (gate.error) return gate.error;
     const body = await this.readBody(request);
     const userId = String(body.userId || '').trim();
@@ -786,7 +812,7 @@ export class MemberHub extends DurableObject {
   }
 
   async handleAdminResetPassword(request) {
-    const gate = this.requireAdmin(request);
+    const gate = this.requireOwner(request);
     if (gate.error) return gate.error;
     const body = await this.readBody(request);
     const userId = String(body.userId || '').trim();
@@ -803,8 +829,26 @@ export class MemberHub extends DurableObject {
     return json({ ok: true, username: target.username });
   }
 
+  async handleAdminSetRole(request) {
+    const gate = this.requireOwner(request);
+    if (gate.error) return gate.error;
+    const body = await this.readBody(request);
+    const userId = String(body.userId || '').trim();
+    const role = body.role === 'vip' ? 'vip' : '';
+    if (!userId) return json({ error: '缺少用户 ID。' }, 400);
+    const target = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
+    if (!target) return json({ error: '未找到该会员。' }, 404);
+    const lower = String(target.username_lower || target.username || '').toLowerCase();
+    if (OWNER_USERNAMES.has(lower)) {
+      return json({ error: '馆主账号角色不可修改。' }, 400);
+    }
+    this.sql.exec('UPDATE users SET role = ? WHERE id = ?', role, userId);
+    const updated = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
+    return json({ ok: true, user: this.serializeUser(updated) });
+  }
+
   async handleAdminDeleteUser(request) {
-    const gate = this.requireAdmin(request);
+    const gate = this.requireOwner(request);
     if (gate.error) return gate.error;
     const body = await this.readBody(request);
     const userId = String(body.userId || '').trim();
@@ -812,8 +856,8 @@ export class MemberHub extends DurableObject {
     const target = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
     if (!target) return json({ error: '未找到该会员。' }, 404);
     const lower = String(target.username_lower || target.username || '').toLowerCase();
-    if (PRIVILEGED_USERNAMES.has(lower) || target.id === gate.auth.row.id) {
-      return json({ error: '为防止误操作，禁止删除馆主特权账号。' }, 400);
+    if (OWNER_USERNAMES.has(lower) || target.id === gate.auth.row.id) {
+      return json({ error: '为防止误操作，禁止删除馆主账号。' }, 400);
     }
     this.sql.exec('DELETE FROM sessions WHERE user_id = ?', userId);
     this.sql.exec('DELETE FROM point_logs WHERE user_id = ?', userId);
@@ -846,6 +890,7 @@ export class MemberHub extends DurableObject {
       if (method === 'GET' && url.pathname === '/api/admin/overview') return this.handleAdminOverview(request);
       if (method === 'POST' && url.pathname === '/api/admin/user/adjust-points') return await this.handleAdminAdjustPoints(request);
       if (method === 'POST' && url.pathname === '/api/admin/user/reset-password') return await this.handleAdminResetPassword(request);
+      if (method === 'POST' && url.pathname === '/api/admin/user/set-role') return await this.handleAdminSetRole(request);
       if (method === 'POST' && url.pathname === '/api/admin/user/delete') return await this.handleAdminDeleteUser(request);
       return json({ error: '接口不存在。' }, 404);
     } catch (err) {

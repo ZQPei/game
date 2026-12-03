@@ -11,7 +11,7 @@
       if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
     } catch {}
   </script>
-  <script src="./member-sdk.js?v=5"></script>
+  <script src="./member-sdk.js?v=6"></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -319,8 +319,8 @@
       <a class="brand" href="./">
         <img src="assets/logo.svg" alt="桌游小馆">
         <div>
-          <h1>馆主后台管理</h1>
-          <small>BOARD &amp; BREW ANALYTICS</small>
+          <h1 id="admin-page-title">馆主后台管理</h1>
+          <small id="admin-page-sub">BOARD &amp; BREW ANALYTICS</small>
         </div>
       </a>
       <div class="top-actions">
@@ -406,7 +406,7 @@
                 <th>装扮 / 云存档</th>
                 <th>签到状态</th>
                 <th>注册 / 最近活跃</th>
-                <th>管理操作</th>
+                <th id="th-actions">管理操作</th>
               </tr>
             </thead>
             <tbody id="member-tbody"></tbody>
@@ -659,9 +659,13 @@
         document.getElementById('member-table-summary').textContent =
           `显示 ${list.length} / ${overview.members.length} 位注册会员`;
 
+        const canManage = Boolean(overview.canManage);
+        const thAct = document.getElementById('th-actions');
+        if (thAct) thAct.hidden = !canManage;
+
         const tbody = document.getElementById('member-tbody');
         if (!list.length) {
-          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1.5rem;">没有匹配的会员记录</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="' + (canManage ? 6 : 5) + '" style="text-align:center;color:var(--muted);padding:1.5rem;">没有匹配的会员记录</td></tr>';
           return;
         }
         const shopMap = Object.fromEntries((overview.shop || []).map(i => [i.id, i]));
@@ -673,6 +677,19 @@
           const saveTags = m.cloudSavesCount
             ? `<span class="tag ok">云存档 ${m.cloudSavesCount}</span>`
             : '<span class="tag">无云存档</span>';
+          const roleTag = m.isOwner
+            ? '<span class="tag priv">👑 馆主</span>'
+            : m.isPrivileged
+              ? '<span class="tag priv">⭐ 特权</span>'
+              : '';
+          const actionsTd = canManage ? `<td>
+              <div class="row-actions">
+                <button type="button" class="btn sm" data-act="adjust" data-uid="${esc(m.id)}">调积分</button>
+                ${m.isOwner ? '' : `<button type="button" class="btn sm" data-act="toggle-vip" data-uid="${esc(m.id)}">${m.isPrivileged ? '取消特权' : '设为特权'}</button>`}
+                <button type="button" class="btn sm" data-act="resetpw" data-uid="${esc(m.id)}">改密码</button>
+                <button type="button" class="btn sm danger" data-act="delete" data-uid="${esc(m.id)}"${m.isOwner ? ' disabled title="馆主账号受保护不可删除"' : ''}>删除</button>
+              </div>
+            </td>` : '';
           return `<tr>
             <td>
               <div class="user-cell">
@@ -681,7 +698,7 @@
                   <span class="user-nick">
                     ${esc(m.nickname)}
                     <span class="tag">${esc(titleName)}</span>
-                    ${m.isPrivileged ? '<span class="tag priv">👑 馆主</span>' : ''}
+                    ${roleTag}
                   </span>
                   <span class="user-sub">@${esc(m.username)}${m.bio ? ' · ' + esc(m.bio) : ''}</span>
                 </div>
@@ -702,13 +719,7 @@
               <div class="user-sub">注册：${fmtTime(m.createdAt)}</div>
               <div class="user-sub">活跃：${fmtTime(m.lastActiveAt)}</div>
             </td>
-            <td>
-              <div class="row-actions">
-                <button type="button" class="btn sm" data-act="adjust" data-uid="${esc(m.id)}">调积分</button>
-                <button type="button" class="btn sm" data-act="resetpw" data-uid="${esc(m.id)}">改密码</button>
-                <button type="button" class="btn sm danger" data-act="delete" data-uid="${esc(m.id)}"${m.isPrivileged ? ' disabled title="馆主特权账号受保护不可删除"' : ''}>删除</button>
-              </div>
-            </td>
+            ${actionsTd}
           </tr>`;
         }).join('');
       }
@@ -750,6 +761,10 @@
           ]);
           overview = ov;
           presence = pres;
+          const pt = document.getElementById('admin-page-title');
+          const ps = document.getElementById('admin-page-sub');
+          if (pt) pt.textContent = ov.canManage ? '馆主后台管理' : '后台数据看板';
+          if (ps) ps.textContent = ov.canManage ? 'BOARD & BREW ANALYTICS · 馆主管理模式' : 'BOARD & BREW ANALYTICS · 特权只读模式';
           gateView.hidden = true;
           dashView.hidden = false;
           renderKpis();
@@ -773,6 +788,16 @@
       function openMemberDialog(act, uid) {
         const m = overview?.members?.find(x => x.id === uid);
         if (!m) return;
+        if (act === 'toggle-vip') {
+          const grant = !m.isPrivileged;
+          adminApi('/api/admin/user/set-role', { userId: m.id, role: grant ? 'vip' : '' })
+            .then(() => {
+              showToast(grant ? `✓ 已将 @${m.username} 设为特权账号（全商城可用 + 后台数据只读）` : `✓ 已取消 @${m.username} 的特权身份`);
+              return loadAll();
+            })
+            .catch(err => showToast(err.message, true));
+          return;
+        }
         if (act === 'adjust') {
           dialog.innerHTML = `<h3>调整积分 · ${esc(m.nickname)} (@${esc(m.username)})</h3>
             <p>当前可用积分：<strong>${m.points}</strong>。输入正数为发放积分，负数为扣除积分。</p>

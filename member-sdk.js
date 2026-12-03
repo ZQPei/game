@@ -1315,7 +1315,7 @@
     return `<div class="hub-profile-card">
         ${renderAvatarHtml({ size: 58 })}
         <div class="hub-profile-meta">
-          <div class="hub-profile-name">${esc(u.nickname)} <span class="hub-title-tag">${esc(snap.title.name)}</span>${u.isPrivileged ? ' <span class="hub-priv-tag">👑 特权账号</span>' : ''}</div>
+          <div class="hub-profile-name">${esc(u.nickname)} <span class="hub-title-tag">${esc(snap.title.name)}</span>${u.isOwner ? ' <span class="hub-priv-tag">👑 馆主</span>' : u.isPrivileged ? ' <span class="hub-priv-tag">⭐ 特权账号</span>' : ''}</div>
           <div class="hub-profile-sub">@${esc(u.username)} · 入馆第 ${st.joinedDays} 天${u.isPrivileged ? ' · 全商城装扮已解锁' : ''}</div>
           ${u.bio ? `<div class="hub-profile-bio">${esc(u.bio)}</div>` : ''}
         </div>
@@ -1338,7 +1338,7 @@
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="wardrobe" data-shop-type="avatar">⚡ 换宝可梦头像</button>
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop" data-shop-type="frame">✨ 边框商城</button>
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="settings">⚙️ 账号设置</button>
-        ${u.isPrivileged ? `<a class="hub-btn" href="${esc(new URL('./admin.html', SDK_BASE_URL).href)}" style="text-decoration:none;border-color:#d4a017;color:#92400e;background:#fef9c3;">📊 馆主后台</a>` : ''}
+        ${(u.canViewAdmin || u.isPrivileged) ? `<a class="hub-btn" href="${esc(new URL('./admin.html', SDK_BASE_URL).href)}" style="text-decoration:none;border-color:#d4a017;color:#92400e;background:#fef9c3;">${u.isOwner ? '📊 馆主后台' : '📊 后台数据'}</a>` : ''}
       </div>
       ${logsHtml}`;
   }
