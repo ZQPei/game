@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>馆主后台 · 桌游小馆 Board &amp; Brew</title>
+  <script>
+    try {
+      const saved = localStorage.getItem('play-hub-theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    } catch {}
+  </script>
+  <script src="./member-sdk.js?v=5"></script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      --bg: light-dark(#f2f4ef, #151916);
+      --fg: light-dark(#1d2721, #eef3ed);
+      --surface: light-dark(#ffffff, #202722);
+      --surface-soft: light-dark(#edf1ea, #29322b);
+      --muted: light-dark(#5c6960, #a7b5ab);
+      --line: light-dark(#d8e0d6, #344138);
+      --accent: light-dark(#245c40, #6fd19b);
+      --accent-soft: light-dark(#e4f2e9, #243b2e);
+      --topbar-bg-start: light-dark(#183326, #112119);
+      --topbar-bg-end: light-dark(#224735, #193125);
+      --danger: light-dark(#b91c1c, #f87171);
+      --danger-soft: light-dark(#fee2e2, #3b1e21);
+      --warn: light-dark(#b45309, #fbbf24);
+      --ok: light-dark(#15803d, #4ade80);
+    }
+    :root[data-theme="light"] { color-scheme: light; }
+    :root[data-theme="dark"] { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--fg); min-height: 100vh; }
+
+    .top-bar {
+      position: sticky; top: 0; z-index: 30;
+      background: linear-gradient(135deg, var(--topbar-bg-start), var(--topbar-bg-end));
+      color: #f3f8f4;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 4px 16px rgba(10, 28, 19, 0.22);
+    }
+    .top-inner {
+      width: min(1240px, calc(100% - 2rem));
+      margin-inline: auto;
+      padding-block: .72rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .8rem;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: .65rem; text-decoration: none; color: inherit; }
+    .brand img { width: 36px; height: 36px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 800; letter-spacing: -.02em; }
+    .brand small { display: block; font-size: .72rem; color: #b5d1bf; font-weight: 600; }
+    .top-actions { display: inline-flex; align-items: center; gap: .45rem; flex-wrap: wrap; }
+    .top-btn {
+      display: inline-flex; align-items: center; gap: .35rem;
+      min-height: 33px; padding: .28rem .75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f3f8f4;
+      font: inherit; font-size: .8rem; font-weight: 650;
+      text-decoration: none; cursor: pointer;
+      transition: background .15s, border-color .15s;
+    }
+    .top-btn:hover { background: rgba(255, 255, 255, 0.18); border-color: #fff; }
+    .top-icon-btn {
+      display: inline-grid; place-items: center;
+      width: 33px; height: 33px; padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.1);
+      color: #f3f8f4; cursor: pointer;
+    }
+    .top-icon-btn svg { width: 15px; height: 15px; }
+    .top-icon-btn:hover { background: rgba(255, 255, 255, 0.2); }
+
+    main {
+      width: min(1240px, calc(100% - 2rem));
+      margin-inline: auto;
+      padding-block: 1.35rem 3rem;
+    }
+
+    /* Gate card */
+    .gate-card {
+      max-width: 480px;
+      margin: 4rem auto;
+      padding: 2rem 1.75rem;
+      border-radius: 1.1rem;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      text-align: center;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    }
+    .gate-card h2 { margin: 0 0 .5rem; font-size: 1.3rem; }
+    .gate-card p { margin: 0 0 1.25rem; color: var(--muted); font-size: .9rem; line-height: 1.6; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
+      padding: .42rem .88rem;
+      border-radius: .65rem;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      color: var(--fg);
+      font: inherit; font-size: .82rem; font-weight: 650;
+      cursor: pointer; text-decoration: none;
+      transition: border-color .15s, background .15s;
+    }
+    .btn:hover:not(:disabled) { border-color: var(--accent); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+    .btn.primary { background: #1e4b35; border-color: #1e4b35; color: #f5fbf6; }
+    .btn.primary:hover:not(:disabled) { background: #266044; }
+    .btn.sm { padding: .24rem .56rem; font-size: .74rem; border-radius: .5rem; }
+    .btn.danger { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
+    .btn.danger:hover:not(:disabled) { border-color: var(--danger); }
+
+    /* Toast */
+    .toast {
+      margin-bottom: 1rem;
+      padding: .65rem .95rem;
+      border-radius: .75rem;
+      font-size: .84rem;
+      font-weight: 650;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--accent);
+    }
+    .toast.err { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .toast[hidden] { display: none; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: .8rem;
+      margin-bottom: 1.15rem;
+    }
+    .kpi {
+      padding: .9rem 1rem;
+      border-radius: .95rem;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: grid;
+      gap: .25rem;
+    }
+    .kpi-label { font-size: .75rem; color: var(--muted); font-weight: 650; display: flex; align-items: center; justify-content: space-between; }
+    .kpi-val { font-size: 1.55rem; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+    .kpi-sub { font-size: .72rem; color: var(--muted); }
+    .kpi-sub strong { color: var(--accent); }
+
+    /* Analytics 2-col */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.15rem;
+    }
+    .panel {
+      padding: 1.05rem 1.15rem;
+      border-radius: 1rem;
+      border: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap;
+      margin-bottom: .85rem;
+    }
+    .panel-head h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+    .panel-sub { font-size: .76rem; color: var(--muted); }
+    .seg {
+      display: inline-flex; gap: 3px; padding: 3px;
+      border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line);
+    }
+    .seg button {
+      border: 0; border-radius: 999px; padding: .22rem .62rem;
+      background: transparent; color: var(--muted);
+      font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer;
+    }
+    .seg button.active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+    /* 14-day Bar Chart */
+    .chart-wrap {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      align-items: end;
+      gap: 6px;
+      height: 185px;
+      padding: 12px 4px 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    .bar-col {
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      height: 100%; gap: 4px; position: relative;
+    }
+    .bar-val { font-size: .64rem; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 13px; }
+    .bar-stack {
+      width: 100%; max-width: 24px; flex: 1;
+      display: flex; align-items: flex-end; justify-content: center; gap: 2px;
+    }
+    .bar-fill {
+      width: 100%; border-radius: 4px 4px 0 0; min-height: 2px;
+      background: linear-gradient(180deg, #3ba16d, #1f6443);
+      transition: height .25s ease;
+    }
+    .bar-fill.spent { background: linear-gradient(180deg, #f59e0b, #b45309); }
+    .bar-fill.zero { background: var(--surface-soft); height: 3px !important; }
+    .bar-lbl { font-size: .64rem; color: var(--muted); white-space: nowrap; }
+    .chart-legend { display: flex; gap: 1rem; margin-top: .6rem; font-size: .74rem; color: var(--muted); }
+    .chart-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+    /* Distribution Bars */
+    .dist-list { display: grid; gap: .55rem; }
+    .dist-row { display: grid; gap: .22rem; }
+    .dist-top { display: flex; justify-content: space-between; font-size: .78rem; }
+    .dist-top b { font-variant-numeric: tabular-nums; }
+    .dist-track { height: 7px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; }
+    .dist-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2b7a52, #58c28c); }
+    .dist-bar.online { background: linear-gradient(90deg, #2563eb, #38bdf8); }
+
+    .popular-chips { display: flex; flex-wrap: wrap; gap: .45rem; }
+    .pop-chip {
+      display: inline-flex; align-items: center; gap: .38rem;
+      padding: .28rem .6rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-soft);
+      font-size: .76rem; font-weight: 650;
+    }
+    .pop-chip small { color: var(--muted); font-weight: 600; }
+
+    /* Members Table */
+    .table-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+    .search-input, .sort-select {
+      min-height: 34px; padding: .3rem .7rem;
+      border-radius: .65rem;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      color: var(--fg);
+      font: inherit; font-size: .82rem;
+    }
+    .search-input { width: min(240px, 100%); }
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    th, td { text-align: left; padding: .68rem .6rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: .74rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
+    tbody tr:hover { background: var(--surface-soft); }
+    .user-cell { display: flex; align-items: center; gap: .6rem; min-width: 190px; }
+    .user-names { display: grid; gap: 1px; min-width: 0; }
+    .user-nick { font-weight: 750; display: flex; align-items: center; gap: .3rem; flex-wrap: wrap; }
+    .user-sub { font-size: .72rem; color: var(--muted); }
+    .tag {
+      display: inline-flex; align-items: center; padding: .08rem .42rem;
+      border-radius: 999px; font-size: .68rem; font-weight: 700;
+      background: var(--surface-soft); color: var(--muted); white-space: nowrap;
+    }
+    .tag.priv { background: linear-gradient(135deg, #fde047, #f59e0b); color: #2b1903; }
+    .tag.ok { background: var(--accent-soft); color: var(--ok); }
+    .num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+    .row-actions { display: inline-flex; gap: .32rem; white-space: nowrap; }
+
+    /* Recent Activity Logs */
+    .log-list { display: grid; gap: .45rem; max-height: 380px; overflow-y: auto; padding-right: 4px; }
+    .log-item {
+      display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+      padding: .52rem .72rem;
+      border-radius: .7rem;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      font-size: .8rem;
+    }
+    .log-left { display: grid; gap: 2px; min-width: 0; }
+    .log-main { font-weight: 650; }
+    .log-meta { font-size: .72rem; color: var(--muted); }
+    .delta-pos { color: var(--ok); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .delta-neg { color: var(--warn); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* Admin Action Dialog */
+    dialog#admin-dialog {
+      width: min(420px, calc(100% - 2rem));
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      padding: 1.25rem;
+      background: var(--surface);
+      color: var(--fg);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+    dialog#admin-dialog::backdrop { background: rgba(10, 20, 15, 0.58); backdrop-filter: blur(3px); }
+    dialog#admin-dialog h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+    dialog#admin-dialog p { margin: 0 0 .9rem; color: var(--muted); font-size: .84rem; line-height: 1.5; }
+    .dlg-form { display: grid; gap: .7rem; }
+    .dlg-form label { display: grid; gap: .28rem; font-size: .78rem; font-weight: 700; }
+    .dlg-form input {
+      padding: .5rem .68rem; border-radius: .6rem;
+      border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: .86rem;
+    }
+    .dlg-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .5rem; }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .analytics-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .chart-wrap { gap: 3px; }
+      .bar-lbl { font-size: .56rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-inner">
+      <a class="brand" href="./">
+        <img src="assets/logo.svg" alt="桌游小馆">
+        <div>
+          <h1>馆主后台管理</h1>
+          <small>BOARD &amp; BREW ANALYTICS</small>
+        </div>
+      </a>
+      <div class="top-actions">
+        <a class="top-btn" href="./">← 返回桌游小馆</a>
+        <button class="top-btn" id="refresh-btn" type="button">↻ 刷新数据</button>
+        <button class="top-icon-btn" id="theme-btn" type="button" title="切换明暗主题" aria-label="切换明暗主题"></button>
+        <button class="top-btn" id="admin-user-btn" type="button">👤 登录</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="toast" class="toast" hidden role="status"></div>
+    <div id="gate-view" class="gate-card" hidden>
+      <h2 id="gate-title">仅限馆主特权账号访问</h2>
+      <p id="gate-desc">请使用馆主账号登录桌游小馆，即可查看全部注册会员、积分流转分析、实时在线分布与账号管理。</p>
+      <div style="display:flex;justify-content:center;gap:.6rem;flex-wrap:wrap;">
+        <button type="button" class="btn primary" id="gate-login-btn">登录馆主账号</button>
+        <a class="btn" href="./">返回首页</a>
+      </div>
+    </div>
+
+    <div id="dashboard-view" hidden>
+      <section class="kpi-grid" id="kpi-grid" aria-label="核心运营指标"></section>
+
+      <section class="analytics-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>近 14 天趋势分析</h2>
+              <span class="panel-sub" id="trend-subtitle">全站每日积分发放与消耗动态</span>
+            </div>
+            <div class="seg" role="group" aria-label="趋势维度切换">
+              <button type="button" class="active" data-trend="points">积分动态</button>
+              <button type="button" data-trend="regs">新增注册</button>
+              <button type="button" data-trend="active">活跃人数</button>
+            </div>
+          </div>
+          <div class="chart-wrap" id="trend-chart"></div>
+          <div class="chart-legend" id="trend-legend"></div>
+        </div>
+
+        <div style="display:grid;gap:1rem;">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>实时在线 &amp; 游戏积分来源</h2>
+              <span class="panel-sub" id="presence-summary">加载中...</span>
+            </div>
+            <div class="dist-list" id="game-dist"></div>
+          </div>
+          <div class="panel">
+            <div class="panel-head">
+              <h2>热门装扮排行</h2>
+              <span class="panel-sub">佩戴与兑换热度 Top 8</span>
+            </div>
+            <div class="popular-chips" id="popular-items"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" style="margin-bottom:1.15rem;">
+        <div class="panel-head">
+          <div>
+            <h2>注册会员列表</h2>
+            <span class="panel-sub" id="member-table-summary">共 0 位会员</span>
+          </div>
+          <div class="table-tools">
+            <input class="search-input" id="member-search" type="search" placeholder="搜索用户名、昵称或签名...">
+            <select class="sort-select" id="member-sort" aria-label="排序方式">
+              <option value="newest">按注册时间（最新）</option>
+              <option value="points">按可用积分（从高到低）</option>
+              <option value="lifetime">按累计积分（从高到低）</option>
+              <option value="active">按最近活跃</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>会员</th>
+                <th>可用 / 累计积分</th>
+                <th>装扮 / 云存档</th>
+                <th>签到状态</th>
+                <th>注册 / 最近活跃</th>
+                <th>管理操作</th>
+              </tr>
+            </thead>
+            <tbody id="member-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>全站积分与兑换动态</h2>
+            <span class="panel-sub">最近 60 条全站明细</span>
+          </div>
+          <div class="seg" role="group" aria-label="动态筛选">
+            <button type="button" class="active" data-log-filter="all">全部</button>
+            <button type="button" data-log-filter="game">游戏奖励</button>
+            <button type="button" data-log-filter="shop">商城兑换</button>
+            <button type="button" data-log-filter="hub">签到注册</button>
+            <button type="button" data-log-filter="admin">后台调整</button>
+          </div>
+        </div>
+        <div class="log-list" id="log-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="admin-dialog"></dialog>
+
+  <script>
+    (function () {
+      const API_BASE = 'https://hub-api.zqlab.top';
+      const PRESENCE_URL = 'https://avalon-api.zqlab.top/api/presence';
+      const TOKEN_KEY = 'board-brew.member.token.v1';
+
+      const GAME_NAMES = {
+        hub: '桌游小馆',
+        shop: '积分商城',
+        admin: '馆主后台',
+        'splendor-pokemon': '璀璨宝石 · 宝可梦',
+        'brass-birmingham': '工业革命：伯明翰',
+        'brass-lancashire': '工业革命：兰开夏',
+        'brass-pittsburgh': '工业时代：匹兹堡',
+        avalon: '阿瓦隆',
+        werewolf: '狼人杀',
+        undercover: '谁是卧底',
+        gomoku: '五子棋',
+        'liars-bar': '骗子酒馆',
+        'astral-deck': '星渊牌局',
+        'magical-athlete': '胡闹运动会',
+        'chaos-sports': '派对大乱斗',
+        'ink-jianghu': '墨韵江湖',
+        mota: '24 层魔塔',
+        'ember-front': '余烬防线',
+        saltline: 'Saltline',
+      };
+
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+      const fmtTime = ts => {
+        if (!ts) return '—';
+        const d = new Date(ts);
+        const pad = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      };
+
+      let overview = null;
+      let presence = null;
+      let trendMode = 'points';
+      let logFilter = 'all';
+
+      const toastEl = document.getElementById('toast');
+      const gateView = document.getElementById('gate-view');
+      const gateTitle = document.getElementById('gate-title');
+      const gateDesc = document.getElementById('gate-desc');
+      const dashView = document.getElementById('dashboard-view');
+      const dialog = document.getElementById('admin-dialog');
+
+      function showToast(msg, isErr = false) {
+        toastEl.textContent = msg;
+        toastEl.className = 'toast' + (isErr ? ' err' : '');
+        toastEl.hidden = false;
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => { toastEl.hidden = true; }, 4500);
+      }
+
+      // Theme toggle
+      const themeBtn = document.getElementById('theme-btn');
+      const sysDark = window.matchMedia('(prefers-color-scheme: dark)');
+      const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+      const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+      const isDark = () => (document.documentElement.dataset.theme ?? (sysDark.matches ? 'dark' : 'light')) === 'dark';
+      const syncTheme = () => { themeBtn.innerHTML = isDark() ? SUN : MOON; };
+      themeBtn.addEventListener('click', () => {
+        const next = isDark() ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('play-hub-theme', next); } catch {}
+        syncTheme();
+      });
+      syncTheme();
+
+      function getToken() {
+        try { return localStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+      }
+
+      async function adminApi(path, body) {
+        const token = getToken();
+        const res = await fetch(API_BASE + path, {
+          method: body ? 'POST' : 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: 'Bearer ' + token } : {}),
+          },
+          body: body ? JSON.stringify(body) : undefined,
+          cache: 'no-store',
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          const err = new Error(data.error || '请求失败');
+          err.status = res.status;
+          throw err;
+        }
+        return data;
+      }
+
+      function syncUserBtn(snap) {
+        const btn = document.getElementById('admin-user-btn');
+        const s = snap || window.HubMember?.getState();
+        if (s?.isMember && window.HubMember) {
+          btn.innerHTML = window.HubMember.renderAvatarHtml({ size: 22 }) + '<span>' + esc(s.user.nickname) + '</span>';
+        } else {
+          btn.textContent = '👤 登录';
+        }
+      }
+
+      function renderKpis() {
+        const k = overview.kpis;
+        const totalOnline = presence?.totalOnline ?? '—';
+        const activeGames = presence?.byGame ? Object.values(presence.byGame).filter(n => n > 0).length : 0;
+        const cards = [
+          { label: '累计注册会员', val: k.totalMembers, sub: `今日 <strong>+${k.todayNewUsers}</strong> · 近7日 <strong>+${k.last7dNewUsers}</strong>` },
+          { label: '全站实时在线', val: totalOnline, sub: `活跃分区 <strong>${activeGames}</strong> 个` },
+          { label: '今日签到 / 获赏', val: `${k.todayCheckins} / ${k.todayActiveGamers}`, sub: `统计日期 ${overview.today}` },
+          { label: '全站流通积分', val: k.totalPointsPool, sub: `累计发放 <strong>${k.totalLifetimePoints}</strong> 分` },
+          { label: '商城累计消耗', val: k.totalShopSpent, sub: `共兑换 <strong>${k.totalShopPurchases}</strong> 次装扮` },
+          { label: '云存档记录', val: k.totalCloudSaves, sub: `更新于 ${fmtTime(overview.generatedAt).slice(11)}` },
+        ];
+        document.getElementById('kpi-grid').innerHTML = cards.map(c =>
+          `<div class="kpi"><span class="kpi-label">${c.label}</span><div class="kpi-val">${c.val}</div><div class="kpi-sub">${c.sub}</div></div>`
+        ).join('');
+      }
+
+      function renderTrend() {
+        const days = overview.dailyTrend || [];
+        const sub = document.getElementById('trend-subtitle');
+        const legend = document.getElementById('trend-legend');
+        let maxVal = 1;
+        for (const d of days) {
+          if (trendMode === 'points') maxVal = Math.max(maxVal, d.earned, d.spent);
+          else if (trendMode === 'regs') maxVal = Math.max(maxVal, d.registrations);
+          else maxVal = Math.max(maxVal, d.activeUsers);
+        }
+
+        if (trendMode === 'points') {
+          sub.textContent = '每日全站积分发放（绿）与商城消耗（橙）';
+          legend.innerHTML = '<span><i style="background:#2b8a5a;"></i>发放积分</span><span><i style="background:#d97706;"></i>商城消耗</span>';
+        } else if (trendMode === 'regs') {
+          sub.textContent = '每日新增注册会员数';
+          legend.innerHTML = '<span><i style="background:#2b8a5a;"></i>新增注册人数</span>';
+        } else {
+          sub.textContent = '每日产生积分/签到/兑换记录的活跃会员数';
+          legend.innerHTML = '<span><i style="background:#2b8a5a;"></i>日活跃会员数</span>';
+        }
+
+        document.getElementById('trend-chart').innerHTML = days.map(d => {
+          if (trendMode === 'points') {
+            const h1 = d.earned ? Math.max(6, Math.round((d.earned / maxVal) * 100)) : 0;
+            const h2 = d.spent ? Math.max(6, Math.round((d.spent / maxVal) * 100)) : 0;
+            const topText = d.earned || d.spent ? `${d.earned}${d.spent ? '/' + d.spent : ''}` : '';
+            return `<div class="bar-col" title="${d.day}：发放 +${d.earned}，消耗 -${d.spent}">
+              <span class="bar-val">${topText}</span>
+              <div class="bar-stack">
+                <div class="bar-fill${d.earned ? '' : ' zero'}" style="height:${h1}%"></div>
+                ${d.spent ? `<div class="bar-fill spent" style="height:${h2}%"></div>` : ''}
+              </div>
+              <span class="bar-lbl">${d.label}</span>
+            </div>`;
+          }
+          const v = trendMode === 'regs' ? d.registrations : d.activeUsers;
+          const h = v ? Math.max(8, Math.round((v / maxVal) * 100)) : 0;
+          return `<div class="bar-col" title="${d.day}：${v}">
+            <span class="bar-val">${v || ''}</span>
+            <div class="bar-stack"><div class="bar-fill${v ? '' : ' zero'}" style="height:${h}%"></div></div>
+            <span class="bar-lbl">${d.label}</span>
+          </div>`;
+        }).join('');
+      }
+
+      function renderGameDist() {
+        const listEl = document.getElementById('game-dist');
+        const sumEl = document.getElementById('presence-summary');
+        const rows = [];
+
+        if (presence?.byGame) {
+          sumEl.textContent = `当前全站 ${presence.totalOnline} 人在线`;
+          const liveEntries = Object.entries(presence.byGame).filter(([, c]) => c > 0).sort((a, b) => b[1] - a[1]);
+          const maxLive = Math.max(1, ...liveEntries.map(([, c]) => c));
+          for (const [slug, c] of liveEntries.slice(0, 4)) {
+            rows.push(`<div class="dist-row">
+              <div class="dist-top"><span>● ${esc(GAME_NAMES[slug] || slug)}（实时在线）</span><b>${c} 人</b></div>
+              <div class="dist-track"><div class="dist-bar online" style="width:${Math.round((c / maxLive) * 100)}%"></div></div>
+            </div>`);
+          }
+        } else {
+          sumEl.textContent = '各模块积分流水分布';
+        }
+
+        const games = (overview.byGame || []).slice(0, 6);
+        const maxPts = Math.max(1, ...games.map(g => g.earned + g.spent));
+        for (const g of games) {
+          const total = g.earned + g.spent;
+          const desc = g.spent && !g.earned ? `消耗 ${g.spent} 分` : `发放 +${g.earned} 分`;
+          rows.push(`<div class="dist-row">
+            <div class="dist-top"><span>${esc(GAME_NAMES[g.game] || g.game)}（${g.count} 条）</span><b>${desc}</b></div>
+            <div class="dist-track"><div class="dist-bar" style="width:${Math.max(5, Math.round((total / maxPts) * 100))}%"></div></div>
+          </div>`);
+        }
+        listEl.innerHTML = rows.length ? rows.join('') : '<span class="panel-sub">暂无数据</span>';
+
+        const pops = (overview.popularItems || []).slice(0, 8);
+        document.getElementById('popular-items').innerHTML = pops.length
+          ? pops.map(p => `<span class="pop-chip">${esc(p.name)} <small>佩戴 ${p.equippedCount}${p.boughtCount ? ' · 兑 ' + p.boughtCount : ''}</small></span>`).join('')
+          : '<span class="panel-sub">暂无装扮使用记录</span>';
+      }
+
+      function renderMembers() {
+        const q = document.getElementById('member-search').value.trim().toLowerCase();
+        const sort = document.getElementById('member-sort').value;
+        let list = (overview.members || []).filter(m => {
+          if (!q) return true;
+          return m.username.toLowerCase().includes(q) ||
+            m.nickname.toLowerCase().includes(q) ||
+            (m.bio || '').toLowerCase().includes(q);
+        });
+        list.sort((a, b) => {
+          if (sort === 'points') return b.points - a.points;
+          if (sort === 'lifetime') return b.lifetimePoints - a.lifetimePoints;
+          if (sort === 'active') return b.lastActiveAt - a.lastActiveAt;
+          return b.createdAt - a.createdAt;
+        });
+
+        document.getElementById('member-table-summary').textContent =
+          `显示 ${list.length} / ${overview.members.length} 位注册会员`;
+
+        const tbody = document.getElementById('member-tbody');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:1.5rem;">没有匹配的会员记录</td></tr>';
+          return;
+        }
+        const shopMap = Object.fromEntries((overview.shop || []).map(i => [i.id, i]));
+        tbody.innerHTML = list.map(m => {
+          const avHtml = window.HubMember
+            ? window.HubMember.renderAvatarHtml({ size: 36, avatarId: m.avatarId, frameId: m.frameId })
+            : '';
+          const titleName = shopMap[m.titleId]?.name || '新晋桌客';
+          const saveTags = m.cloudSavesCount
+            ? `<span class="tag ok">云存档 ${m.cloudSavesCount}</span>`
+            : '<span class="tag">无云存档</span>';
+          return `<tr>
+            <td>
+              <div class="user-cell">
+                ${avHtml}
+                <div class="user-names">
+                  <span class="user-nick">
+                    ${esc(m.nickname)}
+                    <span class="tag">${esc(titleName)}</span>
+                    ${m.isPrivileged ? '<span class="tag priv">👑 馆主</span>' : ''}
+                  </span>
+                  <span class="user-sub">@${esc(m.username)}${m.bio ? ' · ' + esc(m.bio) : ''}</span>
+                </div>
+              </div>
+            </td>
+            <td class="num">🪙 ${m.points} <span style="color:var(--muted);font-weight:500;">/ ${m.lifetimePoints}</span></td>
+            <td>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                <span class="tag">已兑 ${m.paidOwnedCount} 件</span>
+                ${saveTags}
+              </div>
+            </td>
+            <td>
+              ${m.checkedInToday ? '<span class="tag ok">✓ 今日已签</span>' : '<span class="tag">未签到</span>'}
+              <span class="user-sub" style="display:block;margin-top:2px;">连签 ${m.checkinStreak} 天 · 流水 ${m.logCount}</span>
+            </td>
+            <td>
+              <div class="user-sub">注册：${fmtTime(m.createdAt)}</div>
+              <div class="user-sub">活跃：${fmtTime(m.lastActiveAt)}</div>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn sm" data-act="adjust" data-uid="${esc(m.id)}">调积分</button>
+                <button type="button" class="btn sm" data-act="resetpw" data-uid="${esc(m.id)}">改密码</button>
+                <button type="button" class="btn sm danger" data-act="delete" data-uid="${esc(m.id)}"${m.isPrivileged ? ' disabled title="馆主特权账号受保护不可删除"' : ''}>删除</button>
+              </div>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      function renderLogs() {
+        const list = (overview.recentLogs || []).filter(l => {
+          if (logFilter === 'all') return true;
+          if (logFilter === 'shop') return l.game === 'shop';
+          if (logFilter === 'hub') return l.game === 'hub';
+          if (logFilter === 'admin') return l.game === 'admin';
+          return !['shop', 'hub', 'admin'].includes(l.game);
+        });
+        const el = document.getElementById('log-list');
+        if (!list.length) {
+          el.innerHTML = '<p class="panel-sub" style="margin:.5rem 0;">该分类暂无记录</p>';
+          return;
+        }
+        el.innerHTML = list.map(l => `<div class="log-item">
+          <div class="log-left">
+            <span class="log-main">${esc(l.nickname)} <span style="color:var(--muted);font-weight:500;">(@${esc(l.username)})</span> · ${esc(l.reason)}</span>
+            <span class="log-meta">${esc(GAME_NAMES[l.game] || l.game)} · ${fmtTime(l.createdAt)}</span>
+          </div>
+          <span class="${l.delta >= 0 ? 'delta-pos' : 'delta-neg'}">${l.delta >= 0 ? '+' : ''}${l.delta}</span>
+        </div>`).join('');
+      }
+
+      async function loadAll() {
+        if (!getToken()) {
+          dashView.hidden = true;
+          gateView.hidden = false;
+          gateTitle.textContent = '仅限馆主特权账号访问';
+          gateDesc.textContent = '请使用馆主账号登录桌游小馆，即可查看全部注册会员、积分流转分析、实时在线分布与账号管理。';
+          return;
+        }
+        try {
+          const [ov, pres] = await Promise.all([
+            adminApi('/api/admin/overview'),
+            fetch(PRESENCE_URL, { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null),
+          ]);
+          overview = ov;
+          presence = pres;
+          gateView.hidden = true;
+          dashView.hidden = false;
+          renderKpis();
+          renderTrend();
+          renderGameDist();
+          renderMembers();
+          renderLogs();
+        } catch (err) {
+          dashView.hidden = true;
+          gateView.hidden = false;
+          if (err.status === 403) {
+            gateTitle.textContent = '当前账号无后台权限';
+            gateDesc.textContent = '你已登录普通会员账号。后台管理与数据分析仅对馆主特权账号开放，请切换至馆主账号后访问。';
+          } else {
+            gateTitle.textContent = '仅限馆主特权账号访问';
+            gateDesc.textContent = err.message || '请先登录你的馆主账号以查看注册会员列表和全站数据分析。';
+          }
+        }
+      }
+
+      function openMemberDialog(act, uid) {
+        const m = overview?.members?.find(x => x.id === uid);
+        if (!m) return;
+        if (act === 'adjust') {
+          dialog.innerHTML = `<h3>调整积分 · ${esc(m.nickname)} (@${esc(m.username)})</h3>
+            <p>当前可用积分：<strong>${m.points}</strong>。输入正数为发放积分，负数为扣除积分。</p>
+            <form class="dlg-form" id="dlg-adjust-form">
+              <label>积分变动值（如 100 或 -50）
+                <input name="delta" type="number" required step="1" placeholder="例如：100">
+              </label>
+              <label>变动原因（写入会员积分流水）
+                <input name="reason" maxlength="60" value="馆主后台积分调整" placeholder="例如：活动奖励 / 测试补偿">
+              </label>
+              <div class="dlg-actions">
+                <button type="button" class="btn" data-dlg-close>取消</button>
+                <button type="submit" class="btn primary">确认调整</button>
+              </div>
+            </form>`;
+          dialog.showModal();
+          dialog.querySelector('#dlg-adjust-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            try {
+              await adminApi('/api/admin/user/adjust-points', {
+                userId: m.id,
+                delta: Number(fd.get('delta')),
+                reason: String(fd.get('reason') || '').trim(),
+              });
+              dialog.close();
+              showToast(`✓ 已更新 @${m.username} 的积分`);
+              await loadAll();
+            } catch (err) { showToast(err.message, true); }
+          });
+        } else if (act === 'resetpw') {
+          dialog.innerHTML = `<h3>重置密码 · ${esc(m.nickname)} (@${esc(m.username)})</h3>
+            <p>重置后该会员所有旧设备会话将立即失效，需使用新密码重新登录。</p>
+            <form class="dlg-form" id="dlg-pw-form">
+              <label>新密码（4–64 位）
+                <input name="newPassword" type="text" required minlength="4" maxlength="64" placeholder="请输入新密码">
+              </label>
+              <div class="dlg-actions">
+                <button type="button" class="btn" data-dlg-close>取消</button>
+                <button type="submit" class="btn primary">确认重置</button>
+              </div>
+            </form>`;
+          dialog.showModal();
+          dialog.querySelector('#dlg-pw-form').addEventListener('submit', async e => {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            try {
+              await adminApi('/api/admin/user/reset-password', {
+                userId: m.id,
+                newPassword: String(fd.get('newPassword') || ''),
+              });
+              dialog.close();
+              showToast(`✓ 已重置 @${m.username} 的登录密码`);
+              await loadAll();
+            } catch (err) { showToast(err.message, true); }
+          });
+        } else if (act === 'delete') {
+          dialog.innerHTML = `<h3>确认删除会员账号？</h3>
+            <p>即将永久删除 <strong>${esc(m.nickname)} (@${esc(m.username)})</strong> 及其所有会话、积分流水和云存档，该操作不可恢复。</p>
+            <div class="dlg-actions">
+              <button type="button" class="btn" data-dlg-close>取消</button>
+              <button type="button" class="btn danger" id="dlg-confirm-del">确认永久删除</button>
+            </div>`;
+          dialog.showModal();
+          dialog.querySelector('#dlg-confirm-del').addEventListener('click', async () => {
+            try {
+              await adminApi('/api/admin/user/delete', { userId: m.id });
+              dialog.close();
+              showToast(`✓ 已删除账号 @${m.username}`);
+              await loadAll();
+            } catch (err) { showToast(err.message, true); }
+          });
+        }
+      }
+
+      dialog.addEventListener('click', e => {
+        if (e.target.matches('[data-dlg-close]') || e.target === dialog) dialog.close();
+      });
+
+      document.getElementById('member-tbody').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn || btn.disabled) return;
+        openMemberDialog(btn.dataset.act, btn.dataset.uid);
+      });
+
+      document.getElementById('member-search').addEventListener('input', () => overview && renderMembers());
+      document.getElementById('member-sort').addEventListener('change', () => overview && renderMembers());
+
+      for (const btn of document.querySelectorAll('[data-trend]')) {
+        btn.addEventListener('click', () => {
+          trendMode = btn.dataset.trend;
+          for (const b of document.querySelectorAll('[data-trend]')) b.classList.toggle('active', b === btn);
+          if (overview) renderTrend();
+        });
+      }
+
+      for (const btn of document.querySelectorAll('[data-log-filter]')) {
+        btn.addEventListener('click', () => {
+          logFilter = btn.dataset.logFilter;
+          for (const b of document.querySelectorAll('[data-log-filter]')) b.classList.toggle('active', b === btn);
+          if (overview) renderLogs();
+        });
+      }
+
+      document.getElementById('refresh-btn').addEventListener('click', () => {
+        void loadAll().then(() => showToast('✓ 数据已刷新'));
+      });
+      document.getElementById('gate-login-btn').addEventListener('click', () => window.HubMember?.openModal('profile'));
+      document.getElementById('admin-user-btn').addEventListener('click', () => window.HubMember?.openModal('profile'));
+
+      if (window.HubMember) {
+        window.HubMember.onChange(snap => {
+          syncUserBtn(snap);
+          void loadAll();
+        });
+        syncUserBtn();
+      }
+      void loadAll();
+    })();
+  </script>
+</body>
+</html>

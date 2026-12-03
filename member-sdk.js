@@ -1338,6 +1338,7 @@
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="wardrobe" data-shop-type="avatar">⚡ 换宝可梦头像</button>
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="shop" data-shop-type="frame">✨ 边框商城</button>
         <button type="button" class="hub-btn" data-hub-act="tab" data-id="settings">⚙️ 账号设置</button>
+        ${u.isPrivileged ? `<a class="hub-btn" href="${esc(new URL('./admin.html', SDK_BASE_URL).href)}" style="text-decoration:none;border-color:#d4a017;color:#92400e;background:#fef9c3;">📊 馆主后台</a>` : ''}
       </div>
       ${logsHtml}`;
   }

@@ -150,6 +150,7 @@ jobs:
           set -euo pipefail
           mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/brass-lancashire public/brass-pittsburgh public/magical-athlete
           install -m 644 index.html public/index.html
+          install -m 644 admin.html public/admin.html
           install -m 644 member-sdk.js public/member-sdk.js
           install -m 644 assets/*.webp public/assets/
           install -m 644 assets/*.svg public/assets/

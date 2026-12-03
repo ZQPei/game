@@ -577,6 +577,251 @@ export class MemberHub extends DurableObject {
     return json({ ok: true, updatedAt: now });
   }
 
+  requireAdmin(request) {
+    const auth = this.getUserByToken(request);
+    if (!auth) return { error: json({ error: '请先使用馆主账号登录。' }, 401) };
+    const lower = String(auth.row.username_lower || auth.row.username || '').toLowerCase();
+    if (!PRIVILEGED_USERNAMES.has(lower)) {
+      return { error: json({ error: '仅限馆主特权账号访问后台管理。' }, 403) };
+    }
+    return { auth };
+  }
+
+  handleAdminOverview(request) {
+    const gate = this.requireAdmin(request);
+    if (gate.error) return gate.error;
+
+    const today = todayCn();
+    const now = Date.now();
+    const sevenDaysAgo = now - 7 * 86400 * 1000;
+
+    // 1. All users
+    const userRows = this.sql.exec('SELECT * FROM users ORDER BY created_at DESC').toArray();
+    const userMap = new Map(userRows.map(r => [r.id, r]));
+
+    // 2. Per-user active sessions, saves, and last activity
+    const sessCounts = new Map();
+    for (const r of this.sql.exec('SELECT user_id, COUNT(*) AS cnt FROM sessions WHERE expires_at > ? GROUP BY user_id', now).toArray()) {
+      sessCounts.set(r.user_id, Number(r.cnt));
+    }
+    const saveCounts = new Map();
+    const saveGamesMap = new Map();
+    try {
+      for (const r of this.sql.exec('SELECT user_id, game, updated_at FROM game_saves').toArray()) {
+        saveCounts.set(r.user_id, (saveCounts.get(r.user_id) || 0) + 1);
+        if (!saveGamesMap.has(r.user_id)) saveGamesMap.set(r.user_id, []);
+        saveGamesMap.get(r.user_id).push(r.game);
+      }
+    } catch {}
+    const lastLogMap = new Map();
+    for (const r of this.sql.exec('SELECT user_id, MAX(created_at) AS last_at, COUNT(*) AS cnt FROM point_logs GROUP BY user_id').toArray()) {
+      lastLogMap.set(r.user_id, { lastAt: Number(r.last_at) || 0, logCount: Number(r.cnt) || 0 });
+    }
+
+    // 3. Build member list + KPI aggregates
+    let totalPointsPool = 0;
+    let totalLifetimePoints = 0;
+    let todayNewUsers = 0;
+    let last7dNewUsers = 0;
+    let todayCheckins = 0;
+    const itemPopularity = new Map();
+
+    const members = userRows.map(row => {
+      const ser = this.serializeUser(row);
+      totalPointsPool += Number(row.points) || 0;
+      totalLifetimePoints += Number(row.lifetime_points) || 0;
+      const createdDay = new Date((Number(row.created_at) || 0) + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      if (createdDay === today) todayNewUsers += 1;
+      if ((Number(row.created_at) || 0) >= sevenDaysAgo) last7dNewUsers += 1;
+      if (row.last_checkin === today) todayCheckins += 1;
+
+      // Track equipped items popularity
+      for (const eqId of [ser.frameId, ser.avatarId, ser.titleId]) {
+        if (!eqId) continue;
+        const cur = itemPopularity.get(eqId) || { id: eqId, equippedCount: 0, boughtCount: 0 };
+        cur.equippedCount += 1;
+        itemPopularity.set(eqId, cur);
+      }
+      // Track actual purchased paid items (excluding privileged virtual ownership)
+      let rawOwned = [];
+      try { rawOwned = JSON.parse(row.owned_items) || []; } catch {}
+      for (const oid of rawOwned) {
+        if (SHOP_MAP[oid] && SHOP_MAP[oid].price > 0) {
+          const cur = itemPopularity.get(oid) || { id: oid, equippedCount: 0, boughtCount: 0 };
+          cur.boughtCount += 1;
+          itemPopularity.set(oid, cur);
+        }
+      }
+
+      const logMeta = lastLogMap.get(row.id) || { lastAt: 0, logCount: 0 };
+      return {
+        ...ser,
+        paidOwnedCount: rawOwned.filter(id => SHOP_MAP[id]?.price > 0).length,
+        activeSessions: sessCounts.get(row.id) || 0,
+        cloudSavesCount: saveCounts.get(row.id) || 0,
+        cloudSaveGames: saveGamesMap.get(row.id) || [],
+        logCount: logMeta.logCount,
+        lastActiveAt: Math.max(Number(row.created_at) || 0, logMeta.lastAt),
+      };
+    });
+
+    // 4. Last 14 days daily trend (registrations + points earned + shop spend)
+    const days = [];
+    const dayIndex = new Map();
+    for (let i = 13; i >= 0; i--) {
+      const dStr = new Date(now + 8 * 3600 * 1000 - i * 86400 * 1000).toISOString().slice(0, 10);
+      const entry = { day: dStr, label: dStr.slice(5), registrations: 0, earned: 0, spent: 0, activeUsers: 0 };
+      dayIndex.set(dStr, entry);
+      days.push(entry);
+    }
+    for (const row of userRows) {
+      const dStr = new Date((Number(row.created_at) || 0) + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      const entry = dayIndex.get(dStr);
+      if (entry) entry.registrations += 1;
+    }
+    const dayActiveSets = new Map();
+    const allLogs = this.sql.exec('SELECT user_id, delta, game, reason, day_cn, created_at FROM point_logs ORDER BY id DESC').toArray();
+    let totalShopSpent = 0;
+    let totalShopPurchases = 0;
+    let todayAwardedUsers = new Set();
+    const byGame = new Map();
+
+    for (const l of allLogs) {
+      const delta = Number(l.delta) || 0;
+      const g = String(l.game || 'hub');
+      const dStr = l.day_cn || new Date((Number(l.created_at) || 0) + 8 * 3600 * 1000).toISOString().slice(0, 10);
+      if (delta < 0 && g === 'shop') {
+        totalShopSpent += Math.abs(delta);
+        totalShopPurchases += 1;
+      }
+      if (dStr === today && delta > 0 && g !== 'hub') {
+        todayAwardedUsers.add(l.user_id);
+      }
+      const dEntry = dayIndex.get(dStr);
+      if (dEntry) {
+        if (delta > 0) dEntry.earned += delta;
+        else if (delta < 0) dEntry.spent += Math.abs(delta);
+        if (!dayActiveSets.has(dStr)) dayActiveSets.set(dStr, new Set());
+        dayActiveSets.get(dStr).add(l.user_id);
+      }
+      const gCur = byGame.get(g) || { game: g, count: 0, earned: 0, spent: 0 };
+      gCur.count += 1;
+      if (delta > 0) gCur.earned += delta;
+      else gCur.spent += Math.abs(delta);
+      byGame.set(g, gCur);
+    }
+    for (const [dStr, set] of dayActiveSets) {
+      const e = dayIndex.get(dStr);
+      if (e) e.activeUsers = set.size;
+    }
+
+    const recentLogs = allLogs.slice(0, 60).map(l => {
+      const u = userMap.get(l.user_id);
+      return {
+        userId: l.user_id,
+        username: u?.username || '已删除',
+        nickname: u?.nickname || '已删除用户',
+        delta: Number(l.delta) || 0,
+        game: l.game,
+        reason: l.reason,
+        createdAt: Number(l.created_at) || 0,
+      };
+    });
+
+    const popularItems = [...itemPopularity.values()]
+      .map(x => {
+        const meta = SHOP_MAP[x.id];
+        return meta ? { ...x, name: meta.name, type: meta.type, price: meta.price, rarity: meta.rarity } : null;
+      })
+      .filter(Boolean)
+      .sort((a, b) => (b.boughtCount * 3 + b.equippedCount) - (a.boughtCount * 3 + a.equippedCount))
+      .slice(0, 10);
+
+    return json({
+      generatedAt: now,
+      today,
+      kpis: {
+        totalMembers: userRows.length,
+        todayNewUsers,
+        last7dNewUsers,
+        todayCheckins,
+        todayActiveGamers: todayAwardedUsers.size,
+        totalPointsPool,
+        totalLifetimePoints,
+        totalShopSpent,
+        totalShopPurchases,
+        totalCloudSaves: [...saveCounts.values()].reduce((s, v) => s + v, 0),
+      },
+      dailyTrend: days,
+      byGame: [...byGame.values()].sort((a, b) => (b.earned + b.spent) - (a.earned + a.spent)),
+      popularItems,
+      members,
+      recentLogs,
+      shop: SHOP_ITEMS,
+    });
+  }
+
+  async handleAdminAdjustPoints(request) {
+    const gate = this.requireAdmin(request);
+    if (gate.error) return gate.error;
+    const body = await this.readBody(request);
+    const userId = String(body.userId || '').trim();
+    const delta = Math.trunc(Number(body.delta) || 0);
+    const reason = String(body.reason || '').trim().slice(0, 60) || (delta >= 0 ? '馆主后台发放积分' : '馆主后台扣除积分');
+    if (!userId || delta === 0 || Math.abs(delta) > 100000) {
+      return json({ error: '请填写有效的会员与非零积分调整值。' }, 400);
+    }
+    const target = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
+    if (!target) return json({ error: '未找到该会员。' }, 404);
+    const nextPoints = Math.max(0, (Number(target.points) || 0) + delta);
+    const actualDelta = nextPoints - (Number(target.points) || 0);
+    const nextLifetime = (Number(target.lifetime_points) || 0) + Math.max(0, actualDelta);
+    this.sql.exec('UPDATE users SET points = ?, lifetime_points = ? WHERE id = ?', nextPoints, nextLifetime, userId);
+    this.sql.exec(
+      'INSERT INTO point_logs (user_id, delta, game, reason, dedup_key, day_cn, created_at) VALUES (?, ?, ?, ?, NULL, ?, ?)',
+      userId, actualDelta, 'admin', reason, todayCn(), Date.now(),
+    );
+    const updated = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
+    return json({ ok: true, user: this.serializeUser(updated) });
+  }
+
+  async handleAdminResetPassword(request) {
+    const gate = this.requireAdmin(request);
+    if (gate.error) return gate.error;
+    const body = await this.readBody(request);
+    const userId = String(body.userId || '').trim();
+    const newPassword = String(body.newPassword || '');
+    if (!userId || newPassword.length < 4 || newPassword.length > 64) {
+      return json({ error: '新密码长度需在 4–64 位之间。' }, 400);
+    }
+    const target = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
+    if (!target) return json({ error: '未找到该会员。' }, 404);
+    const nextSalt = randomHex(16);
+    const nextHash = await hashPassword(newPassword, nextSalt);
+    this.sql.exec('UPDATE users SET pw_salt = ?, pw_hash = ? WHERE id = ?', nextSalt, nextHash, userId);
+    this.sql.exec('DELETE FROM sessions WHERE user_id = ?', userId);
+    return json({ ok: true, username: target.username });
+  }
+
+  async handleAdminDeleteUser(request) {
+    const gate = this.requireAdmin(request);
+    if (gate.error) return gate.error;
+    const body = await this.readBody(request);
+    const userId = String(body.userId || '').trim();
+    if (!userId) return json({ error: '缺少用户 ID。' }, 400);
+    const target = this.sql.exec('SELECT * FROM users WHERE id = ?', userId).toArray()[0];
+    if (!target) return json({ error: '未找到该会员。' }, 404);
+    const lower = String(target.username_lower || target.username || '').toLowerCase();
+    if (PRIVILEGED_USERNAMES.has(lower) || target.id === gate.auth.row.id) {
+      return json({ error: '为防止误操作，禁止删除馆主特权账号。' }, 400);
+    }
+    this.sql.exec('DELETE FROM sessions WHERE user_id = ?', userId);
+    this.sql.exec('DELETE FROM point_logs WHERE user_id = ?', userId);
+    try { this.sql.exec('DELETE FROM game_saves WHERE user_id = ?', userId); } catch {}
+    this.sql.exec('DELETE FROM users WHERE id = ?', userId);
+    return json({ ok: true, deletedUsername: target.username });
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const { method } = request;
@@ -598,6 +843,10 @@ export class MemberHub extends DurableObject {
       if (method === 'POST' && url.pathname === '/api/member/password') return await this.handlePassword(request);
       if (method === 'GET' && url.pathname === '/api/member/save') return await this.handleGetSave(request, url);
       if (method === 'POST' && url.pathname === '/api/member/save') return await this.handlePutSave(request);
+      if (method === 'GET' && url.pathname === '/api/admin/overview') return this.handleAdminOverview(request);
+      if (method === 'POST' && url.pathname === '/api/admin/user/adjust-points') return await this.handleAdminAdjustPoints(request);
+      if (method === 'POST' && url.pathname === '/api/admin/user/reset-password') return await this.handleAdminResetPassword(request);
+      if (method === 'POST' && url.pathname === '/api/admin/user/delete') return await this.handleAdminDeleteUser(request);
       return json({ error: '接口不存在。' }, 404);
     } catch (err) {
       console.error('MemberHub error:', err?.message || err);
