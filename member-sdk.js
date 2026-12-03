@@ -8,6 +8,35 @@
   const USER_CACHE_KEY = 'board-brew.member.user.v1';
   const GUEST_PTS_KEY = 'board-brew.guest.points.v1';
   const GUEST_DEDUP_KEY = 'board-brew.guest.dedup.v1';
+  const SYNCED_NICK_KEY = 'board-brew.member.synced-nick.v1';
+  const SUBGAME_NICK_KEYS = [
+    'avalon.nickname',
+    'werewolf.nickname',
+    'undercover.nickname',
+    'gomoku.nickname',
+    'liars-bar.nickname',
+    'magical-athlete.nickname',
+    'chaos-sports.nickname',
+    'brass-birmingham-player-name',
+    'brass-lancashire-player-name',
+    'brass-pittsburgh-player-name',
+  ];
+  const SUBGAME_PLACEHOLDERS = new Set(['', '伯明翰厂主', '曼彻斯特厂主', '钢铁大亨', '棋友', '酒馆赌徒']);
+
+  function syncNicknameToGames(nick) {
+    const clean = String(nick || '').trim();
+    if (!clean) return;
+    try {
+      const prevSynced = localStorage.getItem(SYNCED_NICK_KEY) || '';
+      for (const k of SUBGAME_NICK_KEYS) {
+        const cur = localStorage.getItem(k);
+        if (!cur || cur === prevSynced || SUBGAME_PLACEHOLDERS.has(cur)) {
+          localStorage.setItem(k, clean);
+        }
+      }
+      localStorage.setItem(SYNCED_NICK_KEY, clean);
+    } catch {}
+  }
 
   const SDK_BASE_URL = (document.currentScript && document.currentScript.src) || location.href;
   function pokemonAvatarUrl(dexId) {
@@ -105,6 +134,7 @@
       if (token && user) {
         localStorage.setItem(TOKEN_KEY, token);
         localStorage.setItem(USER_CACHE_KEY, JSON.stringify(user));
+        syncNicknameToGames(user.nickname || user.username);
       } else {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_CACHE_KEY);
@@ -273,6 +303,29 @@
     saveLocal();
     notify();
     return data;
+  }
+
+  async function loadCloudSave(game) {
+    if (!token || !user) return null;
+    try {
+      const data = await api('/api/member/save?game=' + encodeURIComponent(game));
+      return data && data.save ? { save: data.save, updatedAt: data.updatedAt || 0 } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function saveCloudSave(game, payload) {
+    if (!token || !user) return { ok: false, guest: true };
+    try {
+      const data = await api('/api/member/save', {
+        method: 'POST',
+        body: { game, payload },
+      });
+      return { ok: true, updatedAt: data.updatedAt || Date.now() };
+    } catch (err) {
+      return { ok: false, error: err?.message || '同步失败' };
+    }
   }
 
   async function awardPoints({ game, delta, reason, dedupKey }) {
@@ -1402,6 +1455,8 @@
     buy,
     equip,
     changePassword,
+    loadCloudSave,
+    saveCloudSave,
     awardPoints,
     renderAvatarHtml,
     openModal,

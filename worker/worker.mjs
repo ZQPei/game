@@ -117,6 +117,15 @@ export class MemberHub extends DurableObject {
     `);
     this.sql.exec('CREATE INDEX IF NOT EXISTS idx_logs_user_day ON point_logs(user_id, day_cn)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS idx_logs_user_dedup ON point_logs(user_id, dedup_key)');
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS game_saves (
+        user_id TEXT NOT NULL,
+        game TEXT NOT NULL,
+        payload TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (user_id, game)
+      )
+    `);
     try {
       this.sql.exec("ALTER TABLE users ADD COLUMN bio TEXT NOT NULL DEFAULT ''");
     } catch {
@@ -524,6 +533,50 @@ export class MemberHub extends DurableObject {
     return json({ ok: true, token, user: this.serializeUser(updated) });
   }
 
+  async handleGetSave(request, url) {
+    const auth = this.getUserByToken(request);
+    if (!auth) return json({ error: '请先登录会员。' }, 401);
+    const game = String(url.searchParams.get('game') || '').trim().toLowerCase();
+    if (!/^[a-z0-9-]{1,32}$/.test(game)) {
+      return json({ error: '无效的游戏标识。' }, 400);
+    }
+    const row = this.sql.exec(
+      'SELECT payload, updated_at FROM game_saves WHERE user_id = ? AND game = ?',
+      auth.row.id,
+      game,
+    ).toArray()[0];
+    if (!row) return json({ save: null, updatedAt: 0 });
+    let save = null;
+    try { save = JSON.parse(row.payload); } catch {}
+    return json({ save, updatedAt: Number(row.updated_at) || 0 });
+  }
+
+  async handlePutSave(request) {
+    const auth = this.getUserByToken(request);
+    if (!auth) return json({ error: '请先登录会员。' }, 401);
+    const body = await this.readBody(request);
+    const game = String(body.game || '').trim().toLowerCase();
+    if (!/^[a-z0-9-]{1,32}$/.test(game)) {
+      return json({ error: '无效的游戏标识。' }, 400);
+    }
+    if (!body.payload || typeof body.payload !== 'object') {
+      return json({ error: '存档内容无效。' }, 400);
+    }
+    const serialized = JSON.stringify(body.payload);
+    if (serialized.length > 200000) {
+      return json({ error: '存档数据过大。' }, 413);
+    }
+    const now = Date.now();
+    this.sql.exec(
+      'INSERT OR REPLACE INTO game_saves (user_id, game, payload, updated_at) VALUES (?, ?, ?, ?)',
+      auth.row.id,
+      game,
+      serialized,
+      now,
+    );
+    return json({ ok: true, updatedAt: now });
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     const { method } = request;
@@ -539,6 +592,8 @@ export class MemberHub extends DurableObject {
       if (method === 'POST' && url.pathname === '/api/member/buy') return await this.handleBuy(request);
       if (method === 'POST' && url.pathname === '/api/member/equip') return await this.handleEquip(request);
       if (method === 'POST' && url.pathname === '/api/member/password') return await this.handlePassword(request);
+      if (method === 'GET' && url.pathname === '/api/member/save') return await this.handleGetSave(request, url);
+      if (method === 'POST' && url.pathname === '/api/member/save') return await this.handlePutSave(request);
       return json({ error: '接口不存在。' }, 404);
     } catch (err) {
       console.error('MemberHub error:', err?.message || err);

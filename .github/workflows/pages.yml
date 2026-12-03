@@ -332,6 +332,39 @@ jobs:
               if updated != src:
                   page.write_text(updated, encoding="utf-8")
 
+          def inject_member_nickname(slug: str) -> None:
+              page = Path(f"public/{slug}/index.html")
+              if not page.exists():
+                  return
+              src = page.read_text(encoding="utf-8")
+              if "play-hub-member-nick" in src:
+                  return
+              script = (
+                  '\n<script data-id="play-hub-member-nick">(function(){try{'
+                  'var tok=localStorage.getItem("board-brew.member.token.v1");'
+                  'if(!tok)return;'
+                  'var u=JSON.parse(localStorage.getItem("board-brew.member.user.v1")||"null");'
+                  'var nick=u&&String(u.nickname||u.username||"").trim();'
+                  'if(!nick)return;'
+                  'var prev=localStorage.getItem("board-brew.member.synced-nick.v1")||"";'
+                  'var keys=["avalon.nickname","werewolf.nickname","undercover.nickname","gomoku.nickname","liars-bar.nickname","magical-athlete.nickname","chaos-sports.nickname","brass-birmingham-player-name","brass-lancashire-player-name","brass-pittsburgh-player-name"];'
+                  'var def={"":1,"伯明翰厂主":1,"曼彻斯特厂主":1,"钢铁大亨":1,"棋友":1,"酒馆赌徒":1};'
+                  'for(var i=0;i<keys.length;i++){var cur=localStorage.getItem(keys[i]);if(!cur||cur===prev||def[cur])localStorage.setItem(keys[i],nick);}'
+                  'localStorage.setItem("board-brew.member.synced-nick.v1",nick);'
+                  'function fillInputs(){'
+                  'document.querySelectorAll(\'input[autocomplete="nickname"],input[name="name"][placeholder*="昵称"],input[name="name"][placeholder*="名字"],input#nick-input\').forEach(function(inp){'
+                  'if(inp===document.activeElement||inp.dataset.hubNickFilled)return;'
+                  'if(!inp.value||def[inp.value.trim()]){inp.value=nick;inp.dataset.hubNickFilled="1";inp.dispatchEvent(new Event("input",{bubbles:true}));}'
+                  '});}'
+                  'if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",function(){fillInputs();new MutationObserver(fillInputs).observe(document.body,{childList:true,subtree:true});});}'
+                  'else{fillInputs();new MutationObserver(fillInputs).observe(document.body,{childList:true,subtree:true});}'
+                  '}catch(e){}})();</script>\n'
+              )
+              if "</head>" in src:
+                  page.write_text(src.replace("</head>", script + "</head>", 1), encoding="utf-8")
+              elif "<body" in src:
+                  page.write_text(src.replace("<body", script + "<body", 1), encoding="utf-8")
+
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
@@ -341,6 +374,7 @@ jobs:
               rebrand_back_links(game_slug)
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
+              inject_member_nickname(game_slug)
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
