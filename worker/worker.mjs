@@ -583,6 +583,10 @@ export class MemberHub extends DurableObject {
     try {
       this.ensureSchema();
       if (method === 'GET' && url.pathname === '/api/shop') return json({ items: SHOP_ITEMS });
+      if (method === 'GET' && url.pathname === '/api/stats') {
+        const row = this.sql.exec('SELECT COUNT(*) AS cnt FROM users').toArray()[0];
+        return json({ memberCount: Number(row?.cnt ?? 0) });
+      }
       if (method === 'POST' && url.pathname === '/api/auth/register') return await this.handleRegister(request);
       if (method === 'POST' && url.pathname === '/api/auth/login') return await this.handleLogin(request);
       if (method === 'POST' && url.pathname === '/api/auth/logout') return await this.handleLogout(request);

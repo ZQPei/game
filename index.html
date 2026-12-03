@@ -74,6 +74,7 @@
         viewListTitle: "紧凑列表图示",
         liveBadge: c => `● ${c} 人在线`,
         footerCopy: "© 2026 桌游小馆 Board & Brew. All rights reserved.",
+        memberCountText: n => `已注册会员 ${n} 位`,
         blogLink: "Blog",
       },
       en: {
@@ -113,6 +114,7 @@
         viewListTitle: "Compact List View",
         liveBadge: c => `● ${c} online`,
         footerCopy: "© 2026 Board & Brew. All rights reserved.",
+        memberCountText: n => `${n} Registered Members`,
         blogLink: "Blog",
       },
     };
@@ -279,6 +281,26 @@
       let activeView = root.dataset.view === "list" ? "list" : "cards";
       let activeLang = initialLang;
       let lastPresenceData = null;
+      let lastMemberCount = null;
+      const footerMembersEl = document.getElementById("footer-members");
+
+      function renderFooterMembers() {
+        if (!footerMembersEl || typeof lastMemberCount !== "number") return;
+        footerMembersEl.textContent = I18N_UI[activeLang].memberCountText(lastMemberCount);
+        footerMembersEl.hidden = false;
+      }
+
+      async function fetchMemberStats() {
+        try {
+          const res = await fetch("https://hub-api.zqlab.top/api/stats", { cache: "no-store" });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (typeof data?.memberCount === "number") {
+            lastMemberCount = data.memberCount;
+            renderFooterMembers();
+          }
+        } catch {}
+      }
 
       function updateCountText(visible) {
         if (!countStatus) return;
@@ -400,6 +422,7 @@
         const visible = items.filter(el => !el.hidden).length;
         updateCountText(visible);
         if (lastPresenceData) renderPresence(lastPresenceData);
+        renderFooterMembers();
         if (quickLangBtn) {
           quickLangBtn.textContent = activeLang === "en" ? "中" : "EN";
           quickLangBtn.title = activeLang === "en" ? "切换为简体中文" : "Switch to English";
@@ -499,6 +522,7 @@
       });
       window.addEventListener("pagehide", () => { void pingPresence(true); });
       void pingPresence(false).finally(schedulePresence);
+      void fetchMemberStats();
 
       // Personal Center entry (sole right-side top bar control)
       const memberBtn = document.getElementById("hub-member-btn");
@@ -529,7 +553,10 @@
           getLang: () => activeLang,
           setLang: (lang) => applyLang(lang),
         });
-        window.HubMember.onChange(renderMemberPill);
+        window.HubMember.onChange((snap) => {
+          renderMemberPill(snap);
+          void fetchMemberStats();
+        });
         renderMemberPill();
         if (new URLSearchParams(location.search).get("shop") === "1") {
           window.HubMember.openModal("shop");
@@ -1249,6 +1276,24 @@
       font-size: .85rem;
     }
     .page-footer p { margin: 0; }
+    .footer-meta {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .35rem .8rem;
+    }
+    .footer-members {
+      display: inline-flex;
+      align-items: center;
+      padding: .12rem .55rem;
+      border-radius: 999px;
+      background: var(--surface-soft);
+      border: 1px solid var(--line);
+      font-size: .78rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .footer-members[hidden] { display: none; }
     .footer-links {
       display: inline-flex;
       flex-wrap: wrap;
@@ -1716,7 +1761,10 @@
       </div>
     </section>
     <footer class="page-footer">
-      <p id="footer-copy">© 2026 桌游小馆 Board &amp; Brew. All rights reserved.</p>
+      <div class="footer-meta">
+        <p id="footer-copy">© 2026 桌游小馆 Board &amp; Brew. All rights reserved.</p>
+        <span class="footer-members" id="footer-members" hidden></span>
+      </div>
       <nav class="footer-links" aria-label="站点链接">
         <a id="footer-blog-link" href="/blog/">Blog</a>
         <a href="https://github.com/ZQPei" target="_blank" rel="noopener noreferrer">GitHub</a>
