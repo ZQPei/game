@@ -47,6 +47,10 @@
         darkMode: "深色模式",
         featuredTitle: "为你推荐",
         featuredSub: "馆长精选 · 开箱即玩",
+        featuredPin: "馆长推荐",
+        featuredPlay: "立即开玩",
+        carouselPrev: "上一张推荐",
+        carouselNext: "下一张推荐",
         allGamesTitle: "所有桌游",
         catGroupMode: "游玩方式",
         catGroupGenre: "游戏品类",
@@ -87,6 +91,10 @@
         darkMode: "Dark",
         featuredTitle: "Recommended for You",
         featuredSub: "Curator's Picks",
+        featuredPin: "Featured",
+        featuredPlay: "Play Now",
+        carouselPrev: "Previous slide",
+        carouselNext: "Next slide",
         allGamesTitle: "All Games",
         catGroupMode: "Play Mode",
         catGroupGenre: "Genre",
@@ -245,7 +253,8 @@
 
       // Category filtering & View mode switcher
       const items = [...document.querySelectorAll(".games > li[data-modes]")];
-      const featuredItems = [...document.querySelectorAll(".featured-grid > li[data-slug]")];
+      const featuredItems = [...document.querySelectorAll(".featured-track > li[data-slug]")];
+      const featuredThumbs = [...document.querySelectorAll(".featured-tab[data-slide-idx]")];
       const filterButtons = [...document.querySelectorAll("[data-filter]")];
       const viewButtons = [...document.querySelectorAll("[data-view-mode]")];
       const gamesList = document.getElementById("games-list");
@@ -422,7 +431,21 @@
           tagEls.forEach((tagEl, idx) => {
             if (dict.tags[idx] !== undefined) tagEl.textContent = dict.tags[idx];
           });
+          const pin = el.querySelector(".featured-pin");
+          if (pin) pin.textContent = t.featuredPin;
+          const cta = el.querySelector(".featured-cta-text");
+          if (cta) cta.textContent = t.featuredPlay;
         }
+        for (const tab of featuredThumbs) {
+          const slug = tab.dataset.slug;
+          const dict = activeLang === "en" ? (GAMES_EN[slug] || gamesZh[slug]) : gamesZh[slug];
+          const lbl = tab.querySelector(".featured-tab-label");
+          if (dict && lbl) lbl.textContent = dict.title;
+        }
+        const prevCarouselBtn = document.getElementById("featured-prev");
+        const nextCarouselBtn = document.getElementById("featured-next");
+        if (prevCarouselBtn) prevCarouselBtn.setAttribute("aria-label", t.carouselPrev);
+        if (nextCarouselBtn) nextCarouselBtn.setAttribute("aria-label", t.carouselNext);
 
         const visible = items.filter(el => !el.hidden).length;
         updateCountText(visible);
@@ -451,6 +474,119 @@
       applyFilter(activeFilter);
       applyView(activeView);
       applyLang(activeLang);
+
+      // Featured Hero Carousel (scroll-snap + arrows + tabs + auto-advance with progress bar)
+      const carouselStage = document.querySelector(".featured-stage");
+      const carouselTrack = document.getElementById("featured-track");
+      const prevBtn = document.getElementById("featured-prev");
+      const nextBtn = document.getElementById("featured-next");
+      const slideCount = featuredItems.length;
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      const AUTO_MS = 4500;
+      let activeSlide = 0;
+      let autoSlideTimer = null;
+      let scrollSyncTimer = null;
+      let carouselPaused = false;
+
+      function restartTabProgress() {
+        featuredThumbs.forEach((btn, i) => {
+          const isCur = i === activeSlide;
+          btn.classList.remove("is-running");
+          btn.classList.toggle("active", isCur);
+          btn.setAttribute("aria-selected", String(isCur));
+          if (isCur && !carouselPaused) {
+            void btn.offsetWidth;
+            btn.classList.add("is-running");
+          }
+        });
+      }
+
+      function syncSlideUi(idx) {
+        activeSlide = ((idx % slideCount) + slideCount) % slideCount;
+        restartTabProgress();
+      }
+
+      function goToSlide(idx, instant = false) {
+        if (!carouselTrack || slideCount === 0) return;
+        const target = ((idx % slideCount) + slideCount) % slideCount;
+        syncSlideUi(target);
+        const w = carouselTrack.clientWidth || featuredItems[0]?.clientWidth || 0;
+        carouselTrack.scrollTo({
+          left: target * w,
+          behavior: instant || reducedMotion.matches ? "auto" : "smooth",
+        });
+      }
+
+      function stopAutoSlide() {
+        clearInterval(autoSlideTimer);
+        autoSlideTimer = null;
+      }
+
+      function startAutoSlide() {
+        stopAutoSlide();
+        if (carouselPaused || slideCount <= 1) return;
+        restartTabProgress();
+        autoSlideTimer = setInterval(() => {
+          if (!document.hidden && !carouselPaused) {
+            goToSlide(activeSlide + 1);
+          }
+        }, AUTO_MS);
+      }
+
+      if (carouselTrack && slideCount > 1) {
+        prevBtn?.addEventListener("click", () => {
+          goToSlide(activeSlide - 1);
+          startAutoSlide();
+        });
+        nextBtn?.addEventListener("click", () => {
+          goToSlide(activeSlide + 1);
+          startAutoSlide();
+        });
+        featuredThumbs.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            carouselPaused = false;
+            goToSlide(Number(btn.dataset.slideIdx) || 0);
+            startAutoSlide();
+          });
+        });
+        carouselTrack.addEventListener("scroll", () => {
+          clearTimeout(scrollSyncTimer);
+          scrollSyncTimer = setTimeout(() => {
+            const w = carouselTrack.clientWidth || 1;
+            const idx = Math.round(carouselTrack.scrollLeft / w);
+            if (idx !== activeSlide) {
+              syncSlideUi(idx);
+              if (!carouselPaused) startAutoSlide();
+            }
+          }, 90);
+        }, { passive: true });
+
+        window.addEventListener("resize", () => {
+          const w = carouselTrack.clientWidth || 0;
+          carouselTrack.scrollTo({ left: activeSlide * w, behavior: "auto" });
+        });
+
+        carouselStage?.addEventListener("mouseenter", () => {
+          carouselPaused = true;
+          stopAutoSlide();
+          featuredThumbs.forEach((b) => b.classList.remove("is-running"));
+        });
+        carouselStage?.addEventListener("mouseleave", () => {
+          carouselPaused = false;
+          startAutoSlide();
+        });
+        carouselTrack.addEventListener("touchstart", () => {
+          carouselPaused = true;
+          stopAutoSlide();
+          featuredThumbs.forEach((b) => b.classList.remove("is-running"));
+        }, { passive: true });
+        carouselTrack.addEventListener("touchend", () => {
+          setTimeout(() => { carouselPaused = false; startAutoSlide(); }, 3000);
+        }, { passive: true });
+
+        syncSlideUi(0);
+        startAutoSlide();
+      }
 
       // Live online presence across Board & Brew & all games
       const presenceUrl = "https://avalon-api.zqlab.top/api/presence";
@@ -756,84 +892,293 @@
       font-weight: 500;
     }
 
-    /* Featured "为你推荐" Section */
+    /* Featured "为你推荐" Scrollable Hero Carousel */
     .featured-section {
       margin-bottom: 1.55rem;
-      padding-bottom: 1.4rem;
+      padding-bottom: 1.35rem;
       border-bottom: 1px solid var(--line);
     }
-    .featured-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: .85rem;
+    .featured-carousel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: .68rem;
+    }
+    .featured-stage {
+      position: relative;
+      border-radius: 1.15rem;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
+      box-shadow: 0 12px 32px light-dark(rgba(17, 40, 29, 0.14), rgba(0, 0, 0, 0.45));
+      background: #14221a;
+    }
+    .featured-track {
+      display: flex;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      scrollbar-width: none;
       margin: 0;
       padding: 0;
       list-style: none;
+      -webkit-overflow-scrolling: touch;
     }
-    .featured-card {
+    .featured-track::-webkit-scrollbar { display: none; }
+    .featured-track > li {
+      flex: 0 0 100%;
+      width: 100%;
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    .featured-slide {
       position: relative;
-      display: flex;
-      height: 100%;
-      flex-direction: column;
-      overflow: hidden;
-      border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
-      border-radius: .9rem;
-      background: var(--surface);
-      color: inherit;
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(1rem, 2.6vw, 2.2rem);
+      width: 100%;
+      min-height: clamp(270px, 31vw, 350px);
+      padding: clamp(1.15rem, 2.4vw, 1.85rem) clamp(3.4rem, 4.8vw, 4.2rem);
+      color: #f4f7f2;
       text-decoration: none;
-      box-shadow: 0 4px 14px #1d3e2614;
-      transition: border-color .18s, box-shadow .18s, transform .18s;
+      overflow: hidden;
+      isolation: isolate;
     }
-    .featured-card:hover {
-      border-color: var(--accent);
-      box-shadow: 0 8px 24px #1d3e2624;
-      transform: translateY(-2px);
+    .featured-slide:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+    .featured-slide-ambient {
+      position: absolute;
+      inset: -12%;
+      width: 124%;
+      height: 124%;
+      object-fit: cover;
+      filter: blur(42px) saturate(1.45) brightness(0.46);
+      z-index: -2;
+      pointer-events: none;
     }
-    .featured-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-    .featured-card img {
+    .featured-slide::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background:
+        radial-gradient(circle at 76% 48%, rgba(255, 255, 255, 0.08), transparent 55%),
+        linear-gradient(105deg, rgba(10, 22, 16, 0.80) 0%, rgba(12, 26, 19, 0.56) 55%, rgba(10, 22, 16, 0.42) 100%);
+    }
+    .featured-slide-body {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: .6rem;
+    }
+    .featured-slide-media {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 0;
+    }
+    .featured-art-frame {
+      width: 100%;
+      max-width: 468px;
+      aspect-ratio: 8 / 5;
+      border-radius: .95rem;
+      overflow: hidden;
+      border: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.25);
+      background: #1b2720;
+      transition: transform .42s cubic-bezier(.22, 1, .36, 1), border-color .25s, box-shadow .35s;
+    }
+    .featured-slide:hover .featured-art-frame {
+      transform: translateY(-3px) scale(1.018);
+      border-color: rgba(249, 228, 173, 0.58);
+      box-shadow: 0 22px 46px rgba(0, 0, 0, 0.58), 0 0 22px rgba(230, 195, 115, 0.16);
+    }
+    .featured-art-img {
       display: block;
       width: 100%;
-      height: auto;
-      aspect-ratio: 16 / 9;
+      height: 100%;
       object-fit: cover;
-      background: #29332c;
+    }
+    .featured-slide-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: .45rem;
     }
     .featured-pin {
-      position: absolute;
-      top: .5rem;
-      left: .5rem;
-      padding: .12rem .48rem;
+      display: inline-flex;
+      align-items: center;
+      gap: .28rem;
+      padding: .18rem .6rem;
       border-radius: 999px;
-      background: rgba(20, 44, 33, 0.84);
-      color: #f0f9f2;
-      font-size: .66rem;
-      font-weight: 700;
-      letter-spacing: .02em;
-      backdrop-filter: blur(4px);
-      border: 1px solid rgba(177, 212, 181, 0.35);
+      background: rgba(230, 195, 115, 0.22);
+      color: #f9e4ad;
+      font-size: .72rem;
+      font-weight: 750;
+      letter-spacing: .04em;
+      border: 1px solid rgba(230, 195, 115, 0.5);
+      backdrop-filter: blur(6px);
     }
-    .featured-card .game-info {
-      display: grid;
-      align-content: start;
-      gap: .35rem;
-      padding: .75rem .88rem .85rem;
-      flex: 1;
+    .featured-slide .game-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .32rem;
     }
-    .featured-card h3 {
+    .featured-slide .badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: #eef5ee;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(6px);
+    }
+    .featured-slide .badge.online {
+      background: rgba(56, 152, 236, 0.26);
+      color: #b8e0ff;
+      border-color: rgba(142, 200, 255, 0.42);
+    }
+    .featured-slide .badge.single {
+      background: rgba(230, 175, 92, 0.24);
+      color: #fae0b0;
+      border-color: rgba(240, 201, 141, 0.42);
+    }
+    .featured-slide .badge.live {
+      background: rgba(34, 197, 94, 0.22);
+      color: #86efac;
+      border-color: rgba(134, 239, 172, 0.4);
+    }
+    .featured-slide h3 {
       margin: 0;
-      font-size: 1rem;
-      line-height: 1.28;
-      letter-spacing: -.02em;
+      font-size: clamp(1.38rem, 2.5vw, 2.05rem);
+      font-weight: 850;
+      line-height: 1.15;
+      letter-spacing: -.025em;
+      color: #ffffff;
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
     }
-    .featured-card p {
+    .featured-slide p {
       margin: 0;
-      color: var(--muted);
-      font-size: .78rem;
-      line-height: 1.48;
+      color: rgba(236, 244, 238, 0.88);
+      font-size: clamp(.84rem, 1.15vw, .95rem);
+      line-height: 1.55;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+    }
+    .featured-cta {
+      margin-top: .25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: .42rem;
+      align-self: flex-start;
+      padding: .48rem 1.05rem;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f3f7f1, #dcecdf);
+      color: #153123;
+      font-size: .86rem;
+      font-weight: 750;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform .18s, background .18s, box-shadow .18s;
+    }
+    .featured-slide:hover .featured-cta {
+      transform: translateX(3px);
+      background: #ffffff;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.36);
+    }
+    .carousel-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 4;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(14, 28, 21, 0.56);
+      color: #f4f8f4;
+      display: inline-grid;
+      place-items: center;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: background .16s, border-color .16s, transform .16s;
+    }
+    .carousel-arrow:hover {
+      background: rgba(20, 44, 33, 0.86);
+      border-color: rgba(255, 255, 255, 0.65);
+      transform: translateY(-50%) scale(1.06);
+    }
+    .carousel-arrow:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+    .carousel-arrow.prev { left: .75rem; }
+    .carousel-arrow.next { right: .75rem; }
+
+    /* Bottom quick-jump tabs for desktop / pill dots for mobile */
+    .featured-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: .55rem;
+    }
+    .featured-tab {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: .55rem;
+      padding: .36rem .55rem .36rem .38rem;
+      border-radius: .72rem;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: .8rem;
+      font-weight: 650;
+      text-align: left;
+      cursor: pointer;
+      overflow: hidden;
+      transition: border-color .18s, background .18s, color .18s, box-shadow .18s;
+    }
+    .featured-tab:hover {
+      border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+      color: inherit;
+    }
+    .featured-tab.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: 0 3px 10px light-dark(rgba(47, 101, 73, 0.14), rgba(0, 0, 0, 0.3));
+    }
+    .featured-tab::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left center;
+      opacity: 0;
+    }
+    .featured-tab.active::after { opacity: .95; }
+    .featured-tab.active.is-running::after {
+      animation: featuredProgress 4.5s linear forwards;
+    }
+    @keyframes featuredProgress {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+    .featured-tab img {
+      width: 48px;
+      height: 30px;
+      border-radius: .42rem;
+      object-fit: cover;
+      flex-shrink: 0;
+      background: #233028;
+    }
+    .featured-tab-label {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     /* All Games Layout: Left Category Sidebar + Right Games Grid */
@@ -1148,15 +1493,44 @@
         padding-block: .85rem 2.5rem;
       }
       .featured-section { margin-bottom: 1.1rem; padding-bottom: 1rem; }
-      .featured-grid { gap: .48rem; }
-      .featured-card { border-radius: .68rem; }
-      .featured-pin { top: .3rem; left: .3rem; font-size: .56rem; padding: .08rem .32rem; }
-      .featured-card .game-info { padding: .42rem .45rem .5rem; gap: .18rem; }
-      .featured-card h3 { font-size: .78rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .featured-card .arrow, .featured-card p { display: none; }
-      .featured-card .game-tags { gap: .15rem; }
-      .featured-card .badge { font-size: .58rem; padding: .04rem .26rem; }
-      .featured-card .badge:not(.online):not(.single):not(.live) { display: none; }
+      .featured-stage { border-radius: .92rem; }
+      .featured-slide {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        padding: .8rem .85rem .9rem;
+        gap: .65rem;
+      }
+      .featured-slide-media { order: -1; }
+      .featured-art-frame { max-width: none; border-radius: .68rem; }
+      .featured-slide-body { gap: .34rem; }
+      .featured-pin { font-size: .64rem; padding: .12rem .45rem; }
+      .featured-slide h3 { font-size: 1.18rem; }
+      .featured-slide p { font-size: .78rem; line-height: 1.42; -webkit-line-clamp: 2; }
+      .featured-slide .badge { font-size: .64rem; padding: .06rem .36rem; }
+      .featured-cta { padding: .34rem .8rem; font-size: .76rem; margin-top: .12rem; }
+      .carousel-arrow { top: 32%; width: 32px; height: 32px; font-size: 1.1rem; }
+      .carousel-arrow.prev { left: .4rem; }
+      .carousel-arrow.next { right: .4rem; }
+      .featured-tabs {
+        display: flex;
+        justify-content: center;
+        gap: .42rem;
+      }
+      .featured-tab {
+        width: 28px;
+        height: 7px;
+        padding: 0;
+        border-radius: 999px;
+        background: var(--line);
+        border: 0;
+      }
+      .featured-tab.active {
+        width: 44px;
+        background: var(--accent);
+        box-shadow: none;
+      }
+      .featured-tab img,
+      .featured-tab-label { display: none; }
       .section-head { margin-bottom: .55rem; gap: .35rem .5rem; }
       .section-title { font-size: .98rem; }
       .section-sub { font-size: .72rem; }
@@ -1428,52 +1802,123 @@
           <span class="section-sub" id="featured-sub">馆长精选 · 开箱即玩</span>
         </div>
       </div>
-      <ul class="featured-grid">
-        <li data-slug="splendor-pokemon">
-          <a class="featured-card" href="splendor-pokemon/">
-            <span class="featured-pin">推荐</span>
-            <img src="assets/splendor-pokemon.webp" width="800" height="500" alt="">
-            <div class="game-info">
-              <div class="game-heading"><h3>璀璨宝石 · 宝可梦</h3><span class="arrow" aria-hidden="true">→</span></div>
-              <div class="game-tags">
-                <span class="badge online">联机</span>
-                <span class="badge single">单人</span>
-                <span class="badge">2–4 人</span>
-              </div>
-              <p>收集精灵球，捕捉和进化宝可梦。支持公网联机、单人对战、2–4 人同屏和卡牌查询。</p>
-            </div>
-          </a>
-        </li>
-        <li data-slug="avalon">
-          <a class="featured-card" href="avalon/">
-            <span class="featured-pin">推荐</span>
-            <img src="assets/avalon.webp" width="800" height="500" alt="">
-            <div class="game-info">
-              <div class="game-heading"><h3>阿瓦隆</h3><span class="arrow" aria-hidden="true">→</span></div>
-              <div class="game-tags">
-                <span class="badge online">联机</span>
-                <span class="badge">5–10 人 · 圆桌推理</span>
-              </div>
-              <p>支持多人在线完整局、扫码面杀发牌助手、离线单机传阅发牌与历史战报复盘。</p>
-            </div>
-          </a>
-        </li>
-        <li data-slug="brass-birmingham">
-          <a class="featured-card" href="brass-birmingham/">
-            <span class="featured-pin">推荐</span>
-            <img src="assets/brass-birmingham.webp" width="800" height="500" alt="">
-            <div class="game-info">
-              <div class="game-heading"><h3>工业革命：伯明翰</h3><span class="arrow" aria-hidden="true">→</span></div>
-              <div class="game-tags">
-                <span class="badge online">联机</span>
-                <span class="badge single">单人 AI</span>
-                <span class="badge">2–4 人 · 策略桌游</span>
-              </div>
-              <p>采用原版高清地图、全套卡牌与实体玩家面板，还原运河与铁路双时代完整规则，支持三档 AI、同屏热座与好友扫码联机。</p>
-            </div>
-          </a>
-        </li>
-      </ul>
+      <div class="featured-carousel" id="featured-carousel" role="region" aria-roledescription="carousel" aria-labelledby="featured-title">
+        <div class="featured-stage">
+          <button type="button" class="carousel-arrow prev" id="featured-prev" aria-label="上一张推荐">‹</button>
+          <button type="button" class="carousel-arrow next" id="featured-next" aria-label="下一张推荐">›</button>
+          <ul class="featured-track" id="featured-track">
+            <li data-slug="splendor">
+              <a class="featured-slide" href="splendor/">
+                <img class="featured-slide-ambient" src="assets/splendor.webp" width="800" height="500" alt="" aria-hidden="true">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge online">联机</span>
+                      <span class="badge single">单人 AI</span>
+                      <span class="badge">2–4 人 · 全扩展</span>
+                    </div>
+                  </div>
+                  <h3>璀璨宝石 · 原版</h3>
+                  <p>2014 原版 90 张发展卡 + 10 贵族，含东方、城市、贸易站三大官方扩展，支持三档 AI、好友扫码联机、中英双语与会员积分。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/splendor.webp" width="800" height="500" alt="璀璨宝石 · 原版">
+                  </div>
+                </div>
+              </a>
+            </li>
+            <li data-slug="splendor-pokemon">
+              <a class="featured-slide" href="splendor-pokemon/">
+                <img class="featured-slide-ambient" src="assets/splendor-pokemon.webp" width="800" height="500" alt="" aria-hidden="true">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge online">联机</span>
+                      <span class="badge single">单人</span>
+                      <span class="badge">2–4 人</span>
+                    </div>
+                  </div>
+                  <h3>璀璨宝石 · 宝可梦</h3>
+                  <p>收集精灵球，捕捉和进化宝可梦。支持公网联机、单人对战、2–4 人同屏和卡牌查询。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/splendor-pokemon.webp" width="800" height="500" alt="璀璨宝石 · 宝可梦">
+                  </div>
+                </div>
+              </a>
+            </li>
+            <li data-slug="brass-birmingham">
+              <a class="featured-slide" href="brass-birmingham/">
+                <img class="featured-slide-ambient" src="assets/brass-birmingham.webp" width="800" height="500" alt="" aria-hidden="true">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge online">联机</span>
+                      <span class="badge single">单人 AI</span>
+                      <span class="badge">2–4 人 · 策略桌游</span>
+                    </div>
+                  </div>
+                  <h3>工业革命：伯明翰</h3>
+                  <p>采用原版高清地图、全套卡牌与实体玩家面板，还原运河与铁路双时代完整规则，支持三档 AI、同屏热座与好友扫码联机。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/brass-birmingham.webp" width="800" height="500" alt="工业革命：伯明翰">
+                  </div>
+                </div>
+              </a>
+            </li>
+            <li data-slug="avalon">
+              <a class="featured-slide" href="avalon/">
+                <img class="featured-slide-ambient" src="assets/avalon.webp" width="800" height="500" alt="" aria-hidden="true">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge online">联机</span>
+                      <span class="badge">5–10 人 · 圆桌推理</span>
+                    </div>
+                  </div>
+                  <h3>阿瓦隆</h3>
+                  <p>支持多人在线完整局、扫码面杀发牌助手、离线单机传阅发牌与历史战报复盘。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/avalon.webp" width="800" height="500" alt="阿瓦隆">
+                  </div>
+                </div>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div class="featured-tabs" role="tablist" aria-label="推荐游戏切换">
+          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="splendor">
+            <img src="assets/splendor.webp" alt="">
+            <span class="featured-tab-label">璀璨宝石 · 原版</span>
+          </button>
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="splendor-pokemon">
+            <img src="assets/splendor-pokemon.webp" alt="">
+            <span class="featured-tab-label">璀璨宝石 · 宝可梦</span>
+          </button>
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="brass-birmingham">
+            <img src="assets/brass-birmingham.webp" alt="">
+            <span class="featured-tab-label">工业革命：伯明翰</span>
+          </button>
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="avalon">
+            <img src="assets/avalon.webp" alt="">
+            <span class="featured-tab-label">阿瓦隆</span>
+          </button>
+        </div>
+      </div>
     </section>
 
     <section class="all-games-section" aria-labelledby="all-games-title">
