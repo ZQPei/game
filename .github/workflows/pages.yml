@@ -246,6 +246,12 @@ jobs:
                   if marker in src:
                       page.write_text(src.replace(marker, snippet, 1), encoding="utf-8")
                       return
+              elif kind == "splendor":
+                  marker = '<nav class="topbar-nav"'
+                  snippet = '<a class="nav-btn hub-back-link" href="../" data-play-hub-back style="text-decoration:none;display:inline-flex;align-items:center;margin-left:auto;">← 桌游小馆</a>\n      ' + marker
+                  if marker in src:
+                      page.write_text(src.replace(marker, snippet, 1), encoding="utf-8")
+                      return
               # Floating translucent pill for full-canvas games (Magic Tower, Saltline)
               floating = (
                   '\n<style>'
@@ -266,6 +272,7 @@ jobs:
 
           inject_back_to_hub("public/ember-front/index.html", "ember")
           inject_back_to_hub("public/splendor-pokemon/index.html", "pokemon")
+          inject_back_to_hub("public/splendor/index.html", "splendor")
           inject_back_to_hub("public/mota/index.html", "float")
           inject_back_to_hub("public/saltline/index.html", "float")
 
