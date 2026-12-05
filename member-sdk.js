@@ -20,6 +20,7 @@
     'brass-birmingham-player-name',
     'brass-lancashire-player-name',
     'brass-pittsburgh-player-name',
+    'splendor.nickname',
   ];
   const SUBGAME_PLACEHOLDERS = new Set(['', '伯明翰厂主', '曼彻斯特厂主', '钢铁大亨', '棋友', '酒馆赌徒']);
 

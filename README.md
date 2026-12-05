@@ -8,6 +8,8 @@
 
 [璀璨宝石 · 宝可梦](https://zqpei.github.io/game/splendor-pokemon/)提供单人对战、2–4 人同屏对战和卡牌列表。发布流程从 [ZQPei/splendor-pokemon](https://github.com/ZQPei/splendor-pokemon) 的 `main` 取静态文件。更新游戏后可运行同一个 Pages 工作流重新发布。
 
+[璀璨宝石 · 原版](https://zqlab.top/game/splendor/)完整收录 2014 原版 90 张发展卡、10 位贵族与东方/城市/贸易站三大官方扩展，支持三档 AI、2–4 人扫码联机、中英双语与桌游小馆会员积分。发布流程从 [ZQPei/splendor](https://github.com/ZQPei/splendor) 的 `main` 取静态文件；配置 Actions 变量 `SPLENDOR_ROOM_SERVER` 后自动接入公网联机服务。
+
 [余烬防线](https://zqpei.github.io/game/ember-front/)支持触屏拖动和方向键横移。发布流程从 [ZQPei/ember-front](https://github.com/ZQPei/ember-front) 的 `main` 取静态文件。
 
 [墨韵江湖](https://zqpei.github.io/game/ink-jianghu/)是致敬《英雄坛说》的现代极简武侠开放世界 RPG，支持本地多槽存档与跨设备导入导出。发布流程从 [ZQPei/ink-jianghu](https://github.com/ZQPei/ink-jianghu) 的 `main` 取静态文件。
