@@ -21,6 +21,7 @@
     'brass-lancashire-player-name',
     'brass-pittsburgh-player-name',
     'splendor.nickname',
+    'castle-combo.nickname',
   ];
   const SUBGAME_PLACEHOLDERS = new Set(['', '伯明翰厂主', '曼彻斯特厂主', '钢铁大亨', '棋友', '酒馆赌徒']);
 
@@ -1086,6 +1087,8 @@
     hub: '小馆签到/活动',
     shop: '积分商城',
     'splendor-pokemon': '璀璨宝石 · 宝可梦',
+    splendor: '璀璨宝石 · 原版',
+    'castle-combo': '城堡嘉年华',
     'brass-birmingham': '工业革命：伯明翰',
     'brass-lancashire': '工业革命：兰开夏',
     'brass-pittsburgh': '工业时代：匹兹堡',

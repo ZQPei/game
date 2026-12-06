@@ -77,7 +77,7 @@
         viewList: "列表图示",
         viewListTitle: "紧凑列表图示",
         liveBadge: c => `● ${c} 人在线`,
-        footerCopy: "© 2026 桌游小馆 Board & Brew. All rights reserved.",
+        footerCopy: "© 2026 桌游小馆 Board & Brew. 仅供学习与交流，请支持正版桌游。",
         memberCountText: n => `已注册会员 ${n} 位`,
         blogLink: "Blog",
       },
@@ -121,7 +121,7 @@
         viewList: "List",
         viewListTitle: "Compact List View",
         liveBadge: c => `● ${c} online`,
-        footerCopy: "© 2026 Board & Brew. All rights reserved.",
+        footerCopy: "© 2026 Board & Brew. For learning and exchange only. Please support official board games.",
         memberCountText: n => `${n} Registered Members`,
         blogLink: "Blog",
       },
@@ -187,6 +187,11 @@
         title: "Splendor · Original",
         tags: ["Online", "Solo AI", "2–4P · All Expansions"],
         desc: "Authentic 2014 Splendor with all 90 base cards, 10 nobles, plus The Orient, Cities & Trading Posts expansions, 3-tier AI, QR online rooms, and member points.",
+      },
+      "castle-combo": {
+        title: "Castle Combo",
+        tags: ["Online", "Solo AI", "2–5P · Oubliette"],
+        desc: "French 3×3 tableau-building board game with all 78 base cards + 12 Out of the Oubliette expansion cards, dynamic orthogonal placement, shield card index, 3-tier AI, and member points.",
       },
       "astral-deck": {
         title: "Astral Deck",
@@ -1115,7 +1120,7 @@
     /* Bottom quick-jump tabs for desktop / pill dots for mobile */
     .featured-tabs {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: .55rem;
     }
     .featured-tab {
@@ -1807,6 +1812,29 @@
           <button type="button" class="carousel-arrow prev" id="featured-prev" aria-label="上一张推荐">‹</button>
           <button type="button" class="carousel-arrow next" id="featured-next" aria-label="下一张推荐">›</button>
           <ul class="featured-track" id="featured-track">
+            <li data-slug="castle-combo">
+              <a class="featured-slide" href="castle-combo/">
+                <img class="featured-slide-ambient" src="assets/castle-combo.webp" width="800" height="500" alt="" aria-hidden="true">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge online">联机</span>
+                      <span class="badge single">单人 AI</span>
+                      <span class="badge">2–5 人 · 地牢扩展</span>
+                    </div>
+                  </div>
+                  <h3>城堡嘉年华 · Castle Combo</h3>
+                  <p>原版 78 张基础卡 + 12 张地牢扩展锁卡，支持相对坐标动态 3×3 延展、徽章牌库检索、三档 AI、2–5 人好友联机与会员积分。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/castle-combo.webp" width="800" height="500" alt="城堡嘉年华 · Castle Combo">
+                  </div>
+                </div>
+              </a>
+            </li>
             <li data-slug="splendor">
               <a class="featured-slide" href="splendor/">
                 <img class="featured-slide-ambient" src="assets/splendor.webp" width="800" height="500" alt="" aria-hidden="true">
@@ -1901,19 +1929,23 @@
           </ul>
         </div>
         <div class="featured-tabs" role="tablist" aria-label="推荐游戏切换">
-          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="splendor">
+          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="castle-combo">
+            <img src="assets/castle-combo.webp" alt="">
+            <span class="featured-tab-label">城堡嘉年华</span>
+          </button>
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="splendor">
             <img src="assets/splendor.webp" alt="">
             <span class="featured-tab-label">璀璨宝石 · 原版</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="splendor-pokemon">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="splendor-pokemon">
             <img src="assets/splendor-pokemon.webp" alt="">
             <span class="featured-tab-label">璀璨宝石 · 宝可梦</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="brass-birmingham">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="brass-birmingham">
             <img src="assets/brass-birmingham.webp" alt="">
             <span class="featured-tab-label">工业革命：伯明翰</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="avalon">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="4" data-slug="avalon">
             <img src="assets/avalon.webp" alt="">
             <span class="featured-tab-label">阿瓦隆</span>
           </button>
@@ -2142,6 +2174,20 @@
         </a>
       </li>
       <li data-modes="online single strategy card">
+        <a class="game" href="castle-combo/">
+          <img src="assets/castle-combo.webp" width="800" height="500" alt="">
+          <div class="game-info">
+            <div class="game-heading"><h2>城堡嘉年华 · Castle Combo</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge single">单人 AI</span>
+              <span class="badge">2–5 人 · 地牢扩展</span>
+            </div>
+            <p>原版 78 张基础卡 + 12 张地牢扩展锁卡，支持动态 3×3 延展、徽章牌库索引、三档 AI、2–5 人联机与会员积分。</p>
+          </div>
+        </a>
+      </li>
+      <li data-modes="online single strategy card">
         <a class="game" href="splendor/">
           <img src="assets/splendor.webp" width="800" height="500" alt="">
           <div class="game-info">
@@ -2226,7 +2272,7 @@
     </section>
     <footer class="page-footer">
       <div class="footer-meta">
-        <p id="footer-copy">© 2026 桌游小馆 Board &amp; Brew. All rights reserved.</p>
+        <p id="footer-copy">© 2026 桌游小馆 Board &amp; Brew. 仅供学习与交流，请支持正版桌游。</p>
         <span class="footer-members" id="footer-members" hidden></span>
       </div>
       <nav class="footer-links" aria-label="站点链接">
