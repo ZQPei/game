@@ -164,7 +164,7 @@ jobs:
           MAGICAL_ATHLETE_ROOM_SERVER: ${{ vars.MAGICAL_ATHLETE_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/splendor public/castle-combo public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/brass-lancashire public/brass-pittsburgh public/magical-athlete
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/splendor public/castle-combo public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/brass-lancashire public/brass-pittsburgh public/magical-athlete public/forgetax
           install -m 644 index.html public/index.html
           install -m 644 admin.html public/admin.html
           install -m 644 member-sdk.js public/member-sdk.js
@@ -188,6 +188,7 @@ jobs:
           git -C sources/brass-lancashire archive HEAD:dist | tar -x -C public/brass-lancashire
           git -C sources/brass-pittsburgh archive HEAD:dist | tar -x -C public/brass-pittsburgh
           git -C sources/magical-athlete archive HEAD:dist | tar -x -C public/magical-athlete
+          cp -R forgetax/. public/forgetax/
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
           test -f public/splendor/index.html
@@ -205,6 +206,7 @@ jobs:
           test -f public/brass-lancashire/index.html
           test -f public/brass-pittsburgh/index.html
           test -f public/magical-athlete/index.html
+          test -f public/forgetax/index.html
           python3 - <<'PY'
           import html
           import os
@@ -399,7 +401,7 @@ jobs:
               "mota", "saltline", "splendor-pokemon", "splendor", "castle-combo", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
               "chaos-sports", "brass-birmingham", "brass-lancashire", "brass-pittsburgh",
-              "magical-athlete",
+              "magical-athlete", "forgetax",
           ]:
               rebrand_back_links(game_slug)
               inject_presence(game_slug)

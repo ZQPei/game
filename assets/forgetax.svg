@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="48%" r="65%">
+      <stop offset="0%" stop-color="#4c1816"/>
+      <stop offset="55%" stop-color="#1b121c"/>
+      <stop offset="100%" stop-color="#0b080e"/>
+    </radialGradient>
+    <radialGradient id="burst" cx="50%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#f97316" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#7c2d12" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="blade" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="45%" stop-color="#fb923c"/>
+      <stop offset="85%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#ffffff"/>
+    </linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="400" cy="260" r="240" fill="url(#burst)"/>
+  <!-- Dragon silhouette top -->
+  <path d="M400 135 C330 78, 225 60, 125 95 C195 118, 230 148, 255 182 C305 155, 350 155, 392 165 Z" fill="#0d070c" opacity="0.8"/>
+  <path d="M400 135 C470 78, 575 60, 675 95 C605 118, 570 148, 545 182 C495 155, 450 155, 408 165 Z" fill="#0d070c" opacity="0.8"/>
+  <g filter="url(#glow)">
+    <polygon points="382,118 395,123 385,127" fill="#fde047"/>
+    <polygon points="418,118 405,123 415,127" fill="#fde047"/>
+  </g>
+  <!-- Heavy Anvil -->
+  <path d="M210 318 L590 318 L556 362 L494 362 L520 432 L280 432 L306 362 L244 362 Z" fill="#1f1a25" stroke="#473c52" stroke-width="4"/>
+  <!-- Glowing Forged Sword -->
+  <g filter="url(#glow)">
+    <rect x="175" y="294" width="76" height="16" rx="4" fill="#5c3a21" stroke="#b45309" stroke-width="2"/>
+    <rect x="248" y="272" width="15" height="60" rx="5" fill="#f59e0b" stroke="#fef08a" stroke-width="2"/>
+    <path d="M263 288 L600 288 L642 302 L600 316 L263 316 Z" fill="url(#blade)" stroke="#fef08a" stroke-width="2"/>
+  </g>
+  <!-- Hammer -->
+  <g transform="translate(425, 130) rotate(-24)">
+    <rect x="14" y="34" width="16" height="135" rx="5" fill="#78350f" stroke="#b45309" stroke-width="2"/>
+    <rect x="-36" y="0" width="116" height="48" rx="8" fill="#334155" stroke="#fb923c" stroke-width="3"/>
+  </g>
+  <!-- Sparks -->
+  <g filter="url(#glow)">
+    <line x1="400" y1="275" x2="310" y2="205" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+    <line x1="410" y1="275" x2="520" y2="195" stroke="#fb923c" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="330" cy="175" r="4" fill="#fef08a"/>
+    <circle cx="495" cy="165" r="4.5" fill="#fb923c"/>
+    <circle cx="565" cy="225" r="3.5" fill="#facc15"/>
+    <circle cx="250" cy="235" r="3.5" fill="#fde047"/>
+  </g>
+  <!-- Odds Bar accent at bottom -->
+  <g transform="translate(200, 456)">
+    <rect x="0" y="0" width="84" height="10" rx="5" fill="#c084fc"/>
+    <rect x="88" y="0" width="160" height="10" rx="5" fill="#22c55e"/>
+    <rect x="252" y="0" width="54" height="10" rx="5" fill="#64748b"/>
+    <rect x="310" y="0" width="50" height="10" rx="5" fill="#f59e0b"/>
+    <rect x="364" y="0" width="36" height="10" rx="5" fill="#ef4444"/>
+  </g>
+</svg>
