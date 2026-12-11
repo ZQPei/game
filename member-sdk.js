@@ -1089,6 +1089,7 @@
     'splendor-pokemon': '璀璨宝石 · 宝可梦',
     splendor: '璀璨宝石 · 原版',
     'castle-combo': '城堡嘉年华',
+    forgetax: '铸剑纳贡 · ForgeTax 2D',
     'brass-birmingham': '工业革命：伯明翰',
     'brass-lancashire': '工业革命：兰开夏',
     'brass-pittsburgh': '工业时代：匹兹堡',

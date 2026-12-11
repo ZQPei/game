@@ -1,4 +1,4 @@
-/* ForgeTax 2D · 铸剑纳贡 (Authentic 5-Outcome Odds Bar Engine) */
+/* ForgeTax 2D · 铸剑纳贡 (5-Outcome Odds Bar, Dragon Boss Fight, Blank Shop, Mobile Tabs, Local & Cloud Save) */
 
 const SWORD_TIERS = [
   { id: 'blank',      minLevel: 0,  min: 0,     name: '粗铁坯',         tierLabel: 'Tier 0 · 毛坯', color: '#94a3b8', glow: '#64748b', flavor: '刚从炉里夹出来的铁条，一切奇迹的起点。' },
@@ -12,32 +12,32 @@ const SWORD_TIERS = [
   { id: 'universe',   minLevel: 22, min: 70000, name: '全宇宙最贵的剑', tierLabel: 'Tier 8 · 终极', color: '#facc15', glow: '#f472b6', flavor: '一锤入魂，估值突破天际，连巨龙都买不起！' },
 ];
 
-// Authentic ForgeTax 5-outcome base ticket weights by Enhancement Level (+0, +1, +2 ...)
-// +0 ~ +2 have 0% Break so early forging builds momentum; Break ramps up smoothly from +3 onward.
+// Authentic ForgeTax 5-outcome base weights by Enhancement Level (+0, +1, +2 ...)
 const BASE_ODDS_BY_LEVEL = [
-  { great: 20, success: 75, hold: 5,  damage: 0,  break: 0  }, // +0 (0% Break)
-  { great: 17, success: 68, hold: 10, damage: 5,  break: 0  }, // +1 (0% Break)
-  { great: 15, success: 60, hold: 12, damage: 13, break: 0  }, // +2 (0% Break)
-  { great: 12, success: 52, hold: 14, damage: 18, break: 4  }, // +3 (4% Break)
-  { great: 11, success: 46, hold: 15, damage: 21, break: 7  }, // +4 (7% Break)
-  { great: 10, success: 40, hold: 16, damage: 23, break: 11 }, // +5 (11% Break)
-  { great: 9,  success: 36, hold: 16, damage: 24, break: 15 }, // +6 (15% Break)
-  { great: 8,  success: 32, hold: 16, damage: 24, break: 20 }, // +7 (20% Break)
-  { great: 7,  success: 28, hold: 15, damage: 25, break: 25 }, // +8 (25% Break)
-  { great: 6,  success: 25, hold: 14, damage: 25, break: 30 }, // +9 (30% Break)
-  { great: 5,  success: 22, hold: 14, damage: 25, break: 34 }, // +10 (34% Break)
-  { great: 5,  success: 20, hold: 13, damage: 24, break: 38 }, // +11 (38% Break)
-  { great: 4,  success: 18, hold: 13, damage: 24, break: 41 }, // +12 (41% Break)
-  { great: 4,  success: 17, hold: 12, damage: 23, break: 44 }, // +13 (44% Break)
-  { great: 4,  success: 16, hold: 11, damage: 22, break: 47 }, // +14 (47% Break)
+  { break: 0,  damage: 0,  hold: 5,  success: 75, great: 20 }, // +0 (0% Break)
+  { break: 0,  damage: 5,  hold: 10, success: 68, great: 17 }, // +1 (0% Break)
+  { break: 0,  damage: 13, hold: 12, success: 60, great: 15 }, // +2 (0% Break)
+  { break: 4,  damage: 18, hold: 14, success: 52, great: 12 }, // +3
+  { break: 7,  damage: 21, hold: 15, success: 46, great: 11 }, // +4
+  { break: 11, damage: 23, hold: 16, success: 40, great: 10 }, // +5
+  { break: 15, damage: 24, hold: 16, success: 36, great: 9  }, // +6
+  { break: 20, damage: 24, hold: 16, success: 32, great: 8  }, // +7
+  { break: 25, damage: 25, hold: 15, success: 28, great: 7  }, // +8
+  { break: 30, damage: 25, hold: 14, success: 25, great: 6  }, // +9
+  { break: 34, damage: 25, hold: 14, success: 22, great: 5  }, // +10
+  { break: 38, damage: 24, hold: 13, success: 20, great: 5  }, // +11
+  { break: 41, damage: 24, hold: 13, success: 18, great: 4  }, // +12
+  { break: 44, damage: 23, hold: 12, success: 17, great: 4  }, // +13
+  { break: 47, damage: 22, hold: 11, success: 16, great: 4  }, // +14
 ];
 
+// Left (Loss/Break) -> Right (Great Success)
 const OUTCOME_META = [
-  { key: 'great',   icon: '⭐', name: '大成功', sub: '+2级 · ×1.35', cls: 'oc-great'   },
-  { key: 'success', icon: '✅', name: '成功',   sub: '+1级',         cls: 'oc-success' },
-  { key: 'hold',    icon: '⏸️', name: '维持',   sub: '等级不变',      cls: 'oc-hold'    },
-  { key: 'damage',  icon: '⬇️', name: '受损',   sub: '-1级 (不碎)',   cls: 'oc-damage'  },
   { key: 'break',   icon: '💀', name: '碎裂',   sub: '毁成废铁',      cls: 'oc-break'   },
+  { key: 'damage',  icon: '⬇️', name: '受损',   sub: '-1级 (不碎)',   cls: 'oc-damage'  },
+  { key: 'hold',    icon: '⏸️', name: '维持',   sub: '等级不变',      cls: 'oc-hold'    },
+  { key: 'success', icon: '✅', name: '成功',   sub: '+1级',         cls: 'oc-success' },
+  { key: 'great',   icon: '⭐', name: '大成功', sub: '+2级 · ×1.35', cls: 'oc-great'   },
 ];
 
 const RELICS = [
@@ -45,28 +45,30 @@ const RELICS = [
   { id: 'warding_anvil',  name: '稳健铁砧',   icon: '🛡️', cost: 240,  desc: '所有长剑的 💀碎裂 权重乘算 -25%（实时体现在概率条上）。' },
   { id: 'lucky_coal',     name: '幸运炭块',   icon: '🪨', cost: 220,  desc: '✅成功 与 ⭐大成功 的基础权重各 +25%。' },
   { id: 'cracked_splice', name: '裂纹护符',   icon: '🩹', cost: 260,  desc: '每次触发 ⬇️受损 时，本把剑的 💀碎裂 权重乘算 -20%（可叠加）。' },
-  { id: 'patched_apron',  name: '补丁围裙',   icon: '🥋', cost: 200,  desc: '每次触发 ⬇️受损 或 ⏸️维持，直接向贡台补贴 15% 当前剑价。' },
+  { id: 'patched_apron',  name: '补丁围裙',   icon: '🥋', cost: 200,  desc: '每次触发 ⬇️受损 或 ⏸️维持，直接向贡台补贴 15% 当前剑价（决战时转为金币）。' },
   { id: 'dragon_scale',   name: '龙鳞护盾',   icon: '🐉', cost: 300,  desc: '每把新剑自带 1 层护盾，直接抵挡 1 次 💀碎裂。' },
   { id: 'refined_ore',    name: '精炼秘银',   icon: '💎', cost: 280,  desc: '每把新剑的初始基础价值翻倍（50 G → 100 G）。' },
   { id: 'quench_oil',     name: '淬火秘油',   icon: '🧪', cost: 250,  desc: '点击「回炉加热」后，本把剑的 💀碎裂 权重永久乘算 -30%。' },
-  { id: 'scrap_melter',   name: '碎铁回收炉', icon: '♻️', cost: 220,  desc: '即使触发 💀碎裂，也会把碎前价值的 30% 折算进贡台。' },
-  { id: 'midas_glove',    name: '点金手套',   icon: '🧤', cost: 380,  desc: '所有摆上贡台的剑，最终纳贡价值 +35%。' },
+  { id: 'scrap_melter',   name: '碎铁回收炉', icon: '♻️', cost: 220,  desc: '即使触发 💀碎裂，也会把碎前价值的 30% 折算进贡台（决战时转为金币）。' },
+  { id: 'midas_glove',    name: '点金手套',   icon: '🧤', cost: 380,  desc: '摆上贡台或斩龙伤害 +35%。' },
   { id: 'frenzy_bellows', name: '狂热风箱',   icon: '💨', cost: 420,  desc: '入神触发所需充能降至 7 次，且入神持续次数 +2。' },
   { id: 'crit_hammer',    name: '暴击重锤',   icon: '⚒️', cost: 480,  desc: '⭐大成功 权重 +50%，且大成功品质倍率从 ×1.35 升至 ×1.6。' },
   { id: 'double_anvil',   name: '双面铁砧',   icon: '🔔', cost: 540,  desc: '触发 ✅成功 或 ⭐大成功 时，30% 概率额外再升 +1 级。' },
   { id: 'phoenix_ash',    name: '凤凰灰烬',   icon: '🪶', cost: 600,  desc: '每轮纳贡周期可免疫 1 次 💀碎裂，并反手强化 +1 级。' },
   { id: 'master_stamp',   name: '大师印记',   icon: '💮', cost: 650,  desc: '每把新剑刚出炉即自带 +2 强化等级！' },
-  { id: 'greedy_scale',   name: '贪婪天平',   icon: '⚖️', cost: 520,  desc: '强化等级达到 +6 及以上的剑，结算价值额外 ×1.5。' },
+  { id: 'greedy_scale',   name: '贪婪天平',   icon: '⚖️', cost: 520,  desc: '强化等级达到 +6 及以上的剑，结算价值与伤害额外 ×1.5。' },
   { id: 'usury_pact',     name: '铁匠契约',   icon: '📜', cost: 350,  desc: '每轮额外获得 +2 铁坯，让你有更多容错与赌局机会。' },
   { id: 'vendor_coupon',  name: '售货机黑卡', icon: '🎫', cost: 450,  desc: '遗物售货机所有商品需求价值降低 25%。' },
-  { id: 'slayer_soul',    name: '弑龙之魂',   icon: '👑', cost: 1100, desc: '你每拥有 1 件遗物，所有锻造出的剑最终价值 +15%（乘算）。' },
+  { id: 'slayer_soul',    name: '弑龙之魂',   icon: '👑', cost: 1100, desc: '你每拥有 1 件遗物，所有锻造出的剑最终价值与伤害 +15%（乘算）。' },
 ];
 
 const CYCLE_QUOTAS = [300, 750, 1800, 4200, 9500, 22000, 50000];
 const MAX_RACK = 3;
-const STORAGE_KEY = 'forgetax_2d_meta_v1';
+const META_KEY = 'forgetax_2d_meta_v1';
+const SAVE_KEY = 'forgetax_2d_save_v2';
+const CLOUD_GAME_SLUG = 'forgetax';
 
-// Simple Web Audio Synth
+// Web Audio Synth
 const AudioSFX = {
   ctx: null,
   enabled: true,
@@ -106,6 +108,14 @@ const AudioSFX = {
     this.playTone(200, 'sawtooth', 0.35, 0.18, 45);
     this.playTone(110, 'square', 0.25, 0.12, 35);
   },
+  slash() {
+    this.playTone(720, 'sawtooth', 0.16, 0.15, 180);
+    setTimeout(() => this.playTone(320, 'triangle', 0.22, 0.14, 120), 60);
+  },
+  roar() {
+    this.playTone(145, 'sawtooth', 0.45, 0.16, 55);
+    this.playTone(90, 'square', 0.4, 0.1, 40);
+  },
   bell() {
     this.playTone(880, 'sine', 0.5, 0.14, 860);
     this.playTone(1320, 'sine', 0.35, 0.08, 1300);
@@ -133,18 +143,23 @@ const AudioSFX = {
   },
 };
 
-// Persistent Meta
+// Meta & Save State
 let meta = loadMeta();
+let localSavedAt = 0;
+let cloudUpdatedAt = 0;
+let cloudSyncTimer = null;
+
 function loadMeta() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(META_KEY);
     if (raw) return JSON.parse(raw);
   } catch (_) {}
   return { unlocked: ['blank'], bestValue: 0 };
 }
+
 function saveMeta() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(meta));
+    localStorage.setItem(META_KEY, JSON.stringify(meta));
   } catch (_) {}
 }
 
@@ -155,6 +170,8 @@ function createInitialState() {
     cycle: 1,
     endless: false,
     blanks: 5,
+    gold: 100,
+    blanksBoughtThisCycle: 0,
     patience: 3,
     phoenixUsedThisCycle: false,
     altarSwords: [],
@@ -164,8 +181,9 @@ function createInitialState() {
     shopRelics: [],
     frenzyCharge: 0,
     frenzyLeft: 0,
-    currentSword: null, // { baseValue, level, greatMult, strikes, heat, reheatLeft, shields, breakFactor }
-    stats: { forged: 0, shattered: 0, bestThisRun: 0 },
+    currentSword: null,
+    boss: null, // { active, hp, maxHp, breathIn, playerHp, maxPlayerHp, staggerThreshold }
+    stats: { forged: 0, shattered: 0, bestThisRun: 0, dragonSlain: false },
     gameOver: false,
   };
 }
@@ -174,10 +192,27 @@ function hasRelic(id) {
   return state.ownedRelics.includes(id);
 }
 
+function isBossActive() {
+  return !!(state.boss && state.boss.active);
+}
+
 function getQuota(cycle) {
   if (cycle <= CYCLE_QUOTAS.length) return CYCLE_QUOTAS[cycle - 1];
   const extra = cycle - CYCLE_QUOTAS.length;
   return Math.round(CYCLE_QUOTAS[CYCLE_QUOTAS.length - 1] * Math.pow(2.2, extra));
+}
+
+function getBlankPrice() {
+  if (isBossActive()) {
+    return Math.round(400 * Math.pow(1.25, state.blanksBoughtThisCycle));
+  }
+  const base = Math.max(80, Math.round(getQuota(state.cycle) * 0.25));
+  return Math.round(base * Math.pow(1.25, state.blanksBoughtThisCycle));
+}
+
+function getRefreshPrice() {
+  if (isBossActive()) return 200;
+  return Math.max(60, Math.round(getQuota(state.cycle) * 0.15));
 }
 
 function getFrenzyMax() {
@@ -192,7 +227,6 @@ function getSwordTier(value) {
   return matched;
 }
 
-// Compute live normalized 5-outcome probabilities for the current sword
 function getLiveOdds(sword) {
   if (!sword) return null;
   const lvl = Math.max(0, sword.level);
@@ -202,16 +236,13 @@ function getLiveOdds(sword) {
   } else {
     const extra = lvl - (BASE_ODDS_BY_LEVEL.length - 1);
     const brk = Math.min(58, 47 + extra * 1.5);
-    base = { great: 4, success: 15, hold: 10, damage: Math.max(13, 24 - extra), break: brk };
+    base = { break: brk, damage: Math.max(13, 24 - extra), hold: 10, success: 15, great: 4 };
   }
 
-  // Heat bonus: White-hot boosts Great/Success slightly
   if (sword.heat >= 3) {
     base.great *= 1.15;
     base.success *= 1.1;
   }
-
-  // Relic modifiers (multiplicative, just like original ForgeTax)
   if (hasRelic('lucky_coal')) {
     base.success *= 1.25;
     base.great *= 1.25;
@@ -222,10 +253,8 @@ function getLiveOdds(sword) {
   if (hasRelic('warding_anvil')) {
     base.break *= 0.75;
   }
-  // Per-sword multiplicative break reduction (Quench Oil, Cracked Splice)
   base.break *= sword.breakFactor;
 
-  // Frenzy mode: 0% Break! All break weight converts into Great & Success
   if (state.frenzyLeft > 0) {
     const shift = base.break;
     base.break = 0;
@@ -233,19 +262,18 @@ function getLiveOdds(sword) {
     base.great += shift * 0.35;
   }
 
-  const total = base.great + base.success + base.hold + base.damage + base.break;
+  const total = base.break + base.damage + base.hold + base.success + base.great;
   return {
-    great:   (base.great / total) * 100,
-    success: (base.success / total) * 100,
-    hold:    (base.hold / total) * 100,
-    damage:  (base.damage / total) * 100,
     break:   (base.break / total) * 100,
+    damage:  (base.damage / total) * 100,
+    hold:    (base.hold / total) * 100,
+    success: (base.success / total) * 100,
+    great:   (base.great / total) * 100,
   };
 }
 
-function getEffectiveSwordValue(sword, forAltar = false) {
+function getEffectiveSwordValue(sword, forCombatOrAltar = false) {
   if (!sword) return 0;
-  // Exponential scaling per enhancement level + Great quality multiplier
   let val = sword.baseValue * Math.pow(1.48, sword.level) * sword.greatMult;
   if (hasRelic('greedy_scale') && sword.level >= 6) {
     val *= 1.5;
@@ -253,7 +281,7 @@ function getEffectiveSwordValue(sword, forAltar = false) {
   if (hasRelic('slayer_soul') && state.ownedRelics.length > 0) {
     val *= Math.pow(1.15, state.ownedRelics.length);
   }
-  if (forAltar && hasRelic('midas_glove')) {
+  if (forCombatOrAltar && hasRelic('midas_glove')) {
     val *= 1.35;
   }
   return Math.round(val);
@@ -276,12 +304,8 @@ function unlockTierIfNeeded(val) {
     meta.unlocked.push(tier.id);
     addLog(`📖 解锁新图鉴：【${tier.name}】！`, 'log-gold');
   }
-  if (val > meta.bestValue) {
-    meta.bestValue = val;
-  }
-  if (val > state.stats.bestThisRun) {
-    state.stats.bestThisRun = val;
-  }
+  if (val > meta.bestValue) meta.bestValue = val;
+  if (val > state.stats.bestThisRun) state.stats.bestThisRun = val;
   saveMeta();
 }
 
@@ -291,21 +315,223 @@ function rollShopRelics() {
   state.shopRelics = shuffled.slice(0, 3).map((r) => r.id);
 }
 
+/* ==================== LOCAL & CLOUD SAVE SYSTEM ==================== */
+
+function buildSavePayload() {
+  return {
+    version: 2,
+    savedAt: Date.now(),
+    state,
+    meta,
+  };
+}
+
+function applySavePayload(payload, sourceLabel = '本地') {
+  if (!payload || !payload.state) return false;
+  const defaults = createInitialState();
+  state = {
+    ...defaults,
+    ...payload.state,
+    stats: { ...defaults.stats, ...(payload.state.stats || {}) },
+  };
+  if (payload.meta && Array.isArray(payload.meta.unlocked)) {
+    const merged = new Set([...meta.unlocked, ...payload.meta.unlocked]);
+    meta.unlocked = [...merged];
+    meta.bestValue = Math.max(meta.bestValue || 0, Number(payload.meta.bestValue) || 0);
+    saveMeta();
+  }
+  localSavedAt = Number(payload.savedAt) || Date.now();
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(buildSavePayload()));
+  } catch (_) {}
+  addLog(`💾 已恢复${sourceLabel}存档（第 ${state.cycle} 轮${isBossActive() ? ' · 斩龙决战中' : ''}）。`, 'log-gold');
+  render();
+  return true;
+}
+
+function persistProgress(immediateCloud = false) {
+  const payload = buildSavePayload();
+  localSavedAt = payload.savedAt;
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch (_) {}
+  saveMeta();
+
+  // Schedule cloud sync for logged-in zqlab members
+  if (window.HubMember && window.HubMember.getState().isMember) {
+    if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+    if (immediateCloud) {
+      void uploadCloudSave(true);
+    } else {
+      cloudSyncTimer = setTimeout(() => { void uploadCloudSave(true); }, 1800);
+    }
+  }
+  updateSaveUI();
+}
+
+function loadLocalSaveFromStorage() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.state && !parsed.state.gameOver) {
+      localSavedAt = Number(parsed.savedAt) || 0;
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+async function uploadCloudSave(silent = false) {
+  if (!window.HubMember || !window.HubMember.getState().isMember) {
+    if (!silent) addLog('⚠️ 请先登录桌游小馆会员后再使用云存档。', 'log-bad');
+    return false;
+  }
+  const res = await window.HubMember.saveCloudSave(CLOUD_GAME_SLUG, buildSavePayload());
+  if (res && res.ok) {
+    cloudUpdatedAt = res.updatedAt || Date.now();
+    if (!silent) addLog('☁️ 会员云存档上传成功！', 'log-good');
+    updateSaveUI();
+    return true;
+  }
+  if (!silent) addLog(`⚠️ 云存档上传失败：${(res && res.error) || '网络异常'}`, 'log-bad');
+  return false;
+}
+
+async function downloadCloudSave(silent = false, onlyIfNewer = false) {
+  if (!window.HubMember || !window.HubMember.getState().isMember) {
+    if (!silent) addLog('⚠️ 请先登录桌游小馆会员。', 'log-bad');
+    return false;
+  }
+  const res = await window.HubMember.loadCloudSave(CLOUD_GAME_SLUG);
+  if (!res || !res.save) {
+    cloudUpdatedAt = 0;
+    if (!silent) addLog('☁️ 云端暂无该游戏的存档记录。');
+    updateSaveUI();
+    return false;
+  }
+  cloudUpdatedAt = Number(res.updatedAt || res.save.savedAt || 0);
+  if (onlyIfNewer && cloudUpdatedAt <= localSavedAt + 1000) {
+    updateSaveUI();
+    return false;
+  }
+  applySavePayload(res.save, '会员云端');
+  updateSaveUI();
+  return true;
+}
+
+function formatTime(ts) {
+  if (!ts) return '暂无';
+  const d = new Date(ts);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function updateSaveUI() {
+  const sdkAvailable = !!window.HubMember;
+  const snap = sdkAvailable ? window.HubMember.getState() : { isMember: false, user: null };
+
+  const badge = document.getElementById('ui-save-badge');
+  if (badge) {
+    badge.textContent = snap.isMember ? '云存档' : '本地存';
+  }
+
+  const cloudStatus = document.getElementById('ui-cloud-status');
+  const cloudDesc = document.getElementById('ui-cloud-desc');
+  const cloudTime = document.getElementById('ui-cloud-time');
+  const btnLogin = document.getElementById('btn-member-login');
+  const btnUp = document.getElementById('btn-cloud-upload');
+  const btnDown = document.getElementById('btn-cloud-download');
+  const localTime = document.getElementById('ui-local-time');
+
+  if (localTime) {
+    localTime.textContent = `本地存档：${localSavedAt ? formatTime(localSavedAt) : '尚未保存'}`;
+  }
+
+  if (!cloudStatus) return;
+
+  if (snap.isMember && snap.user) {
+    const nick = snap.user.nickname || snap.user.username || '会员';
+    cloudStatus.textContent = `已登录 · ${nick}`;
+    cloudStatus.className = 'badge safe-badge';
+    cloudDesc.textContent = '会员云存档已激活：你的战局进度、遗物和图鉴会自动同步到云端，换手机/电脑登录即可无缝续玩。';
+    cloudTime.textContent = `云端记录：${cloudUpdatedAt ? formatTime(cloudUpdatedAt) : '尚未上传（点击下方按钮或游玩时自动同步）'}`;
+    btnLogin.classList.add('hidden');
+    btnUp.classList.remove('hidden');
+    btnDown.classList.remove('hidden');
+  } else if (sdkAvailable) {
+    cloudStatus.textContent = '仅会员可用';
+    cloudStatus.className = 'badge';
+    cloudDesc.textContent = '非会员默认使用下方本地存档；登录桌游小馆会员后即可免费开启跨设备云存档！';
+    cloudTime.textContent = '云端记录：未登录会员';
+    btnLogin.classList.remove('hidden');
+    btnLogin.disabled = false;
+    btnLogin.textContent = '🔑 登录 / 注册会员解锁云存档';
+    btnUp.classList.add('hidden');
+    btnDown.classList.add('hidden');
+  } else {
+    cloudStatus.textContent = '离线本地模式';
+    cloudStatus.className = 'badge';
+    cloudDesc.textContent = '当前为离线本地预览模式，已自动开启本地存档；访问 zqlab.top 登录会员即可同步云存档。';
+    cloudTime.textContent = '云端记录：仅 zqlab 线上会员可用';
+    btnLogin.classList.add('hidden');
+    btnUp.classList.add('hidden');
+    btnDown.classList.add('hidden');
+  }
+}
+
+function initMemberCloudIntegration() {
+  if (!window.HubMember) {
+    updateSaveUI();
+    return;
+  }
+  const onMemberChange = () => {
+    updateSaveUI();
+    if (window.HubMember.getState().isMember) {
+      void downloadCloudSave(true, true);
+    }
+  };
+  window.HubMember.onChange(onMemberChange);
+  void window.HubMember.refresh().then(() => {
+    updateSaveUI();
+    if (window.HubMember.getState().isMember) {
+      void downloadCloudSave(true, true);
+    }
+  });
+}
+
+/* ==================== CORE GAME FLOW ==================== */
+
 function startNewRun() {
   state = createInitialState();
   rollShopRelics();
   clearLog();
   addLog('🐉 巨龙咆哮着锁上了铁匠铺大门：“按时交出够格的长剑，否则把你烤了！”', 'log-gold');
-  addLog('💡 原版规则：+0 ~ +2 级碎裂率为 0%，随着等级升高风险与收益同步暴涨！');
-  hideModal('modal-result');
+  addLog('💡 原版概率：左损耗 → 右大成功。+0 ~ +2 级 0% 碎裂；超额纳贡或卖剑可赚金币买铁坯！');
+  persistProgress(true);
   render();
 }
 
-// Forge Actions
+function buyBlank() {
+  if (state.gameOver) return;
+  const price = getBlankPrice();
+  if (state.gold < price) {
+    addLog(`⚠️ 金币不足！购买铁坯需要 ${price.toLocaleString()} G，当前只有 ${state.gold.toLocaleString()} G。`, 'log-bad');
+    return;
+  }
+  state.gold -= price;
+  state.blanks += 1;
+  state.blanksBoughtThisCycle += 1;
+  AudioSFX.relic();
+  addLog(`⛏️ 花费 ${price.toLocaleString()} G 购入 1 块粗铁坯（当前剩余 ${state.blanks} 块）。`, 'log-good');
+  persistProgress();
+  render();
+}
+
 function startForging() {
   if (state.gameOver || state.currentSword) return;
   if (state.blanks <= 0) {
-    addLog('⚠️ 本轮铁坯已耗尽！请敲响纳贡铃结算，或用剑架上的剑凑数。', 'log-bad');
+    addLog('⚠️ 铁坯已用完！请用金币「⛏️ 买铁坯」，或用剑架上的剑纳贡/斩龙。', 'log-bad');
     return;
   }
   state.blanks -= 1;
@@ -316,13 +542,14 @@ function startForging() {
     level: startLvl,
     greatMult: 1.0,
     strikes: 0,
-    heat: 3, // 3 = 白热, 2 = 红热, 1 = 温热
+    heat: 3,
     reheatLeft: 1,
     shields: hasRelic('dragon_scale') ? 1 : 0,
     breakFactor: 1.0,
   };
   AudioSFX.heat();
   addLog(`🔥 投入新铁坯并加热至白热（基础 ${baseVal} G，起始 +${startLvl} 级）。`);
+  persistProgress();
   render();
 }
 
@@ -339,13 +566,14 @@ function reheatSword() {
   }
   spawnFloat('🔥 白热回炉！', '#fb923c');
   addLog(msg, 'log-good');
+  persistProgress();
   render();
 }
 
 function rollOutcome(odds) {
   const r = Math.random() * 100;
   let acc = 0;
-  for (const key of ['great', 'success', 'hold', 'damage', 'break']) {
+  for (const key of ['break', 'damage', 'hold', 'success', 'great']) {
     acc += odds[key];
     if (r < acc) return key;
   }
@@ -362,13 +590,13 @@ function strikeSword() {
 
   triggerShake();
 
-  // Handle Break
   if (outcome === 'break') {
     if (sword.shields > 0) {
       sword.shields -= 1;
       AudioSFX.clang(0.85);
       spawnFloat('🛡️ 护盾挡下碎裂！', '#38bdf8');
       addLog('🛡️ 龙鳞护盾抵挡了本次 💀碎裂，保住了这把剑！', 'log-good');
+      persistProgress();
       render();
       return;
     }
@@ -379,8 +607,9 @@ function strikeSword() {
       sword.strikes += 1;
       AudioSFX.relic();
       spawnFloat('🪶 凤凰涅槃 +1级！', '#f472b6');
-      addLog(`🪶 凤凰灰烬触发！免疫碎裂并反手强化至 +${sword.level} 级（${getEffectiveSwordValue(sword).toLocaleString()} G）！`, 'log-gold');
+      addLog(`🪶 凤凰灰烬触发！免疫碎裂并反手强化至 +${sword.level} 级！`, 'log-gold');
       unlockTierIfNeeded(getEffectiveSwordValue(sword));
+      persistProgress();
       render();
       return;
     }
@@ -392,22 +621,31 @@ function strikeSword() {
     state.frenzyCharge = 0;
     AudioSFX.shatter();
     spawnFloat('💥 碎裂！化作废铁！', '#ef4444');
-    let msg = `💥 触发 💀碎裂（当时概率 ${odds.break.toFixed(1)}%）！+${lostLvl} 级、价值 ${lostVal.toLocaleString()} G 的长剑当场碎裂！`;
+    let msg = `💥 触发 💀碎裂（当时概率 ${odds.break.toFixed(1)}%）！+${lostLvl} 级、价值 ${lostVal.toLocaleString()} G 的长剑碎成废铁！`;
     if (hasRelic('scrap_melter')) {
       const scrap = Math.round(lostVal * 0.3);
-      state.altarBonusValue += scrap;
-      msg += ` ♻️ 碎铁回收炉挽回了 ${scrap.toLocaleString()} G 贡品值。`;
+      if (isBossActive()) {
+        state.gold += scrap;
+        msg += ` ♻️ 碎铁回收炉变现 +${scrap.toLocaleString()} 金币。`;
+      } else {
+        state.altarBonusValue += scrap;
+        msg += ` ♻️ 碎铁回收炉挽回了 ${scrap.toLocaleString()} G 贡品值。`;
+      }
     }
     addLog(msg, 'log-bad');
+
+    // In Boss Fight, shattering a sword lets the dragon seize the opening!
+    if (isBossActive()) {
+      advanceBossTurn(false);
+    }
+
+    persistProgress();
     render();
     return;
   }
 
-  // Non-break strike!
   sword.strikes += 1;
-  if (inFrenzy) {
-    state.frenzyLeft -= 1;
-  }
+  if (inFrenzy) state.frenzyLeft -= 1;
 
   let popText = '';
   let popColor = '#86efac';
@@ -449,8 +687,13 @@ function strikeSword() {
     detailMsg = `⏸️ 维持，保持 +${sword.level} 级`;
     if (hasRelic('patched_apron')) {
       const tip = Math.round(getEffectiveSwordValue(sword) * 0.15);
-      state.altarBonusValue += tip;
-      detailMsg += `（🥋补丁围裙补贴贡台 +${tip} G）`;
+      if (isBossActive()) {
+        state.gold += tip;
+        detailMsg += `（🥋补丁围裙 +${tip} 金币）`;
+      } else {
+        state.altarBonusValue += tip;
+        detailMsg += `（🥋补丁围裙补贴贡台 +${tip} G）`;
+      }
     }
   } else if (outcome === 'damage') {
     sword.level = Math.max(0, sword.level - 1);
@@ -465,21 +708,24 @@ function strikeSword() {
     }
     if (hasRelic('patched_apron')) {
       const tip = Math.round(getEffectiveSwordValue(sword) * 0.15);
-      state.altarBonusValue += tip;
-      detailMsg += `（🥋补丁围裙补贴贡台 +${tip} G）`;
+      if (isBossActive()) {
+        state.gold += tip;
+        detailMsg += `（🥋补丁围裙 +${tip} 金币）`;
+      } else {
+        state.altarBonusValue += tip;
+        detailMsg += `（🥋补丁围裙补贴贡台 +${tip} G）`;
+      }
     }
   }
 
-  // Heat cools gradually
   if (sword.heat > 1) sword.heat -= 1;
 
-  // Charge Frenzy if not already in Frenzy
   if (!inFrenzy) {
     state.frenzyCharge = Math.min(getFrenzyMax(), state.frenzyCharge + 1);
     if (state.frenzyCharge >= getFrenzyMax()) {
       state.frenzyCharge = 0;
       state.frenzyLeft = hasRelic('frenzy_bellows') ? 7 : 5;
-      addLog(`🔥 充能满格！进入【入神 FRENZY】状态（接下来 ${state.frenzyLeft} 次挥锤碎裂率归零且成功率飙升）！`, 'log-gold');
+      addLog(`🔥 充能满格！进入【入神 FRENZY】状态（接下来 ${state.frenzyLeft} 次挥锤 0% 碎裂且成功率飙升）！`, 'log-gold');
     }
   }
 
@@ -488,25 +734,155 @@ function strikeSword() {
   spawnFloat(popText, popColor);
   addLog(`🔨 第 ${sword.strikes} 锤：${detailMsg}，当前估值 ${effVal.toLocaleString()} G。`, logCls);
 
+  persistProgress();
   render();
 }
 
-function sendCurrentToAltar() {
+/* ==================== FINAL DRAGON BOSS BATTLE ==================== */
+
+function startDragonBossFight() {
+  const playerHp = 2 + Math.max(1, state.patience);
+  state.altarSwords = [];
+  state.altarBonusValue = 0;
+  state.phoenixUsedThisCycle = false;
+  state.blanks += 6;
+  state.gold += 500;
+  state.blanksBoughtThisCycle = 0;
+  state.boss = {
+    active: true,
+    maxHp: 100000,
+    hp: 100000,
+    breathIn: 2,
+    playerHp,
+    maxPlayerHp: playerHp,
+    staggerThreshold: 25000,
+  };
+  AudioSFX.roar();
+  addLog(`🔥 最终决战开启！焚金赤龙（100,000 HP）扑向铁匠铺！已补给 +6 铁坯与 +500 金币，你拥有 ${playerHp} ❤️ 生命值！`, 'log-bad');
+  persistProgress(true);
+  render();
+  playCutscene('boss_intro');
+}
+
+function slashDragonWithSword(dmg, swordName) {
+  if (!isBossActive() || state.gameOver) return;
+  const boss = state.boss;
+  boss.hp = Math.max(0, boss.hp - dmg);
+  AudioSFX.slash();
+  triggerShake();
+
+  const staggered = dmg >= boss.staggerThreshold;
+  if (staggered) {
+    spawnFloat(`⚔️ 重斩打断！-${dmg.toLocaleString()} HP!`, '#fde047');
+    addLog(`⚔️ 挥出【${swordName}】造成 ${dmg.toLocaleString()} 点巨额伤害，强行打断了巨龙蓄力！`, 'log-gold');
+  } else {
+    spawnFloat(`⚔️ 斩击 -${dmg.toLocaleString()} HP`, '#fb923c');
+    addLog(`⚔️ 挥出【${swordName}】对焚金赤龙造成 ${dmg.toLocaleString()} 点伤害（剩余 ${boss.hp.toLocaleString()} HP）。`, 'log-good');
+  }
+
+  if (boss.hp <= 0) {
+    boss.active = false;
+    state.stats.dragonSlain = true;
+    AudioSFX.bell();
+    addLog('🏆 焚金赤龙轰然倒下！你用亲手锻造的神兵终结了它的暴政！', 'log-gold');
+    if (window.HubMember) {
+      void window.HubMember.awardPoints({
+        game: CLOUD_GAME_SLUG,
+        delta: 25,
+        reason: '斩杀焚金赤龙通关',
+        dedupKey: `forgetax-win-${new Date().toISOString().slice(0, 10)}`,
+      });
+    }
+    persistProgress(true);
+    render();
+    playCutscene('win');
+    return;
+  }
+
+  advanceBossTurn(staggered);
+  persistProgress(true);
+  render();
+}
+
+function advanceBossTurn(staggered) {
+  const boss = state.boss;
+  if (!boss || !boss.active) return;
+
+  if (staggered) {
+    boss.breathIn = 2;
+    return;
+  }
+
+  boss.breathIn -= 1;
+  if (boss.breathIn <= 0) {
+    boss.playerHp -= 1;
+    boss.breathIn = 2;
+    AudioSFX.roar();
+    spawnFloat('🔥 巨龙吐息！生命 -1 ❤️', '#ef4444');
+    addLog(`🔥 焚金赤龙喷出毁灭龙息！你的生命值降至 ${boss.playerHp} / ${boss.maxPlayerHp} ❤️！`, 'log-bad');
+    if (boss.playerHp <= 0) {
+      boss.active = false;
+      state.gameOver = true;
+      persistProgress(true);
+      render();
+      playCutscene('lose');
+      return;
+    }
+  }
+
+  // Check if player has zero blanks, zero swords, and cannot afford a blank
+  if (state.blanks <= 0 && !state.currentSword && state.rack.length === 0 && state.gold < getBlankPrice()) {
+    boss.active = false;
+    state.gameOver = true;
+    addLog('💀 铁坯与金币彻底耗尽，你已无剑可挥……', 'log-bad');
+    persistProgress(true);
+    render();
+    playCutscene('lose');
+  }
+}
+
+/* ==================== CASHOUT / RACK / SHOP / BELL ==================== */
+
+function sendCurrentToAltarOrSlash() {
   const sword = state.currentSword;
   if (!sword || sword.strikes === 0) return;
   const finalValue = getEffectiveSwordValue(sword, true);
   const tier = getSwordTier(finalValue);
+  const fullName = `${tier.name} +${sword.level}`;
+  state.stats.forged += 1;
+  state.currentSword = null;
+  unlockTierIfNeeded(finalValue);
+
+  if (isBossActive()) {
+    slashDragonWithSword(finalValue, fullName);
+    return;
+  }
+
   state.altarSwords.push({
-    name: `${tier.name} +${sword.level}`,
+    name: fullName,
     tierLabel: tier.tierLabel,
     strikes: sword.strikes,
     finalValue,
   });
+  AudioSFX.bell();
+  addLog(`🐉 将【${fullName}】（${finalValue.toLocaleString()} G）摆上了巨龙贡台！`, 'log-gold');
+  persistProgress();
+  render();
+}
+
+function sellCurrentForGold() {
+  const sword = state.currentSword;
+  if (!sword || sword.strikes === 0) return;
+  const sellVal = getEffectiveSwordValue(sword, false);
+  const tier = getSwordTier(sellVal);
+  state.gold += sellVal;
   state.stats.forged += 1;
   state.currentSword = null;
-  unlockTierIfNeeded(finalValue);
-  AudioSFX.bell();
-  addLog(`🐉 将【${tier.name} +${sword.level}】（${finalValue.toLocaleString()} G）摆上了巨龙贡台！`, 'log-gold');
+  unlockTierIfNeeded(sellVal);
+  AudioSFX.relic();
+  spawnFloat(`💰 +${sellVal.toLocaleString()} 金币`, '#34d399');
+  addLog(`💰 将【${tier.name} +${sword.level}】卖给黑市商人，获得 ${sellVal.toLocaleString()} 金币！`, 'log-good');
+  persistProgress();
   render();
 }
 
@@ -533,24 +909,44 @@ function sendCurrentToRack() {
   state.stats.forged += 1;
   state.currentSword = null;
   addLog(`🗡️ 将【${tier.name} +${sword.level}】（${baseVal.toLocaleString()} G）暂存到了剑架。`);
+  persistProgress();
   render();
 }
 
-function moveRackToAltar(index) {
+function useRackSword(index) {
   const item = state.rack[index];
   if (!item) return;
   const finalValue = getEffectiveSwordValue(item.rawSword, true);
   const tier = getSwordTier(finalValue);
+  state.rack.splice(index, 1);
+  unlockTierIfNeeded(finalValue);
+
+  if (isBossActive()) {
+    slashDragonWithSword(finalValue, item.name);
+    return;
+  }
+
   state.altarSwords.push({
     name: item.name,
     tierLabel: tier.tierLabel,
     strikes: item.strikes,
     finalValue,
   });
-  state.rack.splice(index, 1);
-  unlockTierIfNeeded(finalValue);
   AudioSFX.bell();
   addLog(`🐉 将剑架上的【${item.name}】（${finalValue.toLocaleString()} G）摆上了巨龙贡台！`, 'log-gold');
+  persistProgress();
+  render();
+}
+
+function sellRackSword(index) {
+  const item = state.rack[index];
+  if (!item) return;
+  const sellVal = getEffectiveSwordValue(item.rawSword, false);
+  state.rack.splice(index, 1);
+  state.gold += sellVal;
+  AudioSFX.relic();
+  addLog(`💰 售出剑架上的【${item.name}】，获得 ${sellVal.toLocaleString()} 金币！`, 'log-good');
+  persistProgress();
   render();
 }
 
@@ -587,26 +983,29 @@ function buyRelic(relicId, source, rackIndex = -1) {
 
   AudioSFX.relic();
   addLog(`🎰 献祭长剑成功！获得遗物【${relic.icon} ${relic.name}】：${relic.desc}`, 'log-gold');
+  persistProgress(true);
   render();
 }
 
 function refreshShop() {
   if (state.gameOver) return;
-  if (state.blanks <= 0) {
-    addLog('⚠️ 没有多余铁坯可以刷新遗物售货机！', 'log-bad');
+  const cost = getRefreshPrice();
+  if (state.gold < cost) {
+    addLog(`⚠️ 金币不足！刷新遗物售货机需要 ${cost.toLocaleString()} 金币。`, 'log-bad');
     return;
   }
-  state.blanks -= 1;
+  state.gold -= cost;
   rollShopRelics();
   AudioSFX.relic();
-  addLog('🔄 消耗 1 块铁坯，刷新了遗物售货机商品。');
+  addLog(`🔄 花费 ${cost.toLocaleString()} 金币刷新了遗物售货机商品。`);
+  persistProgress();
   render();
 }
 
 function ringTributeBell() {
-  if (state.gameOver) return;
+  if (state.gameOver || isBossActive()) return;
   if (state.currentSword) {
-    addLog('⚠️ 铁砧上还有正在锻造的剑！请先决定把它摆上贡台、暂存剑架或换遗物。', 'log-bad');
+    addLog('⚠️ 铁砧上还有正在锻造的剑！请先摆上贡台、卖换金币、暂存或换遗物。', 'log-bad');
     return;
   }
 
@@ -615,10 +1014,18 @@ function ringTributeBell() {
   AudioSFX.bell();
 
   if (total >= quota) {
-    addLog(`🔔 纳贡成功！本轮进贡 ${total.toLocaleString()} G（目标 ${quota.toLocaleString()} G），巨龙满意地点了点头。`, 'log-gold');
+    const excess = total - quota;
+    const clearBonus = 100 * state.cycle;
+    const earnedGold = excess + clearBonus;
+    state.gold += earnedGold;
+    addLog(
+      `🔔 纳贡成功！本轮进贡 ${total.toLocaleString()} G（超额结余 + 周期赏金 = +${earnedGold.toLocaleString()} 金币）！`,
+      'log-gold'
+    );
 
+    // After Cycle 7 in Contract Mode -> Trigger Final Dragon Boss Fight!
     if (!state.endless && state.cycle >= CYCLE_QUOTAS.length) {
-      showResultModal(true);
+      startDragonBossFight();
       return;
     }
 
@@ -626,6 +1033,7 @@ function ringTributeBell() {
     state.altarSwords = [];
     state.altarBonusValue = 0;
     state.phoenixUsedThisCycle = false;
+    state.blanksBoughtThisCycle = 0;
     state.blanks = 5 + (hasRelic('usury_pact') ? 2 : 0);
     rollShopRelics();
     addLog(`📅 进入第 ${state.cycle} 轮纳贡！新目标：${getQuota(state.cycle).toLocaleString()} G，补充铁坯至 ${state.blanks} 块。`, 'log-good');
@@ -634,38 +1042,51 @@ function ringTributeBell() {
     addLog(`🐉 贡品不足！（${total.toLocaleString()} G / ${quota.toLocaleString()} G）巨龙喷出怒火，耐心 -1！`, 'log-bad');
     if (state.patience <= 0) {
       state.gameOver = true;
-      showResultModal(false);
+      persistProgress(true);
+      render();
+      playCutscene('lose');
       return;
     }
     state.altarSwords = [];
     state.altarBonusValue = 0;
     state.phoenixUsedThisCycle = false;
+    state.blanksBoughtThisCycle = 0;
     state.blanks = 5 + (hasRelic('usury_pact') ? 2 : 0);
     addLog(`🔥 巨龙给了你最后的机会：重新挑战第 ${state.cycle} 轮，已补充 ${state.blanks} 块铁坯！`, 'log-bad');
   }
 
+  persistProgress(true);
   render();
-}
-
-function showResultModal(isWin) {
-  playCutscene(isWin ? 'win' : 'lose');
 }
 
 function enterEndlessMode() {
   state.endless = true;
+  state.boss = null;
   state.cycle += 1;
   state.altarSwords = [];
   state.altarBonusValue = 0;
   state.phoenixUsedThisCycle = false;
+  state.blanksBoughtThisCycle = 0;
   state.blanks = 5 + (hasRelic('usury_pact') ? 2 : 0);
   rollShopRelics();
   closeCutscene();
-  hideModal('modal-result');
   addLog(`🔥 进入无尽模式！第 ${state.cycle} 轮目标：${getQuota(state.cycle).toLocaleString()} G，去锻造全宇宙最贵的剑吧！`, 'log-gold');
+  persistProgress(true);
   render();
 }
 
-/* Storybook Cutscene Controller */
+/* ==================== MOBILE TAB SWITCHING ==================== */
+
+function setMobileTab(tabName) {
+  const grid = document.querySelector('.main-grid');
+  if (grid) grid.setAttribute('data-active-tab', tabName);
+  document.querySelectorAll('.mobile-tab').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-tab') === tabName);
+  });
+}
+
+/* ==================== STORYBOOK CUTSCENE CONTROLLER ==================== */
+
 const cutsceneState = {
   active: false,
   type: null,
@@ -714,7 +1135,7 @@ function renderCutsceneSlide() {
     .join('');
 
   const skipBtn = document.getElementById('btn-cs-skip');
-  if (isEnding && isLast) {
+  if ((isEnding && isLast) || slides.length === 1) {
     skipBtn.classList.add('hidden');
   } else {
     skipBtn.classList.remove('hidden');
@@ -744,23 +1165,19 @@ function renderCutsceneSlide() {
       cutsceneState.typingTimer = null;
       cutsceneState.isTyping = false;
     }
-  }, 24);
+  }, 22);
 
   const summaryEl = document.getElementById('cs-summary');
   const endlessBtn = document.getElementById('btn-cs-endless');
   if (slide.showSummary) {
     summaryEl.classList.remove('hidden');
     summaryEl.innerHTML = `
-      <div>最终到达轮次：<strong>第 ${state.cycle} 轮</strong></div>
+      <div>最终到达阶段：<strong>${state.stats.dragonSlain ? '斩龙通关' : `第 ${state.cycle} 轮`}</strong></div>
       <div>本局最高剑价：<strong class="gold-text">${state.stats.bestThisRun.toLocaleString()} G</strong></div>
       <div>成功锻造 / 碎裂：<strong>${state.stats.forged} 把 / ${state.stats.shattered} 把</strong></div>
       <div>收集遗物数量：<strong>${state.ownedRelics.length} 件</strong></div>
     `;
-    if (cutsceneState.type === 'win') {
-      endlessBtn.classList.remove('hidden');
-    } else {
-      endlessBtn.classList.add('hidden');
-    }
+    endlessBtn.classList.toggle('hidden', cutsceneState.type !== 'win');
   } else {
     summaryEl.classList.add('hidden');
     endlessBtn.classList.add('hidden');
@@ -770,7 +1187,7 @@ function renderCutsceneSlide() {
   const nextBtn = document.getElementById('btn-cs-next');
   if (!isLast) {
     nextBtn.textContent = '下一幕 →';
-  } else if (cutsceneState.type === 'intro') {
+  } else if (cutsceneState.type === 'intro' || cutsceneState.type === 'boss_intro') {
     nextBtn.textContent = slide.finalBtn || '🔥 开始铸剑';
   } else {
     nextBtn.textContent = '🔄 重新开始新的一局';
@@ -787,7 +1204,7 @@ function advanceCutscene() {
     cutsceneState.index += 1;
     renderCutsceneSlide();
   } else {
-    if (cutsceneState.type === 'intro') {
+    if (cutsceneState.type === 'intro' || cutsceneState.type === 'boss_intro') {
       closeCutscene();
     } else {
       closeCutscene();
@@ -805,7 +1222,7 @@ function prevCutscene() {
 function skipCutscene() {
   if (!cutsceneState.active) return;
   const slides = CUTSCENES[cutsceneState.type];
-  if (cutsceneState.type === 'intro') {
+  if (cutsceneState.type === 'intro' || cutsceneState.type === 'boss_intro') {
     closeCutscene();
   } else {
     cutsceneState.index = slides.length - 1;
@@ -814,61 +1231,73 @@ function skipCutscene() {
   }
 }
 
-// Visual Helpers
+/* ==================== VISUAL HELPERS & RENDER ==================== */
+
+function renderBossSVG() {
+  return `
+    <svg width="240" height="104" viewBox="0 0 240 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="bossGlow"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g class="anim-float-slow">
+        <path d="M24 20 L85 45 L120 26 L155 45 L216 20 L185 70 L145 86 L120 98 L95 86 L55 70 Z" fill="#17060a" stroke="#ef4444" stroke-width="2.5"/>
+        <g filter="url(#bossGlow)" class="anim-pulse">
+          <polygon points="78,52 104,61 86,66" fill="#fde047"/>
+          <polygon points="162,52 136,61 154,66" fill="#fde047"/>
+        </g>
+        <path d="M98 78 Q120 68 142 78 Q120 96 98 78 Z" fill="#f97316" class="anim-flicker"/>
+      </g>
+    </svg>
+  `;
+}
+
 function renderSwordSVG(sword) {
   if (!sword) {
     return `
-      <svg width="260" height="120" viewBox="0 0 260 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="65" y="74" width="130" height="24" rx="6" fill="#2d2633" stroke="#473c50" stroke-width="2"/>
-        <path d="M50 74 L210 74 L195 98 L65 98 Z" fill="#221c27" stroke="#473c50" stroke-width="2"/>
-        <text x="130" y="50" text-anchor="middle" fill="#8b7d91" font-size="14" font-weight="700">铁砧空闲中</text>
+      <svg width="240" height="104" viewBox="0 0 240 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="55" y="62" width="130" height="22" rx="6" fill="#2d2633" stroke="#473c50" stroke-width="2"/>
+        <path d="M40 62 L200 62 L185 84 L55 84 Z" fill="#221c27" stroke="#473c50" stroke-width="2"/>
+        <text x="120" y="42" text-anchor="middle" fill="#8b7d91" font-size="13" font-weight="700">铁砧空闲中</text>
       </svg>
     `;
   }
 
   const val = getEffectiveSwordValue(sword);
   const tier = getSwordTier(val);
-  const isTuna = tier.id === 'tuna';
-
-  if (isTuna) {
+  if (tier.id === 'tuna') {
     return `
-      <svg width="280" height="120" viewBox="0 0 280 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-        </defs>
+      <svg width="260" height="104" viewBox="0 0 260 104" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs><filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
         <g filter="url(#glow)">
-          <path d="M40 60 Q110 20 205 52 L245 32 L232 60 L245 88 L205 68 Q110 100 40 60 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/>
-          <circle cx="82" cy="54" r="5" fill="#0f172a"/>
-          <path d="M125 46 Q155 60 125 74" stroke="#bae6fd" stroke-width="3" fill="none"/>
+          <path d="M35 52 Q100 16 190 45 L228 28 L216 52 L228 76 L190 59 Q100 88 35 52 Z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="3"/>
+          <circle cx="75" cy="46" r="4.5" fill="#0f172a"/>
+          <path d="M115 39 Q142 52 115 65" stroke="#bae6fd" stroke-width="3" fill="none"/>
         </g>
       </svg>
     `;
   }
 
-  const bladeLen = Math.min(185, 115 + sword.level * 5);
-  const tipX = 72 + bladeLen;
+  const bladeLen = Math.min(175, 108 + sword.level * 5);
+  const tipX = 68 + bladeLen;
 
   return `
-    <svg width="300" height="120" viewBox="0 0 300 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg width="280" height="104" viewBox="0 0 280 104" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
-        <linearGradient id="bladeGrad" x1="70" y1="60" x2="${tipX}" y2="60" gradientUnits="userSpaceOnUse">
+        <linearGradient id="bladeGrad" x1="68" y1="52" x2="${tipX}" y2="52" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stop-color="${tier.color}" />
           <stop offset="100%" stop-color="#ffffff" />
         </linearGradient>
         <filter id="swordGlow">
           <feGaussianBlur stdDeviation="${sword.level >= 4 ? 5 : 2}" result="blur" />
-          <feMerge>
-            <feMergeNode in="blur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
+          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
       </defs>
       <g filter="url(#swordGlow)">
-        <rect x="24" y="54" width="38" height="12" rx="4" fill="#5c3a21" stroke="#a16207" stroke-width="2"/>
-        <circle cx="22" cy="60" r="8" fill="${tier.glow}" stroke="#fde68a" stroke-width="2"/>
-        <rect x="60" y="34" width="12" height="52" rx="5" fill="${tier.glow}" stroke="#fef3c7" stroke-width="2"/>
-        <path d="M72 47 L${tipX - 22} 47 L${tipX} 60 L${tipX - 22} 73 L72 73 Z" fill="url(#bladeGrad)" stroke="${tier.glow}" stroke-width="2"/>
-        <line x1="78" y1="60" x2="${tipX - 26}" y2="60" stroke="${tier.glow}" stroke-width="2" opacity="0.65"/>
+        <rect x="22" y="46" width="36" height="12" rx="4" fill="#5c3a21" stroke="#a16207" stroke-width="2"/>
+        <circle cx="20" cy="52" r="7" fill="${tier.glow}" stroke="#fde68a" stroke-width="2"/>
+        <rect x="56" y="28" width="12" height="48" rx="5" fill="${tier.glow}" stroke="#fef3c7" stroke-width="2"/>
+        <path d="M68 40 L${tipX - 20} 40 L${tipX} 52 L${tipX - 20} 64 L68 64 Z" fill="url(#bladeGrad)" stroke="${tier.glow}" stroke-width="2"/>
+        <line x1="74" y1="52" x2="${tipX - 24}" y2="52" stroke="${tier.glow}" stroke-width="2" opacity="0.65"/>
       </g>
     </svg>
   `;
@@ -907,6 +1336,7 @@ function clearLog() {
 }
 
 function showModal(id) {
+  if (id === 'modal-save') updateSaveUI();
   document.getElementById(id).classList.remove('hidden');
 }
 
@@ -929,69 +1359,121 @@ function renderCodex() {
   }).join('');
 }
 
-// Main Render
 function render() {
-  document.getElementById('ui-cycle').textContent = state.endless
-    ? `无尽第 ${state.cycle} 轮`
-    : `第 ${state.cycle} / ${CYCLE_QUOTAS.length} 轮`;
+  const bossActive = isBossActive();
+
+  // Header
+  document.getElementById('ui-cycle-label').textContent = bossActive ? '当前阶段' : '纳贡周期';
+  document.getElementById('ui-cycle').textContent = bossActive
+    ? '🔥 斩龙决战'
+    : state.endless
+      ? `无尽第 ${state.cycle} 轮`
+      : `第 ${state.cycle} / ${CYCLE_QUOTAS.length} 轮`;
   document.getElementById('ui-blanks').textContent = state.blanks;
-  document.getElementById('ui-patience').textContent = '❤️'.repeat(Math.max(0, state.patience)) + '🖤'.repeat(Math.max(0, 3 - state.patience));
+  document.getElementById('ui-gold').textContent = `${state.gold.toLocaleString()} G`;
+
+  if (bossActive) {
+    const b = state.boss;
+    document.getElementById('ui-patience-label').textContent = '铁匠生命';
+    document.getElementById('ui-patience').textContent =
+      '❤️'.repeat(Math.max(0, b.playerHp)) + '🖤'.repeat(Math.max(0, b.maxPlayerHp - b.playerHp));
+  } else {
+    document.getElementById('ui-patience-label').textContent = '巨龙耐心';
+    document.getElementById('ui-patience').textContent =
+      '❤️'.repeat(Math.max(0, state.patience)) + '🖤'.repeat(Math.max(0, 3 - state.patience));
+  }
+
   document.getElementById('ui-best').textContent = `${meta.bestValue.toLocaleString()} G`;
   document.getElementById('ui-codex-count').textContent = meta.unlocked.length;
   document.getElementById('ui-mode-badge').textContent = state.endless ? '无尽模式' : '契约模式';
 
-  // Altar
+  // Blank Shop & Refresh Shop
+  const blankPrice = getBlankPrice();
+  const refreshPrice = getRefreshPrice();
+  document.getElementById('ui-blank-price').textContent = `${blankPrice.toLocaleString()} G`;
+  document.getElementById('ui-blank-price-inline').textContent = `${blankPrice.toLocaleString()}G`;
+  document.getElementById('btn-buy-blank').disabled = state.gold < blankPrice || state.gameOver;
+  document.getElementById('btn-buy-blank-inline').disabled = state.gold < blankPrice || state.gameOver;
+  document.getElementById('ui-refresh-cost').textContent = `${refreshPrice.toLocaleString()}G`;
+  document.getElementById('btn-refresh-shop').disabled = state.gold < refreshPrice || state.gameOver;
+
+  // Left Panel: Tribute Mode vs Boss Mode
+  const tributePanel = document.getElementById('panel-tribute-mode');
+  const bossPanel = document.getElementById('panel-boss-mode');
   const altarTotal = getAltarTotal();
   const quota = getQuota(state.cycle);
-  const pct = Math.min(100, Math.round((altarTotal / quota) * 100));
-  document.getElementById('ui-altar-value').textContent = `${altarTotal.toLocaleString()} G`;
-  document.getElementById('ui-quota').textContent = `${quota.toLocaleString()} G`;
-  document.getElementById('ui-quota-bar').style.width = `${pct}%`;
 
-  const statusEl = document.getElementById('ui-quota-status');
-  if (altarTotal >= quota) {
-    statusEl.textContent = `✅ 已达标！（超出 ${(altarTotal - quota).toLocaleString()} G，可随时敲铃）`;
-    statusEl.className = 'progress-caption safe-text';
+  if (bossActive) {
+    tributePanel.classList.add('hidden');
+    bossPanel.classList.remove('hidden');
+    const b = state.boss;
+    const hpPct = Math.max(0, Math.round((b.hp / b.maxHp) * 100));
+    document.getElementById('ui-boss-svg').innerHTML = renderBossSVG();
+    document.getElementById('ui-boss-hp-text').textContent = `${b.hp.toLocaleString()} / ${b.maxHp.toLocaleString()}`;
+    document.getElementById('ui-boss-hp-bar').style.width = `${hpPct}%`;
+    document.getElementById('ui-boss-intent').innerHTML =
+      `🔥 蓄力龙息：还剩 <strong>${b.breathIn}</strong> 次行动后喷吐龙焰（单次造成 ≥ ${b.staggerThreshold.toLocaleString()} 伤害可打断！）`;
+    document.getElementById('ui-mobile-goal').textContent = `🔥 赤龙 HP: ${b.hp.toLocaleString()} (龙息 ${b.breathIn})`;
   } else {
-    statusEl.textContent = `还差 ${(quota - altarTotal).toLocaleString()} G 达标`;
-    statusEl.className = 'progress-caption';
-  }
+    tributePanel.classList.remove('hidden');
+    bossPanel.classList.add('hidden');
+    const pct = Math.min(100, Math.round((altarTotal / quota) * 100));
+    document.getElementById('ui-altar-value').textContent = `${altarTotal.toLocaleString()} G`;
+    document.getElementById('ui-quota').textContent = `${quota.toLocaleString()} G`;
+    document.getElementById('ui-quota-bar').style.width = `${pct}%`;
 
-  const altarList = document.getElementById('ui-altar-list');
-  if (state.altarSwords.length === 0 && state.altarBonusValue === 0) {
-    altarList.innerHTML = '<div class="empty-hint">贡台空空如也，快把锻好的剑放上来吧</div>';
-  } else {
-    let html = state.altarSwords.map((s) => `
-      <div class="sword-mini-card">
-        <div class="sword-mini-info">
-          <span class="sword-mini-name">${s.name}</span>
-          <span class="sword-mini-meta">${s.strikes} 锤 · ${s.tierLabel}</span>
-        </div>
-        <span class="sword-mini-val">${s.finalValue.toLocaleString()} G</span>
-      </div>
-    `).join('');
-    if (state.altarBonusValue > 0) {
-      html += `
+    const statusEl = document.getElementById('ui-quota-status');
+    if (altarTotal >= quota) {
+      statusEl.textContent = `✅ 已达标！（超额 ${(altarTotal - quota).toLocaleString()} G 将转为金币）`;
+      statusEl.className = 'progress-caption safe-text';
+    } else {
+      statusEl.textContent = `还差 ${(quota - altarTotal).toLocaleString()} G 达标`;
+      statusEl.className = 'progress-caption';
+    }
+
+    document.getElementById('ui-mobile-goal').textContent =
+      altarTotal >= quota
+        ? `✅ 贡台已达标 (${altarTotal.toLocaleString()}/${quota.toLocaleString()}G)`
+        : `🐉 贡台: ${altarTotal.toLocaleString()} / ${quota.toLocaleString()} G`;
+
+    const altarList = document.getElementById('ui-altar-list');
+    if (state.altarSwords.length === 0 && state.altarBonusValue === 0) {
+      altarList.innerHTML = '<div class="empty-hint">贡台空空如也，快把锻好的剑放上来吧</div>';
+    } else {
+      let html = state.altarSwords.map((s) => `
         <div class="sword-mini-card">
           <div class="sword-mini-info">
-            <span class="sword-mini-name">♻️ 补贴与废铁折算</span>
-            <span class="sword-mini-meta">遗物被动收益</span>
+            <span class="sword-mini-name">${s.name}</span>
+            <span class="sword-mini-meta">${s.strikes} 锤 · ${s.tierLabel}</span>
           </div>
-          <span class="sword-mini-val">+${state.altarBonusValue.toLocaleString()} G</span>
+          <span class="sword-mini-val">${s.finalValue.toLocaleString()} G</span>
         </div>
-      `;
+      `).join('');
+      if (state.altarBonusValue > 0) {
+        html += `
+          <div class="sword-mini-card">
+            <div class="sword-mini-info">
+              <span class="sword-mini-name">♻️ 补贴与废铁折算</span>
+              <span class="sword-mini-meta">遗物被动收益</span>
+            </div>
+            <span class="sword-mini-val">+${state.altarBonusValue.toLocaleString()} G</span>
+          </div>
+        `;
+      }
+      altarList.innerHTML = html;
     }
-    altarList.innerHTML = html;
   }
 
   // Rack
   document.getElementById('ui-rack-count').textContent = `${state.rack.length} / ${MAX_RACK}`;
   const rackList = document.getElementById('ui-rack-list');
   if (state.rack.length === 0) {
-    rackList.innerHTML = '<div class="empty-hint">最多暂存 3 把剑，随时决定用来纳贡还是换遗物</div>';
+    rackList.innerHTML = '<div class="empty-hint">最多暂存 3 把剑，随时用来纳贡、斩龙、售卖或换遗物</div>';
   } else {
     rackList.innerHTML = state.rack.map((item, idx) => {
       const val = getEffectiveSwordValue(item.rawSword, false);
+      const actionLabel = bossActive ? '⚔️斩龙' : '纳贡';
+      const actionCls = bossActive ? 'btn-boss-slash' : 'btn-gold';
       return `
         <div class="sword-mini-card">
           <div class="sword-mini-info">
@@ -999,7 +1481,8 @@ function render() {
             <span class="sword-mini-meta">${item.strikes} 锤 · ${val.toLocaleString()} G</span>
           </div>
           <div class="rack-card-actions">
-            <button class="btn btn-gold btn-xs" onclick="moveRackToAltar(${idx})">纳贡</button>
+            <button class="btn ${actionCls} btn-xs" onclick="useRackSword(${idx})">${actionLabel}</button>
+            <button class="btn btn-emerald btn-xs" onclick="sellRackSword(${idx})">卖</button>
           </div>
         </div>
       `;
@@ -1033,6 +1516,7 @@ function render() {
   const barEl = document.getElementById('ui-odds-bar');
   const gridEl = document.getElementById('ui-odds-grid');
   const safeSumEl = document.getElementById('ui-safe-summary');
+  const btnToAltar = document.getElementById('btn-to-altar');
 
   if (!sword) {
     document.getElementById('ui-sword-tier').textContent = '未开炉';
@@ -1054,6 +1538,7 @@ function render() {
     document.getElementById('btn-start-forge').disabled = state.blanks <= 0 || state.gameOver;
   } else {
     const effVal = getEffectiveSwordValue(sword, false);
+    const combatVal = getEffectiveSwordValue(sword, true);
     const tier = getSwordTier(effVal);
     const odds = getLiveOdds(sword);
 
@@ -1063,7 +1548,7 @@ function render() {
     document.getElementById('ui-sword-level').textContent = `+${sword.level}`;
     document.getElementById('ui-strikes').textContent = sword.strikes;
     document.getElementById('ui-heat-label').textContent =
-      sword.heat >= 3 ? '🔥 白热 (好运↑)' : sword.heat === 2 ? '🟠 红热' : '⚪ 温热';
+      sword.heat >= 3 ? '🔥 白热' : sword.heat === 2 ? '🟠 红热' : '⚪ 温热';
 
     const breakPct = odds.break;
     const safePct = Math.max(0, 100 - breakPct);
@@ -1071,14 +1556,15 @@ function render() {
     crackEl.textContent = state.frenzyLeft > 0 ? '0.0% (入神)' : `${breakPct.toFixed(1)}%`;
     crackEl.className = breakPct === 0 ? 'safe-text' : breakPct < 18 ? 'warn-text' : 'danger-text';
 
-    safeSumEl.textContent = `不碎率 ${safePct.toFixed(1)}% · 升阶率 ${(odds.great + odds.success).toFixed(1)}%`;
+    safeSumEl.textContent = `不碎 ${safePct.toFixed(1)}% · 升阶 ${(odds.great + odds.success).toFixed(1)}%`;
 
+    // Left (Break/Damage) -> Right (Success/Great)
     barEl.innerHTML = `
-      <div class="odds-seg seg-great" style="width:${odds.great}%" title="大成功 ${odds.great.toFixed(1)}%"></div>
-      <div class="odds-seg seg-success" style="width:${odds.success}%" title="成功 ${odds.success.toFixed(1)}%"></div>
-      <div class="odds-seg seg-hold" style="width:${odds.hold}%" title="维持 ${odds.hold.toFixed(1)}%"></div>
-      <div class="odds-seg seg-damage" style="width:${odds.damage}%" title="受损 ${odds.damage.toFixed(1)}%"></div>
       <div class="odds-seg seg-break" style="width:${odds.break}%" title="碎裂 ${odds.break.toFixed(1)}%"></div>
+      <div class="odds-seg seg-damage" style="width:${odds.damage}%" title="受损 ${odds.damage.toFixed(1)}%"></div>
+      <div class="odds-seg seg-hold" style="width:${odds.hold}%" title="维持 ${odds.hold.toFixed(1)}%"></div>
+      <div class="odds-seg seg-success" style="width:${odds.success}%" title="成功 ${odds.success.toFixed(1)}%"></div>
+      <div class="odds-seg seg-great" style="width:${odds.great}%" title="大成功 ${odds.great.toFixed(1)}%"></div>
     `;
 
     gridEl.innerHTML = OUTCOME_META.map((m) => {
@@ -1098,7 +1584,17 @@ function render() {
 
     document.getElementById('btn-reheat').disabled = sword.reheatLeft <= 0;
     document.getElementById('ui-reheat-sub').textContent = sword.reheatLeft > 0 ? '本剑可用 1 次' : '本剑已用完';
-    document.getElementById('btn-to-altar').disabled = sword.strikes === 0;
+
+    if (bossActive) {
+      btnToAltar.textContent = `⚔️ 斩龙 (${combatVal.toLocaleString()})`;
+      btnToAltar.className = 'btn btn-boss-slash';
+    } else {
+      btnToAltar.textContent = '🐉 摆上贡台';
+      btnToAltar.className = 'btn btn-gold';
+    }
+
+    btnToAltar.disabled = sword.strikes === 0;
+    document.getElementById('btn-sell-gold').disabled = sword.strikes === 0;
     document.getElementById('btn-to-rack').disabled = sword.strikes === 0 || state.rack.length >= MAX_RACK;
   }
 
@@ -1117,6 +1613,8 @@ function render() {
   // Shop Relics
   const shopList = document.getElementById('ui-shop-list');
   const currentVal = sword && sword.strikes > 0 ? getEffectiveSwordValue(sword, false) : 0;
+  let affordableRelicCount = 0;
+
   if (state.shopRelics.length === 0) {
     shopList.innerHTML = '<div class="empty-hint">你已经买空了全部遗物！</div>';
   } else {
@@ -1126,6 +1624,7 @@ function render() {
       const canBuyCurrent = currentVal >= cost;
       const affordableRackIdx = state.rack.findIndex((item) => getEffectiveSwordValue(item.rawSword, false) >= cost);
       const canBuyRack = affordableRackIdx !== -1;
+      if (canBuyCurrent || canBuyRack) affordableRelicCount += 1;
 
       return `
         <div class="relic-card ${canBuyCurrent || canBuyRack ? 'affordable' : ''}">
@@ -1162,28 +1661,95 @@ function render() {
     }).join('');
   }
 
-  document.getElementById('btn-refresh-shop').disabled = state.blanks <= 0 || state.gameOver;
-  document.getElementById('btn-ring-bell').disabled = !!state.currentSword || state.gameOver;
+  document.getElementById('btn-ring-bell').disabled = !!state.currentSword || state.gameOver || bossActive;
+
+  // Mobile Tab Badges
+  const altarBadge = document.getElementById('tab-altar-badge');
+  const altarIcon = document.getElementById('tab-altar-icon');
+  const altarLabel = document.getElementById('tab-altar-label');
+  if (bossActive) {
+    altarIcon.textContent = '⚔️';
+    altarLabel.textContent = '巨龙/买坯';
+    altarBadge.textContent = 'BOSS';
+    altarBadge.className = 'tab-badge badge-boss';
+  } else if (altarTotal >= quota) {
+    altarIcon.textContent = '🐉';
+    altarLabel.textContent = '贡台/买坯';
+    altarBadge.textContent = '达标';
+    altarBadge.className = 'tab-badge badge-ready';
+  } else {
+    altarIcon.textContent = '🐉';
+    altarLabel.textContent = '贡台/买坯';
+    altarBadge.className = 'tab-badge hidden';
+  }
+
+  const shopBadge = document.getElementById('tab-shop-badge');
+  if (affordableRelicCount > 0) {
+    shopBadge.textContent = `可换${affordableRelicCount}`;
+    shopBadge.className = 'tab-badge';
+  } else {
+    shopBadge.className = 'tab-badge hidden';
+  }
 }
 
-// Event Listeners
+/* ==================== EVENT LISTENERS ==================== */
+
 document.getElementById('btn-start-forge').addEventListener('click', startForging);
 document.getElementById('btn-strike').addEventListener('click', strikeSword);
 document.getElementById('btn-reheat').addEventListener('click', reheatSword);
-document.getElementById('btn-to-altar').addEventListener('click', sendCurrentToAltar);
+document.getElementById('btn-to-altar').addEventListener('click', sendCurrentToAltarOrSlash);
+document.getElementById('btn-sell-gold').addEventListener('click', sellCurrentForGold);
 document.getElementById('btn-to-rack').addEventListener('click', sendCurrentToRack);
 document.getElementById('btn-ring-bell').addEventListener('click', ringTributeBell);
+document.getElementById('btn-buy-blank').addEventListener('click', buyBlank);
+document.getElementById('btn-buy-blank-inline').addEventListener('click', buyBlank);
 document.getElementById('btn-refresh-shop').addEventListener('click', refreshShop);
-document.getElementById('btn-restart').addEventListener('click', startNewRun);
-document.getElementById('btn-result-restart').addEventListener('click', startNewRun);
-document.getElementById('btn-endless').addEventListener('click', enterEndlessMode);
+document.getElementById('btn-restart').addEventListener('click', () => {
+  if (confirm('确定要重开一局吗？（当前进度将被重置，图鉴保留）')) {
+    startNewRun();
+  }
+});
 
 document.getElementById('btn-story').addEventListener('click', () => playCutscene('intro'));
+document.getElementById('btn-save').addEventListener('click', () => showModal('modal-save'));
 document.getElementById('btn-cs-next').addEventListener('click', advanceCutscene);
 document.getElementById('btn-cs-prev').addEventListener('click', prevCutscene);
 document.getElementById('btn-cs-skip').addEventListener('click', skipCutscene);
 document.getElementById('btn-cs-endless').addEventListener('click', enterEndlessMode);
 document.getElementById('cs-text').addEventListener('click', finishTypingImmediately);
+
+// Save Modal Buttons
+document.getElementById('btn-member-login').addEventListener('click', () => {
+  if (window.HubMember) window.HubMember.openModal('login');
+});
+document.getElementById('btn-cloud-upload').addEventListener('click', () => { void uploadCloudSave(false); });
+document.getElementById('btn-cloud-download').addEventListener('click', () => { void downloadCloudSave(false, false); });
+document.getElementById('btn-local-save').addEventListener('click', () => {
+  persistProgress(false);
+  addLog('💾 已手动保存当前战局到本地！', 'log-good');
+});
+document.getElementById('btn-local-load').addEventListener('click', () => {
+  const saved = loadLocalSaveFromStorage();
+  if (saved) {
+    applySavePayload(saved, '本地');
+    hideModal('modal-save');
+  } else {
+    addLog('⚠️ 本地暂无可读取的进行中存档。', 'log-bad');
+  }
+});
+document.getElementById('btn-local-clear').addEventListener('click', () => {
+  if (confirm('确定清空本地战局存档并开始新局吗？（图鉴保留）')) {
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    localSavedAt = 0;
+    hideModal('modal-save');
+    startNewRun();
+  }
+});
+
+// Mobile Tabs
+document.querySelectorAll('.mobile-tab').forEach((btn) => {
+  btn.addEventListener('click', () => setMobileTab(btn.getAttribute('data-tab')));
+});
 
 document.getElementById('btn-codex').addEventListener('click', () => {
   renderCodex();
@@ -1200,7 +1766,7 @@ document.querySelectorAll('[data-close]').forEach((btn) => {
 });
 document.querySelectorAll('.modal-backdrop').forEach((bg) => {
   bg.addEventListener('click', (e) => {
-    if (e.target === bg && bg.id !== 'modal-result') hideModal(bg.id);
+    if (e.target === bg) hideModal(bg.id);
   });
 });
 
@@ -1214,7 +1780,7 @@ window.addEventListener('keydown', (e) => {
     } else if (e.code === 'ArrowLeft') {
       e.preventDefault();
       prevCutscene();
-    } else if (e.code === 'Escape' && cutsceneState.type === 'intro') {
+    } else if (e.code === 'Escape' && (cutsceneState.type === 'intro' || cutsceneState.type === 'boss_intro')) {
       e.preventDefault();
       closeCutscene();
     }
@@ -1229,6 +1795,15 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Boot
-startNewRun();
-playCutscene('intro');
+// Boot: Restore local save if available, otherwise start fresh + opening cutscene
+(function boot() {
+  const existing = loadLocalSaveFromStorage();
+  if (existing && (existing.state.cycle > 1 || existing.state.stats.forged > 0 || existing.state.currentSword || existing.state.boss)) {
+    state = createInitialState();
+    applySavePayload(existing, '本地');
+  } else {
+    startNewRun();
+    playCutscene('intro');
+  }
+  initMemberCloudIntegration();
+})();

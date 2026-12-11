@@ -2,13 +2,14 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>ForgeTax 2D · 铸剑纳贡</title>
   <link rel="stylesheet" href="style.css" />
+  <script src="../member-sdk.js" defer></script>
 </head>
 <body>
   <div id="app">
-    <!-- Top Header: Dragon Status & Cycle Info -->
+    <!-- Top Header: Compact & Responsive -->
     <header class="top-bar">
       <div class="brand">
         <span class="brand-icon">🔥</span>
@@ -19,65 +20,115 @@
 
       <div class="cycle-stats">
         <div class="stat-pill">
-          <span class="stat-label">纳贡周期</span>
+          <span class="stat-label" id="ui-cycle-label">纳贡周期</span>
           <span class="stat-value" id="ui-cycle">第 1 / 7 轮</span>
         </div>
         <div class="stat-pill">
           <span class="stat-label">剩余铁坯</span>
           <span class="stat-value" id="ui-blanks">5</span>
         </div>
+        <div class="stat-pill">
+          <span class="stat-label">铁匠金币</span>
+          <span class="stat-value gold-text" id="ui-gold">100 G</span>
+        </div>
         <div class="stat-pill patience-pill">
-          <span class="stat-label">巨龙耐心</span>
+          <span class="stat-label" id="ui-patience-label">巨龙耐心</span>
           <span class="stat-value" id="ui-patience">❤️❤️❤️</span>
         </div>
-        <div class="stat-pill">
+        <div class="stat-pill desktop-only">
           <span class="stat-label">最高剑价</span>
           <span class="stat-value gold-text" id="ui-best">0 G</span>
         </div>
       </div>
 
       <div class="top-actions">
-        <a class="btn btn-ghost btn-sm" href="../" data-play-hub-back style="text-decoration:none;">← 桌游小馆</a>
-        <button class="btn btn-ghost btn-sm" id="btn-story">🎬 剧情</button>
-        <button class="btn btn-ghost btn-sm" id="btn-codex">📖 图鉴 (<span id="ui-codex-count">0</span>/9)</button>
-        <button class="btn btn-ghost btn-sm" id="btn-help">❓ 玩法</button>
+        <a class="btn btn-ghost btn-sm" href="../" data-play-hub-back style="text-decoration:none;">← 小馆</a>
+        <button class="btn btn-ghost btn-sm" id="btn-save">💾 <span class="btn-txt" id="ui-save-badge">存档</span></button>
+        <button class="btn btn-ghost btn-sm" id="btn-story" title="回放剧情">🎬 <span class="btn-txt">剧情</span></button>
+        <button class="btn btn-ghost btn-sm" id="btn-codex" title="长剑图鉴">📖 <span class="btn-txt">(<span id="ui-codex-count">0</span>/9)</span></button>
+        <button class="btn btn-ghost btn-sm" id="btn-help" title="玩法说明">❓</button>
         <button class="btn btn-ghost btn-sm" id="btn-sound" title="开关音效">🔊</button>
-        <button class="btn btn-ghost btn-sm" id="btn-restart">🔄 重开</button>
+        <button class="btn btn-ghost btn-sm" id="btn-restart" title="重开一局">🔄</button>
       </div>
     </header>
 
-    <!-- Main 3-Column Layout -->
-    <main class="main-grid">
-      <!-- Left Column: Dragon Tribute Altar & Weapon Rack -->
-      <section class="panel left-panel">
-        <div class="panel-header">
-          <h2>🐉 巨龙贡台</h2>
-          <span class="badge" id="ui-mode-badge">契约模式</span>
+    <!-- Main 3-Column Layout (Mobile switches via bottom tabs) -->
+    <main class="main-grid" data-active-tab="forge">
+      <!-- Left Column: Dragon Tribute Altar / Boss Panel & Weapon Rack -->
+      <section class="panel left-panel" data-tab-panel="altar">
+        <!-- Normal Tribute Mode -->
+        <div id="panel-tribute-mode">
+          <div class="panel-header">
+            <h2>🐉 巨龙贡台</h2>
+            <span class="badge" id="ui-mode-badge">契约模式</span>
+          </div>
+
+          <div class="tribute-box">
+            <div class="tribute-numbers">
+              <div>
+                <div class="muted-label">当前贡品总值</div>
+                <div class="big-gold" id="ui-altar-value">0 G</div>
+              </div>
+              <div class="text-right">
+                <div class="muted-label">本轮纳贡目标</div>
+                <div class="quota-gold" id="ui-quota">300 G</div>
+              </div>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="ui-quota-bar" style="width: 0%"></div>
+            </div>
+            <div class="progress-caption" id="ui-quota-status">还差 300 G 达标</div>
+
+            <div class="altar-swords" id="ui-altar-list">
+              <div class="empty-hint">贡台空空如也，快把锻好的剑放上来吧</div>
+            </div>
+
+            <button class="btn btn-gold btn-block btn-lg" id="btn-ring-bell">
+              🔔 敲响纳贡铃（提交本轮）
+            </button>
+          </div>
         </div>
 
-        <div class="tribute-box">
-          <div class="tribute-numbers">
-            <div>
-              <div class="muted-label">当前贡品总值</div>
-              <div class="big-gold" id="ui-altar-value">0 G</div>
+        <!-- Final Dragon Boss Mode (replaces Tribute Altar after Cycle 7) -->
+        <div id="panel-boss-mode" class="hidden">
+          <div class="panel-header">
+            <h2>🔥 最终决战 · 焚金赤龙</h2>
+            <span class="badge boss-badge">BOSS 战</span>
+          </div>
+
+          <div class="boss-box">
+            <div class="boss-visual" id="ui-boss-svg"></div>
+            <div class="boss-hp-row">
+              <span class="muted-label">巨龙生命值</span>
+              <strong class="danger-text" id="ui-boss-hp-text">100,000 / 100,000</strong>
             </div>
-            <div class="text-right">
-              <div class="muted-label">本轮纳贡目标</div>
-              <div class="quota-gold" id="ui-quota">300 G</div>
+            <div class="progress-track boss-hp-track">
+              <div class="progress-fill boss-hp-fill" id="ui-boss-hp-bar" style="width: 100%"></div>
+            </div>
+            <div class="boss-intent" id="ui-boss-intent">
+              🔥 蓄力龙息：还剩 <strong>2</strong> 次行动后喷吐龙焰（单次造成 ≥ 25,000 伤害可打断！）
+            </div>
+            <div class="boss-tips">
+              用铁砧锻出神兵直接「⚔️ 挥剑斩龙」，或用剑架上的剑发动斩击；若铁坯不足可用金币紧急购买！
             </div>
           </div>
+        </div>
 
-          <div class="progress-track">
-            <div class="progress-fill" id="ui-quota-bar" style="width: 0%"></div>
+        <div class="divider"></div>
+
+        <!-- Blank Supply Shop -->
+        <div class="panel-header">
+          <h2>⛏️ 铁坯补给站</h2>
+          <span class="muted-label" id="ui-blank-stock-hint">金币购坯</span>
+        </div>
+        <div class="blank-shop-box">
+          <div class="blank-shop-info">
+            <div class="blank-shop-title">购买 1 块粗铁坯</div>
+            <div class="muted-label">超额纳贡或出售长剑可赚取金币</div>
           </div>
-          <div class="progress-caption" id="ui-quota-status">还差 300 G 达标</div>
-
-          <div class="altar-swords" id="ui-altar-list">
-            <div class="empty-hint">贡台空空如也，快把锻好的剑放上来吧</div>
-          </div>
-
-          <button class="btn btn-gold btn-block btn-lg" id="btn-ring-bell">
-            🔔 敲响纳贡铃（提交本轮）
+          <button class="btn btn-gold btn-sm" id="btn-buy-blank">
+            🛒 <span id="ui-blank-price">80 G</span>
           </button>
         </div>
 
@@ -88,12 +139,18 @@
           <span class="muted-label" id="ui-rack-count">0 / 3</span>
         </div>
         <div class="rack-list" id="ui-rack-list">
-          <div class="empty-hint">最多暂存 3 把剑，随时决定用来纳贡还是换遗物</div>
+          <div class="empty-hint">最多暂存 3 把剑，随时用来纳贡、斩龙、售卖或换遗物</div>
         </div>
       </section>
 
       <!-- Center Column: The Forge & Anvil -->
-      <section class="panel center-panel" id="forge-panel">
+      <section class="panel center-panel" id="forge-panel" data-tab-panel="forge">
+        <!-- Mobile Quick Status Strip (Boss HP or Quota progress visible while forging) -->
+        <div class="mobile-status-strip" id="mobile-status-strip">
+          <span id="ui-mobile-goal">🐉 贡台: 0 / 300 G</span>
+          <button class="btn btn-gold btn-xs" id="btn-buy-blank-inline">⛏️ 买铁坯 (<span id="ui-blank-price-inline">80G</span>)</button>
+        </div>
+
         <div class="forge-top-row">
           <div class="sword-title-wrap">
             <span class="tier-badge" id="ui-sword-tier">未开炉</span>
@@ -109,48 +166,42 @@
         <div class="anvil-stage" id="anvil-stage">
           <div class="floating-layer" id="floating-layer"></div>
           <div class="frenzy-banner hidden" id="ui-frenzy-banner">
-            🔥 入神状态 FRENZY！剩余 <span id="ui-frenzy-left">0</span> 次无损暴击锤击！
+            🔥 入神状态 FRENZY！剩余 <span id="ui-frenzy-left">0</span> 次无损暴击！
           </div>
           <div class="shield-badge hidden" id="ui-shield-badge">
             🛡️ 护盾 ×<span id="ui-shield-count">0</span>
           </div>
 
-          <div class="sword-canvas" id="ui-sword-svg">
-            <!-- Dynamic SVG rendered by JS -->
-          </div>
+          <div class="sword-canvas" id="ui-sword-svg"></div>
 
           <div class="sword-meta-row">
-            <span>强化等级: <strong id="ui-sword-level">+0</strong></span>
-            <span>已挥锤: <strong id="ui-strikes">0</strong> 次</span>
+            <span>强化: <strong id="ui-sword-level">+0</strong></span>
+            <span>挥锤: <strong id="ui-strikes">0</strong></span>
             <span>炉温: <strong id="ui-heat-label">冷却</strong></span>
-            <span>碎裂率: <strong id="ui-crack-chance" class="safe-text">0.0%</strong></span>
+            <span>碎裂: <strong id="ui-crack-chance" class="safe-text">0.0%</strong></span>
           </div>
         </div>
 
         <!-- Frenzy Bar -->
         <div class="frenzy-meter-wrap">
           <div class="frenzy-label-row">
-            <span>⚡ 入神充能（满格触发无损暴击）</span>
+            <span>⚡ 入神充能（满格触发零碎裂暴击）</span>
             <span id="ui-frenzy-text">0 / 10</span>
           </div>
           <div class="frenzy-pips" id="ui-frenzy-pips"></div>
         </div>
 
-        <!-- Authentic ForgeTax 5-Outcome Odds Bar -->
+        <!-- Authentic ForgeTax 5-Outcome Odds Bar (Left: Loss/Break -> Right: Great) -->
         <div class="bag-panel odds-panel">
           <div class="bag-header">
-            <span>🎯 下一锤实时概率（原版 5 项权重池 · 随等级与遗物动态变化）</span>
-            <span class="muted-label" id="ui-safe-summary">安全率 100.0%</span>
+            <span>🎯 实时概率（左损耗 → 右大成功）</span>
+            <span class="muted-label" id="ui-safe-summary">等待开炉</span>
           </div>
           <div class="odds-bar" id="ui-odds-bar">
-            <div class="odds-seg seg-great" style="width: 0%"></div>
-            <div class="odds-seg seg-success" style="width: 0%"></div>
-            <div class="odds-seg seg-hold" style="width: 0%"></div>
-            <div class="odds-seg seg-damage" style="width: 0%"></div>
-            <div class="odds-seg seg-break" style="width: 0%"></div>
+            <div class="odds-seg seg-hold" style="width:100%; opacity:0.25"></div>
           </div>
           <div class="odds-grid" id="ui-odds-grid">
-            <span class="empty-hint">放入铁坯后显示当前各结果精确概率</span>
+            <span class="empty-hint" style="grid-column: 1 / -1">投入铁坯后实时显示 5 项锤击精确概率</span>
           </div>
         </div>
 
@@ -174,10 +225,13 @@
 
             <div class="cashout-row">
               <button class="btn btn-gold" id="btn-to-altar">
-                🐉 见好就收 → 摆上贡台
+                🐉 摆上贡台
+              </button>
+              <button class="btn btn-emerald" id="btn-sell-gold" title="出售当前剑换取金币，用于购买铁坯或刷新遗物">
+                💰 卖换金币
               </button>
               <button class="btn btn-purple" id="btn-to-rack">
-                🗡️ 暂存到剑架
+                🗡️ 暂存剑架
               </button>
             </div>
           </div>
@@ -190,10 +244,10 @@
       </section>
 
       <!-- Right Column: Relic Vending Machine & Owned Relics -->
-      <section class="panel right-panel">
+      <section class="panel right-panel" data-tab-panel="shop">
         <div class="panel-header">
           <h2>🎰 遗物售货机</h2>
-          <button class="btn btn-ghost btn-xs" id="btn-refresh-shop" title="消耗 1 铁坯刷新商品">🔄 换一批 (1铁坯)</button>
+          <button class="btn btn-ghost btn-xs" id="btn-refresh-shop" title="花费金币刷新商品">🔄 换一批 (<span id="ui-refresh-cost">60G</span>)</button>
         </div>
         <p class="shop-hint">用<strong>正在锻造的剑</strong>或<strong>剑架上的剑</strong>直接投入机器换取遗物（剑的价值需达标）。</p>
 
@@ -210,6 +264,69 @@
         </div>
       </section>
     </main>
+
+    <!-- Mobile Fixed Bottom Navigation Bar (eliminates vertical scrolling on phones) -->
+    <nav class="mobile-tab-bar" id="mobile-tab-bar" aria-label="主功能切换">
+      <button class="mobile-tab active" data-tab="forge">
+        <span class="tab-icon">🔨</span>
+        <span class="tab-label">锻造</span>
+      </button>
+      <button class="mobile-tab" data-tab="altar">
+        <span class="tab-icon" id="tab-altar-icon">🐉</span>
+        <span class="tab-label" id="tab-altar-label">贡台/买坯</span>
+        <span class="tab-badge hidden" id="tab-altar-badge"></span>
+      </button>
+      <button class="mobile-tab" data-tab="shop">
+        <span class="tab-icon">🎰</span>
+        <span class="tab-label">遗物</span>
+        <span class="tab-badge hidden" id="tab-shop-badge"></span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Save / Cloud Save Modal -->
+  <div class="modal-backdrop hidden" id="modal-save">
+    <div class="modal save-modal">
+      <div class="modal-header">
+        <h3>💾 存档管理（本地 & 会员云存档）</h3>
+        <button class="btn btn-ghost btn-sm" data-close="modal-save">✕</button>
+      </div>
+      <div class="modal-body save-body">
+        <!-- Cloud Save Section -->
+        <div class="save-card cloud-card">
+          <div class="save-card-head">
+            <h4>☁️ 会员云存档（跨设备同步）</h4>
+            <span class="badge" id="ui-cloud-status">检测中</span>
+          </div>
+          <p class="save-card-desc" id="ui-cloud-desc">
+            登录桌游小馆会员后，可自动将本局进度、遗物、图鉴与历史最高剑价同步至云端。
+          </p>
+          <div class="save-meta-line" id="ui-cloud-time">云端记录：暂无</div>
+          <div class="save-btn-row" id="ui-cloud-actions">
+            <button class="btn btn-gold btn-sm" id="btn-member-login">🔑 登录 / 注册会员解锁云存档</button>
+            <button class="btn btn-purple btn-sm hidden" id="btn-cloud-upload">☁️ 上传到云端</button>
+            <button class="btn btn-ghost btn-sm hidden" id="btn-cloud-download">⬇️ 从云端恢复</button>
+          </div>
+        </div>
+
+        <!-- Local Save Section -->
+        <div class="save-card">
+          <div class="save-card-head">
+            <h4>💽 本地存档（所有玩家免费可用）</h4>
+            <span class="badge safe-badge">自动保存中</span>
+          </div>
+          <p class="save-card-desc">
+            非会员也可放心游玩：每次锻造、购买铁坯/遗物或切换周期都会自动保存当前战局与图鉴到本机浏览器。
+          </p>
+          <div class="save-meta-line" id="ui-local-time">本地存档：刚刚保存</div>
+          <div class="save-btn-row">
+            <button class="btn btn-fire btn-sm" id="btn-local-save">💾 立即保存本地</button>
+            <button class="btn btn-ghost btn-sm" id="btn-local-load">📂 重新读取本地</button>
+            <button class="btn btn-ghost btn-sm danger-outline" id="btn-local-clear">🗑️ 清除本局存档</button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Codex Modal -->
@@ -234,36 +351,20 @@
       </div>
       <div class="modal-body help-body">
         <ol>
-          <li><strong>烧铁挥锤（原版 5 项概率池）</strong>：点击「投入新铁坯并加热」开始打铁。每次「挥锤锻造」都会按实时概率条抽取 5 种结果之一：
+          <li><strong>烧铁挥锤（左损耗 → 右大成功）</strong>：点击「投入新铁坯并加热」开始打铁。每次挥锤按实时概率条抽取 5 种结果（从左到右依次变好）：
             <ul>
-              <li>⭐ <strong>大成功 (Great)</strong>：强化等级 <strong>+2</strong>，且额外获得 <strong>×1.35</strong> 品质加成</li>
-              <li>✅ <strong>成功 (Success)</strong>：强化等级 <strong>+1</strong>，估值指数攀升</li>
-              <li>⏸️ <strong>维持 (Hold)</strong>：等级不变，安全保底并正常累计入神充能</li>
+              <li>💀 <strong>碎裂 (Break)</strong>：长剑碎成废铁（<code>+0 ~ +2</code> 级为 <strong>0%</strong>，<code>+3</code> 级起逐步上升）</li>
               <li>⬇️ <strong>受损 (Damage)</strong>：强化等级 <strong>-1</strong>（最低 +0），<strong>不会碎裂</strong></li>
-              <li>💀 <strong>碎裂 (Break)</strong>：<strong>长剑当场碎成废铁！</strong>（+0 ~ +2 级碎裂率为 <strong>0%</strong>，+3 级起随等级逐步上升）</li>
+              <li>⏸️ <strong>维持 (Hold)</strong>：等级不变，安全保底并累计入神充能</li>
+              <li>✅ <strong>成功 (Success)</strong>：强化等级 <strong>+1</strong>，估值指数攀升</li>
+              <li>⭐ <strong>大成功 (Great)</strong>：强化等级 <strong>+2</strong>，且额外获得 <strong>×1.35</strong> 品质加成</li>
             </ul>
           </li>
-          <li><strong>入神状态（Frenzy）</strong>：累计挥锤 <strong>10 次</strong>充能满格进入「入神」，接下来 5 次挥锤<strong>碎裂率归零（0%）</strong>，原碎裂概率全额转化为成功与大成功！</li>
-          <li><strong>见好就收 vs 贪心暴富</strong>：强化等级越高、单剑价值暴涨越快，但碎裂率也随之升高。你可以随时把剑<strong>摆上贡台</strong>、<strong>暂存剑架</strong>，或<strong>投入右侧遗物售货机</strong>换取永久改命遗物！</li>
-          <li><strong>按时纳贡 / 斩龙复仇</strong>：每轮凑够目标后点击「敲响纳贡铃」进入下一轮；撑过 7 轮契约即可斩龙通关，还可进入无尽模式冲击“全宇宙最贵的剑”！</li>
+          <li><strong>入神状态（Frenzy）</strong>：累计挥锤 <strong>10 次</strong>触发「入神」，接下来 5 次挥锤<strong>碎裂率归零（0%）</strong>，原碎裂概率全额转化为成功与大成功！</li>
+          <li><strong>金币与购买铁坯</strong>：超额纳贡的结余、通关周期奖励或「💰 卖换金币」都能赚取金币，用来随时<strong>购买额外铁坯</strong>或刷新遗物售货机！</li>
+          <li><strong>7 轮纳贡 → 最终斩龙决战</strong>：熬过 7 轮纳贡契约后，将直面 <strong>100,000 HP 焚金赤龙</strong>！继续在铁砧上锻造神兵并点击「⚔️ 挥剑斩龙」输出，单剑造成 ≥ 25,000 伤害可打断龙息；击杀巨龙即可通关并解锁无尽模式！</li>
+          <li><strong>本地 & 会员云存档</strong>：所有玩家自动享本地存档，登录桌游小馆会员可额外解锁跨设备云存档同步。</li>
         </ol>
-      </div>
-    </div>
-  </div>
-
-  <!-- Result / End Modal -->
-  <div class="modal-backdrop hidden" id="modal-result">
-    <div class="modal result-modal">
-      <div class="modal-header">
-        <h3 id="result-title">游戏结束</h3>
-      </div>
-      <div class="modal-body">
-        <p id="result-desc"></p>
-        <div class="result-stats" id="result-stats"></div>
-        <div class="result-actions">
-          <button class="btn btn-gold hidden" id="btn-endless">🔥 进入无尽模式</button>
-          <button class="btn btn-fire" id="btn-result-restart">🔄 再来一局</button>
-        </div>
       </div>
     </div>
   </div>
