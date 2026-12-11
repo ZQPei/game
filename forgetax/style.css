@@ -325,20 +325,87 @@ body {
   margin-bottom: 10px;
 }
 
-.blank-shop-box {
+.material-shop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mat-shop-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   background: var(--panel-2);
   border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 9px 10px;
+  border-radius: 9px;
+  padding: 7px 9px;
 }
 
-.blank-shop-title {
-  font-size: 13px;
+.mat-shop-info {
+  min-width: 0;
+}
+
+.mat-shop-title {
+  font-size: 12px;
   font-weight: 700;
+}
+
+.mat-shop-trait {
+  font-size: 10px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.material-picker {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.mat-pill {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 4px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 700;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mat-pill.selected {
+  border-color: var(--fire);
+  background: rgba(255, 107, 43, 0.18);
+  box-shadow: 0 0 10px rgba(255, 107, 43, 0.2);
+}
+
+.mat-pill.empty {
+  opacity: 0.45;
+}
+
+.mat-pill-stock {
+  font-size: 10px;
+  color: var(--gold);
+}
+
+.material-trait-bar {
+  font-size: 11px;
+  color: #fde68a;
+  background: rgba(245, 185, 66, 0.08);
+  border: 1px solid rgba(245, 185, 66, 0.25);
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-bottom: 8px;
+  text-align: center;
 }
 
 /* Boss Battle Panel */
@@ -1131,18 +1198,54 @@ body {
   color: var(--muted);
 }
 
+.codex-modal {
+  max-width: 780px;
+}
+
+.codex-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.codex-tab {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.codex-tab.active {
+  background: rgba(255, 107, 43, 0.22);
+  border-color: var(--fire);
+  color: #fef3c7;
+}
+
 .codex-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+  gap: 9px;
 }
 
 .codex-card {
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 10px;
+  padding: 9px 8px;
   text-align: center;
+}
+
+.codex-art {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 4px 0;
 }
 
 .codex-card.locked {

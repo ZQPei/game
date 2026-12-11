@@ -24,8 +24,8 @@
           <span class="stat-value" id="ui-cycle">第 1 / 7 轮</span>
         </div>
         <div class="stat-pill">
-          <span class="stat-label">剩余铁坯</span>
-          <span class="stat-value" id="ui-blanks">5</span>
+          <span class="stat-label">剩余胚料</span>
+          <span class="stat-value" id="ui-blanks">7</span>
         </div>
         <div class="stat-pill">
           <span class="stat-label">铁匠金币</span>
@@ -45,7 +45,7 @@
         <a class="btn btn-ghost btn-sm" href="../" data-play-hub-back style="text-decoration:none;">← 小馆</a>
         <button class="btn btn-ghost btn-sm" id="btn-save">💾 <span class="btn-txt" id="ui-save-badge">存档</span></button>
         <button class="btn btn-ghost btn-sm" id="btn-story" title="回放剧情">🎬 <span class="btn-txt">剧情</span></button>
-        <button class="btn btn-ghost btn-sm" id="btn-codex" title="长剑图鉴">📖 <span class="btn-txt">(<span id="ui-codex-count">0</span>/9)</span></button>
+        <button class="btn btn-ghost btn-sm" id="btn-codex" title="武器图鉴">📖 <span class="btn-txt">(<span id="ui-codex-count">0</span>/52)</span></button>
         <button class="btn btn-ghost btn-sm" id="btn-help" title="玩法说明">❓</button>
         <button class="btn btn-ghost btn-sm" id="btn-sound" title="开关音效">🔊</button>
         <button class="btn btn-ghost btn-sm" id="btn-restart" title="重开一局">🔄</button>
@@ -117,20 +117,12 @@
 
         <div class="divider"></div>
 
-        <!-- Blank Supply Shop -->
+        <!-- Multi-Material Supply Shop (Iron, Branch, Coffin Nail, Frozen Fish) -->
         <div class="panel-header">
-          <h2>⛏️ 铁坯补给站</h2>
-          <span class="muted-label" id="ui-blank-stock-hint">金币购坯</span>
+          <h2>⛏️ 胚料与特殊商人</h2>
+          <span class="muted-label" id="ui-blank-stock-hint">金币购买不同派系</span>
         </div>
-        <div class="blank-shop-box">
-          <div class="blank-shop-info">
-            <div class="blank-shop-title">购买 1 块粗铁坯</div>
-            <div class="muted-label">超额纳贡或出售长剑可赚取金币</div>
-          </div>
-          <button class="btn btn-gold btn-sm" id="btn-buy-blank">
-            🛒 <span id="ui-blank-price">80 G</span>
-          </button>
-        </div>
+        <div class="material-shop-list" id="ui-material-shop"></div>
 
         <div class="divider"></div>
 
@@ -208,8 +200,10 @@
         <!-- Action Buttons -->
         <div class="forge-controls">
           <div class="primary-actions" id="controls-idle">
+            <div class="material-picker" id="ui-material-picker"></div>
+            <div class="material-trait-bar" id="ui-material-trait"></div>
             <button class="btn btn-fire btn-xl btn-block" id="btn-start-forge">
-              🔥 投入新铁坯并加热（消耗 1 铁坯）
+              🔥 投入熔炉并加热（消耗 1 胚料）
             </button>
           </div>
 
@@ -329,14 +323,15 @@
     </div>
   </div>
 
-  <!-- Codex Modal -->
+  <!-- Codex Modal (52 Forms, Tabbed by Family) -->
   <div class="modal-backdrop hidden" id="modal-codex">
-    <div class="modal">
+    <div class="modal codex-modal">
       <div class="modal-header">
-        <h3>📖 长剑图鉴</h3>
+        <h3>📖 武器进化图鉴 (<span id="ui-codex-modal-count">0 / 52</span>)</h3>
         <button class="btn btn-ghost btn-sm" data-close="modal-codex">✕</button>
       </div>
       <div class="modal-body">
+        <div class="codex-tabs" id="ui-codex-tabs"></div>
         <div class="codex-grid" id="ui-codex-grid"></div>
       </div>
     </div>
@@ -400,6 +395,7 @@
   </div>
 
   <script src="scenes.js"></script>
+  <script src="weapons.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
