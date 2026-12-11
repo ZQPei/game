@@ -145,10 +145,11 @@ function loadMeta() {
       return {
         unlocked: Array.isArray(parsed.unlocked) ? parsed.unlocked : ['iron_0'],
         bestValue: Number(parsed.bestValue) || 0,
+        bestStrikes: Number(parsed.bestStrikes) || 0,
       };
     }
   } catch (_) {}
-  return { unlocked: ['iron_0'], bestValue: 0 };
+  return { unlocked: ['iron_0'], bestValue: 0, bestStrikes: 0 };
 }
 
 function saveMeta() {
@@ -183,7 +184,7 @@ function createInitialState() {
     pendingInheritFusion: false,
     currentSword: null,
     boss: null,
-    stats: { forged: 0, shattered: 0, bestThisRun: 0, dragonSlain: false },
+    stats: { forged: 0, shattered: 0, bestThisRun: 0, bestStrikesThisRun: 0, dragonSlain: false },
     gameOver: false,
   };
 }
@@ -417,6 +418,9 @@ function unlockFormAndRecord(sword, val) {
   }
   if (val > meta.bestValue) meta.bestValue = val;
   if (val > state.stats.bestThisRun) state.stats.bestThisRun = val;
+  const strikes = Number(sword && sword.strikes) || 0;
+  if (strikes > (meta.bestStrikes || 0)) meta.bestStrikes = strikes;
+  if (strikes > (state.stats.bestStrikesThisRun || 0)) state.stats.bestStrikesThisRun = strikes;
   saveMeta();
 }
 
@@ -472,6 +476,7 @@ function applySavePayload(payload, sourceLabel = '本地') {
     if (merged.size === 0) merged.add('iron_0');
     meta.unlocked = [...merged];
     meta.bestValue = Math.max(meta.bestValue || 0, Number(payload.meta.bestValue) || 0);
+    meta.bestStrikes = Math.max(meta.bestStrikes || 0, Number(payload.meta.bestStrikes) || 0);
     saveMeta();
   }
   localSavedAt = Number(payload.savedAt) || Date.now();
@@ -1447,7 +1452,7 @@ function renderCutsceneSlide() {
     summaryEl.classList.remove('hidden');
     summaryEl.innerHTML = `
       <div>最终到达阶段：<strong>${state.stats.dragonSlain ? '斩龙通关' : `第 ${state.cycle} 轮`}</strong></div>
-      <div>本局最高武器价：<strong class="gold-text">${formatGold(state.stats.bestThisRun)}</strong></div>
+      <div>本局最高剑价 / 最高锤击次数：<strong class="gold-text">${formatGold(state.stats.bestThisRun)}</strong> · <strong>${state.stats.bestStrikesThisRun || 0} 次</strong></div>
       <div>成功锻造 / 碎裂：<strong>${state.stats.forged} 把 / ${state.stats.shattered} 把</strong></div>
       <div>收集遗物 / 图鉴：<strong>${state.ownedRelics.length} 件 · ${meta.unlocked.length} / ${ALL_WEAPON_FORMS.length} 种</strong></div>
     `;
@@ -1669,6 +1674,7 @@ function render() {
   }
 
   document.getElementById('ui-best').textContent = formatGold(meta.bestValue);
+  document.getElementById('ui-best-strikes').textContent = `${meta.bestStrikes || 0} 次`;
   document.getElementById('ui-codex-count').textContent = meta.unlocked.length;
   document.getElementById('ui-mode-badge').textContent = state.endless ? '无尽模式' : '契约模式';
 

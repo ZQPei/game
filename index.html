@@ -1125,7 +1125,7 @@
     /* Bottom quick-jump tabs for desktop / pill dots for mobile */
     .featured-tabs {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: .55rem;
     }
     .featured-tab {
@@ -1817,6 +1817,28 @@
           <button type="button" class="carousel-arrow prev" id="featured-prev" aria-label="上一张推荐">‹</button>
           <button type="button" class="carousel-arrow next" id="featured-next" aria-label="下一张推荐">›</button>
           <ul class="featured-track" id="featured-track">
+            <li data-slug="forgetax">
+              <a class="featured-slide" href="forgetax/">
+                <img class="featured-slide-ambient" src="assets/forgetax.webp" width="800" height="500" alt="" aria-hidden="true">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge single">单人</span>
+                      <span class="badge">打铁肉鸽 · 赌运斩龙</span>
+                    </div>
+                  </div>
+                  <h3>铸剑纳贡 · ForgeTax 2D</h3>
+                  <p>向贪婪赤龙挥锤纳贡并开启回合制斩龙决战！4 大奇葩胚料、52 种多派系进化、42 件原版构筑遗物、实时概率条与会员云存档。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/forgetax.webp" width="800" height="500" alt="铸剑纳贡 · ForgeTax 2D">
+                  </div>
+                </div>
+              </a>
+            </li>
             <li data-slug="castle-combo">
               <a class="featured-slide" href="castle-combo/">
                 <img class="featured-slide-ambient" src="assets/castle-combo.webp" width="800" height="500" alt="" aria-hidden="true">
@@ -1934,23 +1956,27 @@
           </ul>
         </div>
         <div class="featured-tabs" role="tablist" aria-label="推荐游戏切换">
-          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="castle-combo">
+          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="forgetax">
+            <img src="assets/forgetax.webp" alt="">
+            <span class="featured-tab-label">铸剑纳贡</span>
+          </button>
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="castle-combo">
             <img src="assets/castle-combo.webp" alt="">
             <span class="featured-tab-label">城堡嘉年华</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="splendor">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="splendor">
             <img src="assets/splendor.webp" alt="">
             <span class="featured-tab-label">璀璨宝石 · 原版</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="splendor-pokemon">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="splendor-pokemon">
             <img src="assets/splendor-pokemon.webp" alt="">
             <span class="featured-tab-label">璀璨宝石 · 宝可梦</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="brass-birmingham">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="4" data-slug="brass-birmingham">
             <img src="assets/brass-birmingham.webp" alt="">
             <span class="featured-tab-label">工业革命：伯明翰</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="4" data-slug="avalon">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="5" data-slug="avalon">
             <img src="assets/avalon.webp" alt="">
             <span class="featured-tab-label">阿瓦隆</span>
           </button>
@@ -2221,7 +2247,7 @@
       </li>
       <li data-modes="single card">
         <a class="game" href="forgetax/">
-          <img src="assets/forgetax.svg" width="800" height="500" alt="">
+          <img src="assets/forgetax.webp" width="800" height="500" alt="">
           <div class="game-info">
             <div class="game-heading"><h2>铸剑纳贡 · ForgeTax 2D</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
