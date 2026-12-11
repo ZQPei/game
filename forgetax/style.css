@@ -513,6 +513,13 @@ body {
   white-space: nowrap;
 }
 
+.altar-card-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .rack-card-actions {
   display: flex;
   gap: 4px;
@@ -619,6 +626,34 @@ body {
   font-weight: 700;
   padding: 3px 8px;
   border-radius: 999px;
+}
+
+.engine-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 68%;
+  z-index: 2;
+}
+
+.engine-pill {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(155, 93, 229, 0.24);
+  border: 1px solid rgba(192, 132, 252, 0.55);
+  color: #f3e8ff;
+  white-space: nowrap;
+}
+
+.engine-pill.ready {
+  background: rgba(250, 204, 21, 0.24);
+  border-color: rgba(250, 204, 21, 0.75);
+  color: #fef08a;
 }
 
 .sword-canvas {
@@ -896,12 +931,58 @@ body {
   margin-top: 2px;
 }
 
+.relic-card.rarity-common { border-left: 3px solid #94a3b8; }
+.relic-card.rarity-rare { border-left: 3px solid #60a5fa; }
+.relic-card.rarity-legendary {
+  border-left: 3px solid #facc15;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.08), var(--panel-2));
+}
+
+.rarity-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  margin-left: 4px;
+}
+
+.relic-arch-tag {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.relic-live-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #fef08a;
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.4);
+  padding: 1px 6px;
+  border-radius: 999px;
+  margin-left: 6px;
+}
+
+.fusion-banner {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.2), rgba(168, 85, 247, 0.24));
+  border: 1px solid rgba(250, 204, 21, 0.65);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 6px 9px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+
 .owned-relic-item {
   background: var(--panel-2);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 7px 9px;
 }
+
+.owned-relic-item.rarity-common { border-left: 3px solid #94a3b8; }
+.owned-relic-item.rarity-rare { border-left: 3px solid #60a5fa; }
+.owned-relic-item.rarity-legendary { border-left: 3px solid #facc15; }
 
 /* Mobile Bottom Tab Bar (Hidden on Desktop) */
 .mobile-tab-bar {

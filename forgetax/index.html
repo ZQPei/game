@@ -163,6 +163,7 @@
           <div class="shield-badge hidden" id="ui-shield-badge">
             🛡️ 护盾 ×<span id="ui-shield-count">0</span>
           </div>
+          <div class="engine-badges" id="ui-engine-badges"></div>
 
           <div class="sword-canvas" id="ui-sword-svg"></div>
 
@@ -251,7 +252,10 @@
 
         <div class="panel-header">
           <h2>✨ 已拥有遗物</h2>
-          <span class="muted-label" id="ui-owned-count">0 件</span>
+          <span class="muted-label" id="ui-owned-count">0 / 42 件</span>
+        </div>
+        <div class="fusion-banner hidden" id="ui-fusion-banner">
+          🌅 合体觉醒：【破晓重铸圣剑】碎裂继承 75% 等级 + 新武器品质 ×1.5！
         </div>
         <div class="owned-relics" id="ui-owned-relics">
           <div class="empty-hint">暂无遗物，试着用一把好剑去换取强力被动吧！</div>
@@ -396,6 +400,7 @@
 
   <script src="scenes.js"></script>
   <script src="weapons.js"></script>
+  <script src="relics.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

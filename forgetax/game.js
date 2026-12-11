@@ -1,22 +1,23 @@
-/* ForgeTax 2D · 铸剑纳贡 (4 Materials, 52 Weapon Evolutions, 5-Outcome Odds Bar, Dragon Boss Fight, Mobile Tabs, Local & Cloud Save) */
+/* ForgeTax 2D · 铸剑纳贡 (Authentic 42-Relic Engine, 52 Weapon Evolutions, Scientific Notation, Altar Retrieval, Dragon Boss Fight, Cloud & Local Save) */
 
-// Authentic ForgeTax 5-outcome base weights by Enhancement Level (+0, +1, +2 ...)
-const BASE_ODDS_BY_LEVEL = [
-  { break: 0,  damage: 0,  hold: 5,  success: 75, great: 20 }, // +0 (0% Break)
-  { break: 0,  damage: 5,  hold: 10, success: 68, great: 17 }, // +1 (0% Break)
-  { break: 0,  damage: 13, hold: 12, success: 60, great: 15 }, // +2 (0% Break)
-  { break: 4,  damage: 18, hold: 14, success: 52, great: 12 }, // +3
-  { break: 7,  damage: 21, hold: 15, success: 46, great: 11 }, // +4
-  { break: 11, damage: 23, hold: 16, success: 40, great: 10 }, // +5
-  { break: 15, damage: 24, hold: 16, success: 36, great: 9  }, // +6
-  { break: 20, damage: 24, hold: 16, success: 32, great: 8  }, // +7
-  { break: 25, damage: 25, hold: 15, success: 28, great: 7  }, // +8
-  { break: 30, damage: 25, hold: 14, success: 25, great: 6  }, // +9
-  { break: 34, damage: 25, hold: 14, success: 22, great: 5  }, // +10
-  { break: 38, damage: 24, hold: 13, success: 20, great: 5  }, // +11
-  { break: 41, damage: 24, hold: 13, success: 18, great: 4  }, // +12
-  { break: 44, damage: 23, hold: 12, success: 17, great: 4  }, // +13
-  { break: 47, damage: 22, hold: 11, success: 16, great: 4  }, // +14
+// Base 1,000-ticket distribution by Enhancement Level (+0, +1, +2 ...)
+// +0 ~ +2 have 0 Break tickets so early forging builds momentum; Break ramps up smoothly from +3 onward.
+const BASE_TICKETS_BY_LEVEL = [
+  { break: 0,   damage: 0,   hold: 50,  success: 750, great: 200 }, // +0
+  { break: 0,   damage: 50,  hold: 100, success: 680, great: 170 }, // +1
+  { break: 0,   damage: 130, hold: 120, success: 600, great: 150 }, // +2
+  { break: 40,  damage: 180, hold: 140, success: 520, great: 120 }, // +3
+  { break: 70,  damage: 210, hold: 150, success: 460, great: 110 }, // +4
+  { break: 110, damage: 230, hold: 160, success: 400, great: 100 }, // +5
+  { break: 150, damage: 240, hold: 160, success: 360, great: 90  }, // +6
+  { break: 200, damage: 240, hold: 160, success: 320, great: 80  }, // +7
+  { break: 250, damage: 250, hold: 150, success: 280, great: 70  }, // +8
+  { break: 300, damage: 250, hold: 140, success: 250, great: 60  }, // +9
+  { break: 340, damage: 250, hold: 140, success: 220, great: 50  }, // +10
+  { break: 380, damage: 240, hold: 130, success: 200, great: 50  }, // +11
+  { break: 410, damage: 240, hold: 130, success: 180, great: 40  }, // +12
+  { break: 440, damage: 230, hold: 120, success: 170, great: 40  }, // +13
+  { break: 470, damage: 220, hold: 110, success: 160, great: 40  }, // +14
 ];
 
 // Left (Loss/Break) -> Right (Great Success)
@@ -28,34 +29,27 @@ const OUTCOME_META = [
   { key: 'great',   icon: '⭐', name: '大成功', sub: '+2级 · ×1.35', cls: 'oc-great'   },
 ];
 
-const RELICS = [
-  { id: 'bent_nail',      name: '弯钉',       icon: '🔩', cost: 160,  desc: '每把新武器初始基础价值 +35 G（所有强化倍率均可放大此值）。' },
-  { id: 'warding_anvil',  name: '稳健铁砧',   icon: '🛡️', cost: 240,  desc: '所有武器的 💀碎裂 权重乘算 -25%（实时体现在概率条上）。' },
-  { id: 'lucky_coal',     name: '幸运炭块',   icon: '🪨', cost: 220,  desc: '✅成功 与 ⭐大成功 的基础权重各 +25%。' },
-  { id: 'cracked_splice', name: '裂纹护符',   icon: '🩹', cost: 260,  desc: '每次触发 ⬇️受损 时，本把武器 💀碎裂 权重乘算 -20%（可叠加）。' },
-  { id: 'patched_apron',  name: '补丁围裙',   icon: '🥋', cost: 200,  desc: '每次触发 ⬇️受损 或 ⏸️维持，直接向贡台补贴 15% 当前估值（决战时转为金币）。' },
-  { id: 'dragon_scale',   name: '龙鳞护盾',   icon: '🐉', cost: 300,  desc: '每把新武器自带 +1 层护盾，直接抵挡 1 次 💀碎裂。' },
-  { id: 'refined_ore',    name: '精炼秘银',   icon: '💎', cost: 280,  desc: '每把新武器初始基础价值翻倍（50 G → 100 G）。' },
-  { id: 'quench_oil',     name: '淬火秘油',   icon: '🧪', cost: 250,  desc: '点击「回炉加热」后，本把武器的 💀碎裂 权重永久乘算 -30%。' },
-  { id: 'scrap_melter',   name: '碎铁回收炉', icon: '♻️', cost: 220,  desc: '即使触发 💀碎裂，也会把碎前价值的 30% 折算进贡台（决战时转为金币）。' },
-  { id: 'midas_glove',    name: '点金手套',   icon: '🧤', cost: 380,  desc: '摆上贡台或斩龙伤害 +35%。' },
-  { id: 'frenzy_bellows', name: '狂热风箱',   icon: '💨', cost: 420,  desc: '入神触发所需充能降至 7 次，且入神持续次数 +2。' },
-  { id: 'crit_hammer',    name: '暴击重锤',   icon: '⚒️', cost: 480,  desc: '⭐大成功 权重 +50%，且大成功品质倍率从 ×1.35 升至 ×1.6。' },
-  { id: 'double_anvil',   name: '双面铁砧',   icon: '🔔', cost: 540,  desc: '触发 ✅成功 或 ⭐大成功 时，30% 概率额外再升 +1 级。' },
-  { id: 'phoenix_ash',    name: '凤凰灰烬',   icon: '🪶', cost: 600,  desc: '每轮纳贡周期可免疫 1 次 💀碎裂，并反手强化 +1 级。' },
-  { id: 'master_stamp',   name: '大师印记',   icon: '💮', cost: 650,  desc: '每把新武器刚出炉即自带 +2 强化等级！' },
-  { id: 'greedy_scale',   name: '贪婪天平',   icon: '⚖️', cost: 520,  desc: '强化等级达到 +6 及以上的武器，结算价值与伤害额外 ×1.5。' },
-  { id: 'usury_pact',     name: '铁匠契约',   icon: '📜', cost: 350,  desc: '每轮额外获得 +2 粗铁坯，让你有更多容错与赌局机会。' },
-  { id: 'vendor_coupon',  name: '售货机黑卡', icon: '🎫', cost: 450,  desc: '遗物售货机所有商品需求价值降低 25%。' },
-  { id: 'slayer_soul',    name: '弑龙之魂',   icon: '👑', cost: 1100, desc: '你每拥有 1 件遗物，所有锻造出的武器最终价值与伤害 +15%（乘算）。' },
-];
-
 const CYCLE_QUOTAS = [300, 750, 1800, 4200, 9500, 22000, 50000];
 const MAX_RACK = 3;
 const META_KEY = 'forgetax_2d_meta_v2';
 const SAVE_KEY = 'forgetax_2d_save_v2';
 const CLOUD_GAME_SLUG = 'forgetax';
 const MATERIAL_ORDER = ['iron', 'branch', 'nail', 'fish'];
+
+// Scientific Notation Number Formatter (prevents UI overflow for huge exponential values)
+function formatNum(n) {
+  const num = Number(n) || 0;
+  if (!Number.isFinite(num)) return '∞';
+  const abs = Math.abs(num);
+  if (abs >= 1e6) {
+    return num.toExponential(2).replace('+', '');
+  }
+  return Math.round(num).toLocaleString();
+}
+
+function formatGold(n) {
+  return `${formatNum(n)} G`;
+}
 
 // Web Audio Synth
 const AudioSFX = {
@@ -174,7 +168,7 @@ function createInitialState() {
     gold: 120,
     blanksBoughtThisCycle: 0,
     patience: 3,
-    phoenixUsedThisCycle: false,
+    wireboundUsedThisCycle: false,
     altarSwords: [],
     altarBonusValue: 0,
     rack: [],
@@ -182,6 +176,11 @@ function createInitialState() {
     shopRelics: [],
     frenzyCharge: 0,
     frenzyLeft: 0,
+    // Persistent Relic Engine States across swords
+    giantsSpineCharges: 0, // 0..3; at 3, next Break becomes Damage
+    sealedHeartCharges: 0, // 0..4; consumed on next Great for +N levels
+    pendingInheritLevel: 0, // from Broken Holy Sword / Dawn Scabbard
+    pendingInheritFusion: false,
     currentSword: null,
     boss: null,
     stats: { forged: 0, shattered: 0, bestThisRun: 0, dragonSlain: false },
@@ -196,7 +195,6 @@ function normalizeState(raw) {
     ...raw,
     stats: { ...def.stats, ...(raw.stats || {}) },
   };
-  // Migrate older saves that only had numeric `blanks`
   if (!raw.materials) {
     s.materials = { iron: Math.max(0, Number(raw.blanks) || 5), branch: 1, nail: 1, fish: 0 };
   } else {
@@ -208,15 +206,57 @@ function normalizeState(raw) {
     };
   }
   if (!MATERIALS[s.selectedMaterial]) s.selectedMaterial = 'iron';
-  if (s.currentSword) {
-    if (!s.currentSword.material) s.currentSword.material = 'iron';
-    if (!s.currentSword.family) s.currentSword.family = MATERIALS[s.currentSword.material].family;
+  // Filter owned & shop relics to valid IDs in the new 42-relic catalog
+  const validRelicIds = new Set(RELICS.map((r) => r.id));
+  s.ownedRelics = (s.ownedRelics || []).filter((id) => validRelicIds.has(id));
+  s.shopRelics = (s.shopRelics || []).filter((id) => validRelicIds.has(id));
+  if (s.shopRelics.length === 0) {
+    const pool = RELICS.filter((r) => !s.ownedRelics.includes(r.id));
+    s.shopRelics = pool.slice(0, 3).map((r) => r.id);
   }
+  if (s.currentSword) {
+    s.currentSword = normalizeSword(s.currentSword);
+  }
+  s.altarSwords = (s.altarSwords || []).map((a) => ({
+    ...a,
+    rawSword: a.rawSword ? normalizeSword(a.rawSword) : null,
+  }));
+  s.rack = (s.rack || []).map((r) => ({
+    ...r,
+    rawSword: normalizeSword(r.rawSword || {}),
+  }));
   return s;
+}
+
+function normalizeSword(sw) {
+  const mat = MATERIALS[sw.material] ? sw.material : 'iron';
+  return {
+    material: mat,
+    family: sw.family || MATERIALS[mat].family,
+    baseValue: Number(sw.baseValue) || 50,
+    flatBonus: Number(sw.flatBonus) || 0,
+    level: Number(sw.level) || 0,
+    greatMult: Number(sw.greatMult) || 1.0,
+    strikes: Number(sw.strikes) || 0,
+    heat: Number(sw.heat) || 2,
+    reheatLeft: sw.reheatLeft === undefined ? 1 : Number(sw.reheatLeft),
+    shields: Number(sw.shields) || 0,
+    breakFactor: Number(sw.breakFactor) || 1.0,
+    damageCount: Number(sw.damageCount) || 0,
+    successCount: Number(sw.successCount) || 0,
+    lastOutcome: sw.lastOutcome || null,
+    blindDieActive: !!sw.blindDieActive,
+    phoenixUsed: !!sw.phoenixUsed,
+    wickExtensions: Number(sw.wickExtensions) || 0,
+  };
 }
 
 function hasRelic(id) {
   return state.ownedRelics.includes(id);
+}
+
+function hasDawnFusion() {
+  return hasRelic('broken_holy_sword') && hasRelic('dawn_scabbard');
 }
 
 function isBossActive() {
@@ -256,95 +296,116 @@ function getSwordForm(sword) {
   return resolveWeaponForm(sword.family || 'iron', sword.level || 0);
 }
 
+/* ==================== AUTHENTIC 1,000-TICKET ODDS ENGINE ==================== */
+
 function getLiveOdds(sword) {
   if (!sword) return null;
   const lvl = Math.max(0, sword.level);
-  let base;
-  if (lvl < BASE_ODDS_BY_LEVEL.length) {
-    base = { ...BASE_ODDS_BY_LEVEL[lvl] };
+  let t;
+  if (lvl < BASE_TICKETS_BY_LEVEL.length) {
+    t = { ...BASE_TICKETS_BY_LEVEL[lvl] };
   } else {
-    const extra = lvl - (BASE_ODDS_BY_LEVEL.length - 1);
-    const brk = Math.min(58, 47 + extra * 1.5);
-    base = { break: brk, damage: Math.max(13, 24 - extra), hold: 10, success: 15, great: 4 };
+    const extra = lvl - (BASE_TICKETS_BY_LEVEL.length - 1);
+    const brk = Math.min(580, 470 + extra * 15);
+    t = { break: brk, damage: Math.max(130, 240 - extra * 10), hold: 100, success: 150, great: 40 };
   }
 
-  // Heat bonus
+  // 1. Direct Ticket Injections (Bent Nail, Bronze Cog, Golden Nail)
+  if (hasRelic('bent_nail')) t.success += 45;
+  if (hasRelic('bronze_cog')) {
+    const cogStacks = Math.floor((sword.successCount || 0) / 2);
+    t.success += cogStacks * 28;
+  }
+  if (hasRelic('golden_nail')) t.great += 45;
+
+  // 2. Ticket Conversions (Blunt Mallet, Double Knot)
+  if (hasRelic('blunt_mallet') && t.damage > 0) {
+    const moved = t.damage * 0.25;
+    t.damage -= moved;
+    t.success += moved;
+  }
+  if (hasRelic('double_knot') && t.hold > 0) {
+    const moved = t.hold * 0.3;
+    t.hold -= moved;
+    t.success += moved;
+  }
+
+  // 3. Heat, Family & Conditional Multipliers
   if (sword.heat >= 3) {
-    base.great *= 1.15;
-    base.success *= 1.1;
+    t.great *= 1.15;
+    t.success *= 1.1;
+  }
+  if (sword.family === 'funerary') t.great *= 1.3;
+  if (sword.family === 'holy') t.great *= 1.15;
+  if (sword.family === 'fish') t.break *= 0.85;
+
+  if (sword.blindDieActive && hasRelic('blind_die')) {
+    t.great *= 2.2;
   }
 
-  // Material & Family passive traits
-  if (sword.family === 'funerary') {
-    base.great *= 1.3;
+  // 4. Break Multiplicative Reductions (Black Knot, Dragonscale Tongs, Cracked Splice, Quench Oil, Patience Stone)
+  if (hasRelic('black_knot')) t.break *= 0.85;
+  if (hasRelic('dragonscale_tongs') && lvl >= 6) t.break *= 0.65;
+  if (hasRelic('cracked_splice') && sword.damageCount > 0) {
+    const mult = Math.max(0.4, Math.pow(0.85, sword.damageCount)); // capped at 60% reduction
+    t.break *= mult;
   }
-  if (sword.family === 'holy') {
-    base.great *= 1.15;
-  }
-  if (sword.family === 'fish') {
-    base.break *= 0.85;
-  }
+  t.break *= sword.breakFactor;
 
-  // Relic modifiers (multiplicative)
-  if (hasRelic('lucky_coal')) {
-    base.success *= 1.25;
-    base.great *= 1.25;
-  }
-  if (hasRelic('crit_hammer')) {
-    base.great *= 1.5;
-  }
-  if (hasRelic('warding_anvil')) {
-    base.break *= 0.75;
-  }
-  base.break *= sword.breakFactor;
-
-  // Frenzy: 0% Break!
+  // 5. Frenzy Mode: 0% Break + Possessed Bellows
   if (state.frenzyLeft > 0) {
-    const shift = base.break;
-    base.break = 0;
-    base.success += shift * 0.65;
-    base.great += shift * 0.35;
+    const shift = t.break;
+    t.break = 0;
+    t.success += shift * 0.65;
+    t.great += shift * 0.35;
+    if (hasRelic('possessed_bellows')) {
+      t.great *= 2.0;
+    }
   }
 
-  const total = base.break + base.damage + base.hold + base.success + base.great;
+  const total = t.break + t.damage + t.hold + t.success + t.great;
   return {
-    break:   (base.break / total) * 100,
-    damage:  (base.damage / total) * 100,
-    hold:    (base.hold / total) * 100,
-    success: (base.success / total) * 100,
-    great:   (base.great / total) * 100,
+    break:   (t.break / total) * 100,
+    damage:  (t.damage / total) * 100,
+    hold:    (t.hold / total) * 100,
+    success: (t.success / total) * 100,
+    great:   (t.great / total) * 100,
   };
 }
 
 function getEffectiveSwordValue(sword, forCombatOrAltar = false, forBoss = false) {
   if (!sword) return 0;
-  let val = sword.baseValue * Math.pow(1.48, sword.level) * sword.greatMult;
-  if (sword.family === 'citadel' && forCombatOrAltar) {
-    val *= 1.25;
+  let val = (sword.baseValue * Math.pow(1.48, sword.level) + (sword.flatBonus || 0)) * sword.greatMult;
+
+  if (sword.family === 'citadel' && forCombatOrAltar) val *= 1.25;
+  if (sword.family === 'funerary' && forBoss) val *= 1.25;
+
+  if (hasRelic('scarred_anvil') && sword.damageCount > 0) {
+    val *= Math.pow(1.25, sword.damageCount);
   }
-  if (sword.family === 'funerary' && forBoss) {
-    val *= 1.25;
-  }
-  if (hasRelic('greedy_scale') && sword.level >= 6) {
-    val *= 1.5;
+  if (hasRelic('undertaker_ledger') && state.stats.shattered > 0) {
+    val *= Math.pow(1.12, state.stats.shattered);
   }
   if (hasRelic('slayer_soul') && state.ownedRelics.length > 0) {
-    val *= Math.pow(1.15, state.ownedRelics.length);
+    val *= Math.pow(1.18, state.ownedRelics.length);
   }
-  if (forCombatOrAltar && hasRelic('midas_glove')) {
-    val *= 1.35;
+  if (forCombatOrAltar && hasRelic('tax_tally')) {
+    val *= 1.4;
   }
   return Math.round(val);
 }
 
 function getRelicCost(relic) {
   let c = relic.cost;
-  if (hasRelic('vendor_coupon')) c = Math.round(c * 0.75);
+  if (hasRelic('royal_change')) c = Math.round(c * 0.8);
   return c;
 }
 
 function getAltarTotal() {
-  const swordsSum = state.altarSwords.reduce((acc, s) => acc + s.finalValue, 0);
+  const swordsSum = state.altarSwords.reduce((acc, s) => {
+    const val = s.rawSword ? getEffectiveSwordValue(s.rawSword, true, false) : s.finalValue;
+    return acc + val;
+  }, 0);
   return swordsSum + state.altarBonusValue;
 }
 
@@ -361,15 +422,41 @@ function unlockFormAndRecord(sword, val) {
 
 function rollShopRelics() {
   const pool = RELICS.filter((r) => !hasRelic(r.id));
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  state.shopRelics = shuffled.slice(0, 3).map((r) => r.id);
+  if (pool.length === 0) {
+    state.shopRelics = [];
+    return;
+  }
+  // Rarity weighting scales up with cycle so early game gives build foundations & mid/late gives Legendaries!
+  const c = state.cycle;
+  const rarityWeight = (r) => {
+    if (r.rarity === 'common') return c <= 2 ? 60 : 35;
+    if (r.rarity === 'rare') return c <= 2 ? 32 : 42;
+    return c <= 2 ? 12 : 28; // legendary
+  };
+
+  const chosen = [];
+  const available = [...pool];
+  while (chosen.length < 3 && available.length > 0) {
+    const totalW = available.reduce((acc, r) => acc + rarityWeight(r), 0);
+    let roll = Math.random() * totalW;
+    let pickIdx = 0;
+    for (let i = 0; i < available.length; i++) {
+      roll -= rarityWeight(available[i]);
+      if (roll <= 0) {
+        pickIdx = i;
+        break;
+      }
+    }
+    chosen.push(available.splice(pickIdx, 1)[0].id);
+  }
+  state.shopRelics = chosen;
 }
 
 /* ==================== LOCAL & CLOUD SAVE SYSTEM ==================== */
 
 function buildSavePayload() {
   return {
-    version: 3,
+    version: 4,
     savedAt: Date.now(),
     state,
     meta,
@@ -497,7 +584,7 @@ function updateSaveUI() {
     const nick = snap.user.nickname || snap.user.username || '会员';
     cloudStatus.textContent = `已登录 · ${nick}`;
     cloudStatus.className = 'badge safe-badge';
-    cloudDesc.textContent = '会员云存档已激活：你的战局进度、遗物和 52 种武器图鉴会自动同步到云端。';
+    cloudDesc.textContent = '会员云存档已激活：你的战局、42 遗物构筑与 52 武器图鉴会自动同步到云端。';
     cloudTime.textContent = `云端记录：${cloudUpdatedAt ? formatTime(cloudUpdatedAt) : '尚未上传（游玩时自动同步）'}`;
     btnLogin.classList.add('hidden');
     btnUp.classList.remove('hidden');
@@ -549,7 +636,7 @@ function startNewRun() {
   rollShopRelics();
   clearLog();
   addLog('🐉 巨龙锁上了铁匠铺大门：“按时交出够格的神兵，否则把你烤了！”', 'log-gold');
-  addLog('🎁 开局赠送：⚔️粗铁坯 ×5、🌿枯落树枝 ×1、⚰️生锈棺材钉 ×1！不同胚料拥有独立 52 种奇葩进化路线！');
+  addLog('✨ 已接入原版 42 件六大流派遗物体系！开局赠 ⚔️铁坯×5、🌿树枝×1、⚰️棺材钉×1。');
   persistProgress(true);
   render();
 }
@@ -565,7 +652,7 @@ function buyMaterial(matId = 'iron') {
   const mat = MATERIALS[matId];
   const price = getMaterialPrice(matId);
   if (state.gold < price) {
-    addLog(`⚠️ 金币不足！购买【${mat.icon}${mat.name}】需要 ${price.toLocaleString()} G，当前只有 ${state.gold.toLocaleString()} G。`, 'log-bad');
+    addLog(`⚠️ 金币不足！购买【${mat.icon}${mat.name}】需要 ${formatGold(price)}，当前只有 ${formatGold(state.gold)}。`, 'log-bad');
     return;
   }
   state.gold -= price;
@@ -573,19 +660,18 @@ function buyMaterial(matId = 'iron') {
   state.selectedMaterial = matId;
   state.blanksBoughtThisCycle += 1;
   AudioSFX.relic();
-  addLog(`⛏️ 花费 ${price.toLocaleString()} G 购入 1 个【${mat.icon}${mat.name}】（当前库存 ${state.materials[matId]}）。`, 'log-good');
+  addLog(`⛏️ 花费 ${formatGold(price)} 购入 1 个【${mat.icon}${mat.name}】（当前库存 ${state.materials[matId]}）。`, 'log-good');
   persistProgress();
   render();
 }
 
 function startForging() {
   if (state.gameOver || state.currentSword) return;
-  // Auto-fallback if selected material is out of stock
   let matId = state.selectedMaterial;
   if ((state.materials[matId] || 0) <= 0) {
     const avail = MATERIAL_ORDER.find((id) => (state.materials[id] || 0) > 0);
     if (!avail) {
-      addLog('⚠️ 所有胚料已用完！请用金币在「⛏️ 胚料与特殊商人」处购买，或用剑架武器纳贡/斩龙。', 'log-bad');
+      addLog('⚠️ 所有胚料已用完！请用金币购买胚料，或从贡台/剑架调度武器。', 'log-bad');
       return;
     }
     matId = avail;
@@ -594,28 +680,49 @@ function startForging() {
 
   state.materials[matId] -= 1;
   const mat = MATERIALS[matId];
-  const rawBase = (hasRelic('refined_ore') ? 100 : 50) + (hasRelic('bent_nail') ? 35 : 0);
+  let rawBase = (50 + (hasRelic('charcoal_pouch') ? 80 : 0)) * (hasRelic('refined_ore') ? 2.0 : 1.0);
+  if (matId === 'branch' && hasRelic('eternal_seed')) {
+    rawBase *= 1.35;
+  }
   const baseVal = Math.round(rawBase * mat.baseMult);
-  const startLvl = hasRelic('master_stamp') ? 2 : 0;
-  const baseShields = (hasRelic('dragon_scale') ? 1 : 0) + (matId === 'branch' ? 1 : 0);
 
-  state.currentSword = {
+  let baseShields = (matId === 'branch' ? 1 : 0) + (hasRelic('eternal_seed') ? (matId === 'branch' ? 2 : 1) : 0);
+
+  // Break Inheritance (Broken Holy Sword / Dawn Scabbard / Dawn-Restored Fusion!)
+  const inheritLvl = state.pendingInheritLevel || 0;
+  const inheritFusion = !!state.pendingInheritFusion;
+  state.pendingInheritLevel = 0;
+  state.pendingInheritFusion = false;
+
+  const sword = normalizeSword({
     material: matId,
     family: mat.family,
     baseValue: baseVal,
-    level: startLvl,
-    greatMult: 1.0,
+    flatBonus: 0,
+    level: inheritLvl,
+    greatMult: inheritFusion ? 1.5 : 1.0,
     strikes: 0,
     heat: 3,
     reheatLeft: 1,
     shields: baseShields,
     breakFactor: 1.0,
-  };
+  });
 
-  const form = getSwordForm(state.currentSword);
-  unlockFormAndRecord(state.currentSword, getEffectiveSwordValue(state.currentSword));
+  state.currentSword = sword;
+  if (inheritLvl > 0) {
+    checkEvolutionAndBranch(sword, null);
+    addLog(
+      inheritFusion
+        ? `🌅【破晓重铸圣剑】发动！新武器直接继承 +${inheritLvl} 级且品质 ×1.5！`
+        : `🗡️ 碎剑继承发动！新武器开局直接继承 +${inheritLvl} 强化等级！`,
+      'log-gold'
+    );
+  }
+
+  const form = getSwordForm(sword);
+  unlockFormAndRecord(sword, getEffectiveSwordValue(sword));
   AudioSFX.heat();
-  addLog(`🔥 投入【${mat.icon}${mat.name}】加热至白热（基础 ${baseVal} G，起始形态：${form.name} +${startLvl}）。`);
+  addLog(`🔥 投入【${mat.icon}${mat.name}】加热至白热（基础 ${formatGold(baseVal)}，形态：${form.name} +${sword.level}）。`);
   persistProgress();
   render();
 }
@@ -626,10 +733,11 @@ function reheatSword() {
   sword.reheatLeft -= 1;
   sword.heat = 3;
   AudioSFX.heat();
-  let msg = '🔥 回炉加热成功！炉温恢复至白热（成功/大成功权重提升）。';
+  let msg = '🔥 回炉加热成功！炉温恢复至白热（成功/大成功票数提升）。';
   if (hasRelic('quench_oil')) {
     sword.breakFactor *= 0.7;
-    msg += ' 🧪 淬火秘油生效：本武器碎裂权重乘算 -30%！';
+    sword.shields += 1;
+    msg += ' 🧪 淬火秘油生效：碎裂票 -30% 并获得 +1 层护盾！';
   }
   spawnFloat('🔥 白热回炉！', '#fb923c');
   addLog(msg, 'log-good');
@@ -654,34 +762,59 @@ function strikeSword() {
   const inFrenzy = state.frenzyLeft > 0;
   const odds = getLiveOdds(sword);
   const prevForm = getSwordForm(sword);
-  const outcome = rollOutcome(odds);
+  let outcome = rollOutcome(odds);
+  let convertedBySpine = false;
+
+  // Consume Blind Die boost for this strike
+  sword.blindDieActive = false;
 
   triggerShake();
 
+  // ---- BREAK INTERCEPTION LAYER ----
   if (outcome === 'break') {
-    if (sword.shields > 0) {
+    // 1. Giant's Spine (3 Damage charges -> convert Break to Damage!)
+    if (hasRelic('giants_spine') && state.giantsSpineCharges >= 3) {
+      state.giantsSpineCharges = 0;
+      outcome = 'damage';
+      convertedBySpine = true;
+      addLog('🦴【巨人脊骨】触发！本次 💀碎裂 被强行转化为 ⬇️受损，成功保命！', 'log-gold');
+    }
+    // 2. Wirebound Scabbard (1 free save per cycle -> Hold)
+    else if (hasRelic('wirebound_scabbard') && !state.wireboundUsedThisCycle) {
+      state.wireboundUsedThisCycle = true;
+      outcome = 'hold';
+      addLog('🧵【铁丝剑鞘】触发！抵挡本轮第 1 次 💀碎裂，转为安全维持！', 'log-good');
+    }
+    // 3. Shield (World Tree / Eternal Seed / Quench Oil)
+    else if (sword.shields > 0) {
       sword.shields -= 1;
       AudioSFX.clang(0.85);
       spawnFloat('🛡️ 护盾挡下碎裂！', '#38bdf8');
-      addLog('🛡️ 护盾破碎一层，挡下了本次 💀碎裂，保住了这把武器！', 'log-good');
+      addLog('🛡️ 护盾破碎一层，挡下了本次 💀碎裂，保住了武器！', 'log-good');
       persistProgress();
       render();
       return;
     }
-
-    if (hasRelic('phoenix_ash') && !state.phoenixUsedThisCycle) {
-      state.phoenixUsedThisCycle = true;
-      sword.level += 1;
-      sword.strikes += 1;
+    // 4. Unyielding Cornerstone (50% convert Break -> Hold)
+    else if (hasRelic('unyielding_stone') && Math.random() < 0.5) {
+      outcome = 'hold';
+      addLog('🧱【不屈基石】奇迹触发！硬抗 💀碎裂并转为安全维持！', 'log-gold');
+    }
+    // 5. Phoenix Ash (1 per sword, preserves sword at -35% value)
+    else if (hasRelic('phoenix_ash') && !sword.phoenixUsed) {
+      sword.phoenixUsed = true;
+      sword.greatMult *= 0.65;
       AudioSFX.relic();
-      spawnFloat('🪶 凤凰涅槃 +1级！', '#f472b6');
-      addLog(`🪶 凤凰灰烬触发！免疫碎裂并反手强化至 +${sword.level} 级！`, 'log-gold');
-      checkEvolutionAndBranch(sword, prevForm);
+      spawnFloat('🪶 凤凰灰烬保碎 (-35%价)', '#f472b6');
+      addLog(`🪶【凤凰灰烬】免除碎裂（估值降低 35%，当前 ${formatGold(getEffectiveSwordValue(sword))}）！`, 'log-gold');
       persistProgress();
       render();
       return;
     }
+  }
 
+  // ---- ACTUAL BREAK ----
+  if (outcome === 'break') {
     const lostVal = getEffectiveSwordValue(sword);
     const lostLvl = sword.level;
     state.stats.shattered += 1;
@@ -689,124 +822,225 @@ function strikeSword() {
     state.frenzyCharge = 0;
     AudioSFX.shatter();
     spawnFloat('💥 碎裂！化作废铁！', '#ef4444');
-    let msg = `💥 触发 💀碎裂（当时概率 ${odds.break.toFixed(1)}%）！【${prevForm.name} +${lostLvl}】（${lostVal.toLocaleString()} G）当场碎裂！`;
-    if (hasRelic('scrap_melter')) {
-      const scrap = Math.round(lostVal * 0.3);
+    let msg = `💥 触发 💀碎裂（当时 ${odds.break.toFixed(1)}%）！【${prevForm.name} +${lostLvl}】（${formatGold(lostVal)}）当场碎裂！`;
+
+    // Break Inheritance (Broken Holy Sword / Dawn Scabbard / Fusion)
+    if (lostLvl > 0 && (hasRelic('broken_holy_sword') || hasRelic('dawn_scabbard'))) {
+      const isFusion = hasDawnFusion();
+      const rate = isFusion ? 0.75 : hasRelic('dawn_scabbard') ? 0.4 : 0.3;
+      const inherited = Math.max(1, Math.floor(lostLvl * rate));
+      state.pendingInheritLevel = Math.max(state.pendingInheritLevel, inherited);
+      state.pendingInheritFusion = state.pendingInheritFusion || isFusion;
+      msg += isFusion
+        ? ` 🌅【破晓重铸圣剑】将 +${inherited} 级（75%）与 ×1.5 品质存入铁砧！`
+        : ` 🗡️ 碎剑继承：下一把新武器将直接以 +${inherited} 级起步！`;
+    }
+
+    // Ash Sieve (+500G gold & 25% altar salvage)
+    if (hasRelic('ash_sieve')) {
+      const scrap = Math.round(lostVal * 0.25);
+      state.gold += 500;
       if (isBossActive()) {
         state.gold += scrap;
-        msg += ` ♻️ 碎铁回收炉变现 +${scrap.toLocaleString()} 金币。`;
+        msg += ` 🧺【灰筛】发放 500 + ${formatNum(scrap)} 金币。`;
       } else {
         state.altarBonusValue += scrap;
-        msg += ` ♻️ 碎铁回收炉挽回了 ${scrap.toLocaleString()} G 贡品值。`;
+        msg += ` 🧺【灰筛】发放 +500 金币并回收 ${formatGold(scrap)} 进贡台！`;
       }
     }
+
     addLog(msg, 'log-bad');
-
-    if (isBossActive()) {
-      advanceBossTurn(false);
-    }
-
+    if (isBossActive()) advanceBossTurn(false);
     persistProgress();
     render();
     return;
   }
 
+  // ---- NON-BREAK STRIKE EXECUTION ----
+  const isFirstStrike = sword.strikes === 0;
   sword.strikes += 1;
   if (inFrenzy) state.frenzyLeft -= 1;
+
+  // Bell Collar: +15% quality per strike during Frenzy
+  let extraTags = [];
+  if (inFrenzy && hasRelic('bell_collar')) {
+    sword.greatMult *= 1.15;
+    extraTags.push('🔔×1.15');
+  }
+
+  // Wax Effigy: 2 identical outcomes in a row -> ×1.35!
+  if (hasRelic('wax_effigy') && sword.lastOutcome === outcome) {
+    sword.greatMult *= 1.35;
+    extraTags.push('🕯️连同×1.35');
+  }
+  sword.lastOutcome = outcome;
 
   let popText = '';
   let popColor = '#86efac';
   let logCls = 'log-good';
   let detailMsg = '';
+  let chargeGain = 1;
 
   if (outcome === 'great') {
-    const gBonus = hasRelic('crit_hammer') ? 1.6 : 1.35;
+    const gBonus = 1.35 + (hasRelic('golden_nail') ? 0.25 : 0);
     let lvlGain = 2;
-    let dblText = '';
-    if (hasRelic('double_anvil') && Math.random() < 0.3) {
-      lvlGain += 1;
-      dblText = '（双面铁砧再+1级！）';
+    if (isFirstStrike && hasRelic('first_brand')) {
+      lvlGain += 2;
+      extraTags.push('🔖初锻+2');
     }
+    if (hasRelic('thrice_crown') && Math.random() < 0.35) {
+      lvlGain += 1;
+      extraTags.push('👑王冠+1');
+    }
+    if (hasRelic('sealed_heart') && state.sealedHeartCharges > 0) {
+      lvlGain += state.sealedHeartCharges;
+      extraTags.push(`💜封印+${state.sealedHeartCharges}`);
+      state.sealedHeartCharges = 0;
+    }
+    if (inFrenzy && hasRelic('glass_hourglass')) {
+      lvlGain += 3;
+      extraTags.push('⏳沙漏+3');
+    }
+    if (!inFrenzy && hasRelic('iron_nerve') && odds.break >= 20) {
+      lvlGain += 1;
+      extraTags.push('⚡高压+1');
+    }
+    if (inFrenzy && hasRelic('undying_wick') && sword.wickExtensions < 3) {
+      sword.wickExtensions += 1;
+      state.frenzyLeft += 1;
+      extraTags.push('🕯️入神+1次');
+    }
+    if (hasRelic('inspection_stamp')) {
+      sword.flatBonus += 120;
+    }
+
     sword.level += lvlGain;
     sword.greatMult *= gBonus;
-    AudioSFX.clang(1.4);
-    popText = `⭐ 大成功 +${lvlGain}级 (×${gBonus})!`;
+    AudioSFX.clang(1.42);
+    popText = `⭐ 大成功 +${lvlGain}级 (×${gBonus.toFixed(2)})`;
     popColor = '#e9d5ff';
     logCls = 'log-gold';
-    detailMsg = `⭐ 大成功${dblText}，强化至 +${sword.level} 级`;
+    detailMsg = `⭐ 大成功 +${lvlGain} 级${extraTags.length ? `（${extraTags.join(' ')}）` : ''} → +${sword.level}`;
   } else if (outcome === 'success') {
+    sword.successCount += 1;
     let lvlGain = 1;
-    let dblText = '';
-    if (hasRelic('double_anvil') && Math.random() < 0.3) {
+    if (isFirstStrike && hasRelic('first_brand')) {
+      lvlGain += 2;
+      extraTags.push('🔖初锻+2');
+    }
+    if (hasRelic('thrice_crown') && Math.random() < 0.35) {
       lvlGain += 1;
-      dblText = '（双面铁砧再+1级！）';
+      extraTags.push('👑王冠+1');
+    }
+    if (!inFrenzy && hasRelic('iron_nerve') && odds.break >= 20) {
+      lvlGain += 1;
+      extraTags.push('⚡高压+1');
+    }
+    if (hasRelic('inspection_stamp')) {
+      sword.flatBonus += 120;
     }
     sword.level += lvlGain;
     AudioSFX.clang(1.1);
     popText = `✅ 成功 +${lvlGain}级`;
     popColor = '#86efac';
-    detailMsg = `✅ 成功${dblText}，强化至 +${sword.level} 级`;
+    detailMsg = `✅ 成功 +${lvlGain} 级${extraTags.length ? `（${extraTags.join(' ')}）` : ''} → +${sword.level}`;
   } else if (outcome === 'hold') {
     AudioSFX.clang(0.9);
-    popText = '⏸️ 维持（安全）';
-    popColor = '#cbd5e1';
-    logCls = 'log-item';
-    detailMsg = `⏸️ 维持，保持 +${sword.level} 级`;
-    if (hasRelic('patched_apron')) {
-      const tip = Math.round(getEffectiveSwordValue(sword) * 0.15);
-      if (isBossActive()) {
-        state.gold += tip;
-        detailMsg += `（🥋补丁围裙 +${tip} 金币）`;
-      } else {
-        state.altarBonusValue += tip;
-        detailMsg += `（🥋补丁围裙补贴贡台 +${tip} G）`;
-      }
+    let lvlGain = 0;
+    if (hasRelic('sleeping_ember') && Math.random() < 0.7) {
+      lvlGain += 1;
+      sword.level += 1;
+      extraTags.push('🔥沉睡余烬+1级');
     }
+    if (hasRelic('sealed_heart') && state.sealedHeartCharges < 4) {
+      state.sealedHeartCharges += 1;
+      extraTags.push(`💜封印(${state.sealedHeartCharges}/4)`);
+    }
+    if (hasRelic('steady_bellows')) {
+      chargeGain += 1;
+      extraTags.push('🌬️充能+2');
+    }
+    if (hasRelic('patience_stone')) {
+      sword.breakFactor *= 0.88;
+      extraTags.push('🪨碎裂-12%');
+    }
+    if (hasRelic('blind_die')) {
+      sword.blindDieActive = true;
+      extraTags.push('🎲下锤大成功×2.2');
+    }
+    if (!inFrenzy && hasRelic('iron_nerve') && odds.break >= 20) {
+      lvlGain += 1;
+      sword.level += 1;
+      extraTags.push('⚡高压+1');
+    }
+    popText = lvlGain > 0 ? `⏸️ 维持反升 +${lvlGain}级!` : '⏸️ 维持（安全）';
+    popColor = lvlGain > 0 ? '#fde047' : '#cbd5e1';
+    logCls = lvlGain > 0 ? 'log-good' : 'log-item';
+    detailMsg = `⏸️ 维持${extraTags.length ? `（${extraTags.join(' ')}）` : ''} → +${sword.level}`;
   } else if (outcome === 'damage') {
-    sword.level = Math.max(0, sword.level - 1);
-    AudioSFX.clang(0.7);
-    popText = '⬇️ 受损 -1级';
-    popColor = '#fde68a';
-    logCls = 'log-item';
-    detailMsg = `⬇️ 受损，降至 +${sword.level} 级（未碎裂）`;
-    if (hasRelic('cracked_splice')) {
-      sword.breakFactor *= 0.8;
-      detailMsg += '（🩹裂纹护符：碎裂权重 -20%！）';
+    sword.damageCount += 1;
+    AudioSFX.clang(0.72);
+
+    // Unbroken Oath: 70% chance Damage grants +1 level instead of -1!
+    let reversed = false;
+    if (hasRelic('unbroken_oath') && Math.random() < 0.7) {
+      sword.level += 1;
+      reversed = true;
+      extraTags.push('📜不破誓言反升+1');
+    } else {
+      sword.level = Math.max(0, sword.level - 1);
     }
+
+    // Patched Apron: +300G flat value per Damage
     if (hasRelic('patched_apron')) {
-      const tip = Math.round(getEffectiveSwordValue(sword) * 0.15);
-      if (isBossActive()) {
-        state.gold += tip;
-        detailMsg += `（🥋补丁围裙 +${tip} 金币）`;
-      } else {
-        state.altarBonusValue += tip;
-        detailMsg += `（🥋补丁围裙补贴贡台 +${tip} G）`;
-      }
+      sword.flatBonus += 300;
+      extraTags.push('🥋+300G');
     }
+    // Blind Die: next strike Great ×2.2
+    if (hasRelic('blind_die')) {
+      sword.blindDieActive = true;
+      extraTags.push('🎲下锤大成功×2.2');
+    }
+    // Giant's Spine: natural Damage (not self-converted) charges 0..3
+    if (hasRelic('giants_spine') && !convertedBySpine && state.giantsSpineCharges < 3) {
+      state.giantsSpineCharges += 1;
+      extraTags.push(`🦴脊骨(${state.giantsSpineCharges}/3)`);
+    }
+
+    popText = reversed ? '📜 受损反杀 +1级!' : '⬇️ 受损 -1级';
+    popColor = reversed ? '#fde047' : '#fde68a';
+    logCls = reversed ? 'log-gold' : 'log-item';
+    detailMsg = `⬇️ 受损${extraTags.length ? `（${extraTags.join(' ')}）` : ''} → +${sword.level}`;
   }
 
   if (sword.heat > 1) sword.heat -= 1;
 
+  // Frenzy Charging
   if (!inFrenzy) {
-    state.frenzyCharge = Math.min(getFrenzyMax(), state.frenzyCharge + 1);
+    state.frenzyCharge = Math.min(getFrenzyMax(), state.frenzyCharge + chargeGain);
     if (state.frenzyCharge >= getFrenzyMax()) {
       state.frenzyCharge = 0;
       state.frenzyLeft = hasRelic('frenzy_bellows') ? 7 : 5;
-      addLog(`🔥 充能满格！进入【入神 FRENZY】状态（接下来 ${state.frenzyLeft} 次挥锤 0% 碎裂且成功率飙升）！`, 'log-gold');
+      let emberMsg = '';
+      if (hasRelic('ember_heart')) {
+        sword.level += 1;
+        sword.heat = 3;
+        emberMsg = ' ❤️‍🔥【余烬之心】触发：免费 +1 级并恢复白热！';
+      }
+      addLog(`🔥 充能满格！进入【入神 FRENZY】（接下来 ${state.frenzyLeft} 次挥锤 0% 碎裂）！${emberMsg}`, 'log-gold');
     }
   }
 
   checkEvolutionAndBranch(sword, prevForm);
   const effVal = getEffectiveSwordValue(sword);
   spawnFloat(popText, popColor);
-  addLog(`🔨 第 ${sword.strikes} 锤：${detailMsg}，当前估值 ${effVal.toLocaleString()} G。`, logCls);
+  addLog(`🔨 第 ${sword.strikes} 锤：${detailMsg}，当前估值 ${formatGold(effVal)}。`, logCls);
 
   persistProgress();
   render();
 }
 
 function checkEvolutionAndBranch(sword, prevForm) {
-  // Authentic ForgeTax Iron Branching at +6: 50% Citadel / 50% Holy!
   if (sword.family === 'iron' && sword.level >= 6) {
     const branch = Math.random() < 0.5 ? 'citadel' : 'holy';
     sword.family = branch;
@@ -834,7 +1068,7 @@ function startDragonBossFight() {
   const playerHp = 2 + Math.max(1, state.patience);
   state.altarSwords = [];
   state.altarBonusValue = 0;
-  state.phoenixUsedThisCycle = false;
+  state.wireboundUsedThisCycle = false;
   state.materials.iron += 4;
   state.materials.branch += 1;
   state.materials.nail += 1;
@@ -850,7 +1084,7 @@ function startDragonBossFight() {
     staggerThreshold: 25000,
   };
   AudioSFX.roar();
-  addLog(`🔥 最终决战开启！焚金赤龙（100,000 HP）扑向铁匠铺！补给铁坯×4、树枝×1、棺材钉×1与 500 金币，你拥有 ${playerHp} ❤️ 生命！`, 'log-bad');
+  addLog(`🔥 最终决战开启！焚金赤龙（${formatNum(100000)} HP）扑向铁匠铺！补给铁坯×4、树枝×1、棺材钉×1与 500 金币，你拥有 ${playerHp} ❤️ 生命！`, 'log-bad');
   persistProgress(true);
   render();
   playCutscene('boss_intro');
@@ -863,7 +1097,6 @@ function slashDragonWithSword(dmg, swordName, family, level) {
   AudioSFX.slash();
   triggerShake();
 
-  // World Tree +6 heals 1 HP on attack!
   let healMsg = '';
   if (family === 'world_tree' && level >= 6 && boss.playerHp < boss.maxPlayerHp) {
     boss.playerHp += 1;
@@ -872,11 +1105,11 @@ function slashDragonWithSword(dmg, swordName, family, level) {
 
   const staggered = dmg >= boss.staggerThreshold;
   if (staggered) {
-    spawnFloat(`⚔️ 重斩打断！-${dmg.toLocaleString()} HP!`, '#fde047');
-    addLog(`⚔️ 挥出【${swordName}】造成 ${dmg.toLocaleString()} 点巨额伤害，强行打断龙息！${healMsg}`, 'log-gold');
+    spawnFloat(`⚔️ 重斩打断！-${formatNum(dmg)} HP!`, '#fde047');
+    addLog(`⚔️ 挥出【${swordName}】造成 ${formatNum(dmg)} 点巨额伤害，强行打断龙息！${healMsg}`, 'log-gold');
   } else {
-    spawnFloat(`⚔️ 斩击 -${dmg.toLocaleString()} HP`, '#fb923c');
-    addLog(`⚔️ 挥出【${swordName}】对焚金赤龙造成 ${dmg.toLocaleString()} 点伤害（剩余 ${boss.hp.toLocaleString()} HP）。${healMsg}`, 'log-good');
+    spawnFloat(`⚔️ 斩击 -${formatNum(dmg)} HP`, '#fb923c');
+    addLog(`⚔️ 挥出【${swordName}】对焚金赤龙造成 ${formatNum(dmg)} 点伤害（剩余 ${formatNum(boss.hp)} HP）。${healMsg}`, 'log-good');
   }
 
   if (boss.hp <= 0) {
@@ -939,7 +1172,21 @@ function advanceBossTurn(staggered) {
   }
 }
 
-/* ==================== CASHOUT / RACK / SHOP / BELL ==================== */
+/* ==================== CASHOUT / ALTAR RETRIEVAL / RACK / SHOP / BELL ==================== */
+
+function snapshotSword(sword) {
+  return {
+    material: sword.material,
+    family: sword.family,
+    baseValue: sword.baseValue,
+    flatBonus: sword.flatBonus || 0,
+    level: sword.level,
+    greatMult: sword.greatMult,
+    strikes: sword.strikes,
+    damageCount: sword.damageCount || 0,
+    successCount: sword.successCount || 0,
+  };
+}
 
 function sendCurrentToAltarOrSlash() {
   const sword = state.currentSword;
@@ -949,25 +1196,49 @@ function sendCurrentToAltarOrSlash() {
   const form = getSwordForm(sword);
   const fMeta = FAMILY_META[form.family];
   const fullName = `${form.name} +${sword.level}`;
-  const lvl = sword.level;
-  const fam = sword.family;
+  const snap = snapshotSword(sword);
   state.stats.forged += 1;
   state.currentSword = null;
   unlockFormAndRecord(sword, finalValue);
 
   if (bossMode) {
-    slashDragonWithSword(finalValue, fullName, fam, lvl);
+    slashDragonWithSword(finalValue, fullName, snap.family, snap.level);
     return;
   }
 
   state.altarSwords.push({
+    id: Date.now() + Math.random(),
     name: fullName,
     tierLabel: `${fMeta.icon} ${fMeta.name}`,
-    strikes: sword.strikes,
+    strikes: snap.strikes,
     finalValue,
+    rawSword: snap,
   });
   AudioSFX.bell();
-  addLog(`🐉 将【${fullName}】（${finalValue.toLocaleString()} G）摆上了巨龙贡台！`, 'log-gold');
+  addLog(`🐉 将【${fullName}】（${formatGold(finalValue)}）摆上了巨龙贡台！（随时可点「↩取回」放回剑架）`, 'log-gold');
+  persistProgress();
+  render();
+}
+
+// Retrieve weapon from Dragon Altar back onto Weapon Rack!
+function removeAltarToRack(index) {
+  if (isBossActive() || state.gameOver) return;
+  const item = state.altarSwords[index];
+  if (!item) return;
+  if (state.rack.length >= MAX_RACK) {
+    addLog(`⚠️ 暂存剑架已满（${MAX_RACK}/${MAX_RACK}），请先清理剑架再从贡台取回武器！`, 'log-bad');
+    return;
+  }
+  state.altarSwords.splice(index, 1);
+  const raw = item.rawSword || normalizeSword({ baseValue: item.finalValue, level: 0, strikes: item.strikes || 1 });
+  state.rack.push({
+    id: item.id || Date.now() + Math.random(),
+    name: item.name,
+    strikes: item.strikes,
+    rawSword: raw,
+  });
+  AudioSFX.clang(0.95);
+  addLog(`↩️ 已将【${item.name}】从巨龙贡台取回至暂存剑架。`);
   persistProgress();
   render();
 }
@@ -982,8 +1253,8 @@ function sellCurrentForGold() {
   state.currentSword = null;
   unlockFormAndRecord(sword, sellVal);
   AudioSFX.relic();
-  spawnFloat(`💰 +${sellVal.toLocaleString()} 金币`, '#34d399');
-  addLog(`💰 将【${form.name} +${sword.level}】卖给黑市商人，获得 ${sellVal.toLocaleString()} 金币！`, 'log-good');
+  spawnFloat(`💰 +${formatNum(sellVal)} 金币`, '#34d399');
+  addLog(`💰 将【${form.name} +${sword.level}】卖给黑市商人，获得 ${formatGold(sellVal)}！`, 'log-good');
   persistProgress();
   render();
 }
@@ -1001,18 +1272,11 @@ function sendCurrentToRack() {
     id: Date.now() + Math.random(),
     name: `${form.name} +${sword.level}`,
     strikes: sword.strikes,
-    rawSword: {
-      material: sword.material,
-      family: sword.family,
-      baseValue: sword.baseValue,
-      level: sword.level,
-      greatMult: sword.greatMult,
-      strikes: sword.strikes,
-    },
+    rawSword: snapshotSword(sword),
   });
   state.stats.forged += 1;
   state.currentSword = null;
-  addLog(`🗡️ 将【${form.name} +${sword.level}】（${baseVal.toLocaleString()} G）暂存到了剑架。`);
+  addLog(`🗡️ 将【${form.name} +${sword.level}】（${formatGold(baseVal)}）暂存到了剑架。`);
   persistProgress();
   render();
 }
@@ -1033,13 +1297,15 @@ function useRackSword(index) {
   }
 
   state.altarSwords.push({
+    id: item.id || Date.now() + Math.random(),
     name: item.name,
     tierLabel: `${fMeta.icon} ${fMeta.name}`,
     strikes: item.strikes,
     finalValue,
+    rawSword: item.rawSword,
   });
   AudioSFX.bell();
-  addLog(`🐉 将剑架上的【${item.name}】（${finalValue.toLocaleString()} G）摆上了巨龙贡台！`, 'log-gold');
+  addLog(`🐉 将剑架上的【${item.name}】（${formatGold(finalValue)}）摆上了巨龙贡台！`, 'log-gold');
   persistProgress();
   render();
 }
@@ -1051,7 +1317,7 @@ function sellRackSword(index) {
   state.rack.splice(index, 1);
   state.gold += sellVal;
   AudioSFX.relic();
-  addLog(`💰 售出剑架上的【${item.name}】，获得 ${sellVal.toLocaleString()} 金币！`, 'log-good');
+  addLog(`💰 售出剑架上的【${item.name}】，获得 ${formatGold(sellVal)}！`, 'log-good');
   persistProgress();
   render();
 }
@@ -1083,12 +1349,12 @@ function buyRelic(relicId, source, rackIndex = -1) {
     state.shopRelics.push(pick.id);
   }
 
-  if (relicId === 'usury_pact') {
-    state.materials.iron += 2;
-  }
-
   AudioSFX.relic();
-  addLog(`🎰 献祭成功！获得遗物【${relic.icon} ${relic.name}】：${relic.desc}`, 'log-gold');
+  addLog(`🎰 献祭成功！获得【${RARITY_META[relic.rarity].label}】遗物【${relic.icon} ${relic.name}】：${relic.desc}`, 'log-gold');
+  if (hasDawnFusion() && (relicId === 'broken_holy_sword' || relicId === 'dawn_scabbard')) {
+    AudioSFX.evolve();
+    addLog('🌅 史诗合体觉醒：【断圣剑】+【破晓剑鞘】融合成【破晓重铸圣剑】（75% 继承 + 新武器品质 ×1.5）！', 'log-gold');
+  }
   persistProgress(true);
   render();
 }
@@ -1097,13 +1363,13 @@ function refreshShop() {
   if (state.gameOver) return;
   const cost = getRefreshPrice();
   if (state.gold < cost) {
-    addLog(`⚠️ 金币不足！刷新遗物售货机需要 ${cost.toLocaleString()} 金币。`, 'log-bad');
+    addLog(`⚠️ 金币不足！刷新遗物售货机需要 ${formatGold(cost)}。`, 'log-bad');
     return;
   }
   state.gold -= cost;
   rollShopRelics();
   AudioSFX.relic();
-  addLog(`🔄 花费 ${cost.toLocaleString()} 金币刷新了遗物售货机商品。`);
+  addLog(`🔄 花费 ${formatGold(cost)} 刷新了遗物售货机商品。`);
   persistProgress();
   render();
 }
@@ -1122,10 +1388,11 @@ function ringTributeBell() {
   if (total >= quota) {
     const excess = total - quota;
     const clearBonus = 100 * state.cycle;
-    const earnedGold = excess + clearBonus;
+    const royalBonus = hasRelic('royal_change') ? Math.round(quota * 0.25) : 0;
+    const earnedGold = excess + clearBonus + royalBonus;
     state.gold += earnedGold;
     addLog(
-      `🔔 纳贡成功！本轮进贡 ${total.toLocaleString()} G（超额结余 + 周期赏金 = +${earnedGold.toLocaleString()} 金币）！`,
+      `🔔 纳贡成功！本轮进贡 ${formatGold(total)}（超额 + 赏金${royalBonus ? ' + 🪙王室找零' : ''} = +${formatGold(earnedGold)}）！`,
       'log-gold'
     );
 
@@ -1137,21 +1404,20 @@ function ringTributeBell() {
     state.cycle += 1;
     state.altarSwords = [];
     state.altarBonusValue = 0;
-    state.phoenixUsedThisCycle = false;
+    state.wireboundUsedThisCycle = false;
     state.blanksBoughtThisCycle = 0;
-    state.materials.iron += 5 + (hasRelic('usury_pact') ? 2 : 0);
-    // Bonus random special material each cycle!
+    state.materials.iron += 5;
     const specials = ['branch', 'nail', 'fish'];
     const gift = specials[(state.cycle - 2) % specials.length];
     state.materials[gift] += 1;
     rollShopRelics();
     addLog(
-      `📅 进入第 ${state.cycle} 轮！新目标 ${getQuota(state.cycle).toLocaleString()} G，补给铁坯 +${5 + (hasRelic('usury_pact') ? 2 : 0)} 及【${MATERIALS[gift].icon}${MATERIALS[gift].name} ×1】！`,
+      `📅 进入第 ${state.cycle} 轮！新目标 ${formatGold(getQuota(state.cycle))}，补给铁坯 +5 及【${MATERIALS[gift].icon}${MATERIALS[gift].name} ×1】！`,
       'log-good'
     );
   } else {
     state.patience -= 1;
-    addLog(`🐉 贡品不足！（${total.toLocaleString()} G / ${quota.toLocaleString()} G）巨龙喷出怒火，耐心 -1！`, 'log-bad');
+    addLog(`🐉 贡品不足！（${formatGold(total)} / ${formatGold(quota)}）巨龙喷出怒火，耐心 -1！`, 'log-bad');
     if (state.patience <= 0) {
       state.gameOver = true;
       persistProgress(true);
@@ -1161,9 +1427,9 @@ function ringTributeBell() {
     }
     state.altarSwords = [];
     state.altarBonusValue = 0;
-    state.phoenixUsedThisCycle = false;
+    state.wireboundUsedThisCycle = false;
     state.blanksBoughtThisCycle = 0;
-    state.materials.iron = Math.max(state.materials.iron, 5 + (hasRelic('usury_pact') ? 2 : 0));
+    state.materials.iron = Math.max(state.materials.iron, 5);
     addLog(`🔥 巨龙给了你最后的机会：重新挑战第 ${state.cycle} 轮，已补充粗铁坯！`, 'log-bad');
   }
 
@@ -1177,13 +1443,13 @@ function enterEndlessMode() {
   state.cycle += 1;
   state.altarSwords = [];
   state.altarBonusValue = 0;
-  state.phoenixUsedThisCycle = false;
+  state.wireboundUsedThisCycle = false;
   state.blanksBoughtThisCycle = 0;
-  state.materials.iron += 5 + (hasRelic('usury_pact') ? 2 : 0);
+  state.materials.iron += 5;
   state.materials.fish += 1;
   rollShopRelics();
   closeCutscene();
-  addLog(`🔥 进入无尽模式！第 ${state.cycle} 轮目标：${getQuota(state.cycle).toLocaleString()} G，赠送 🐟冰冻咸鱼干 ×1！`, 'log-gold');
+  addLog(`🔥 进入无尽模式！第 ${state.cycle} 轮目标：${formatGold(getQuota(state.cycle))}，赠送 🐟冰冻咸鱼干 ×1！`, 'log-gold');
   persistProgress(true);
   render();
 }
@@ -1286,9 +1552,9 @@ function renderCutsceneSlide() {
     summaryEl.classList.remove('hidden');
     summaryEl.innerHTML = `
       <div>最终到达阶段：<strong>${state.stats.dragonSlain ? '斩龙通关' : `第 ${state.cycle} 轮`}</strong></div>
-      <div>本局最高武器价：<strong class="gold-text">${state.stats.bestThisRun.toLocaleString()} G</strong></div>
+      <div>本局最高武器价：<strong class="gold-text">${formatGold(state.stats.bestThisRun)}</strong></div>
       <div>成功锻造 / 碎裂：<strong>${state.stats.forged} 把 / ${state.stats.shattered} 把</strong></div>
-      <div>图鉴已收录：<strong>${meta.unlocked.length} / ${ALL_WEAPON_FORMS.length} 种</strong></div>
+      <div>收集遗物 / 图鉴：<strong>${state.ownedRelics.length} 件 · ${meta.unlocked.length} / ${ALL_WEAPON_FORMS.length} 种</strong></div>
     `;
     endlessBtn.classList.toggle('hidden', cutsceneState.type !== 'win');
   } else {
@@ -1376,6 +1642,28 @@ function renderAnvilSVG(sword) {
   }
   const form = getSwordForm(sword);
   return renderWeaponArtSVG(form, false);
+}
+
+function getRelicLiveStatus(id) {
+  if (id === 'giants_spine') {
+    return state.giantsSpineCharges >= 3 ? '保碎就绪!' : `充能 ${state.giantsSpineCharges}/3`;
+  }
+  if (id === 'sealed_heart') {
+    return state.sealedHeartCharges > 0 ? `蓄力 +${state.sealedHeartCharges}级` : '0/4';
+  }
+  if (id === 'wirebound_scabbard') {
+    return state.wireboundUsedThisCycle ? '本轮已用' : '本轮可用';
+  }
+  if (id === 'undertaker_ledger') {
+    return `已碎 ${state.stats.shattered} (×${Math.pow(1.12, state.stats.shattered).toFixed(2)})`;
+  }
+  if (id === 'slayer_soul') {
+    return `×${formatNum(Math.pow(1.18, state.ownedRelics.length))}`;
+  }
+  if ((id === 'broken_holy_sword' || id === 'dawn_scabbard') && state.pendingInheritLevel > 0) {
+    return `待继承 +${state.pendingInheritLevel}`;
+  }
+  return '';
 }
 
 function triggerShake() {
@@ -1472,7 +1760,7 @@ function render() {
       ? `无尽第 ${state.cycle} 轮`
       : `第 ${state.cycle} / ${CYCLE_QUOTAS.length} 轮`;
   document.getElementById('ui-blanks').textContent = totalMats;
-  document.getElementById('ui-gold').textContent = `${state.gold.toLocaleString()} G`;
+  document.getElementById('ui-gold').textContent = formatGold(state.gold);
 
   if (bossActive) {
     const b = state.boss;
@@ -1485,13 +1773,13 @@ function render() {
       '❤️'.repeat(Math.max(0, state.patience)) + '🖤'.repeat(Math.max(0, 3 - state.patience));
   }
 
-  document.getElementById('ui-best').textContent = `${meta.bestValue.toLocaleString()} G`;
+  document.getElementById('ui-best').textContent = formatGold(meta.bestValue);
   document.getElementById('ui-codex-count').textContent = meta.unlocked.length;
   document.getElementById('ui-mode-badge').textContent = state.endless ? '无尽模式' : '契约模式';
 
-  // Multi-Material Shop (Left Panel)
+  // Multi-Material Shop
   const ironPrice = getMaterialPrice('iron');
-  document.getElementById('ui-blank-price-inline').textContent = `${ironPrice.toLocaleString()}G`;
+  document.getElementById('ui-blank-price-inline').textContent = `${formatNum(ironPrice)}G`;
   document.getElementById('btn-buy-blank-inline').disabled = state.gold < ironPrice || state.gameOver;
 
   document.getElementById('ui-material-shop').innerHTML = MATERIAL_ORDER.map((id) => {
@@ -1506,14 +1794,14 @@ function render() {
           <div class="mat-shop-trait" title="${m.trait}">${m.trait}</div>
         </div>
         <button class="btn btn-gold btn-xs" ${canAfford ? '' : 'disabled'} onclick="buyMaterial('${id}')">
-          🛒 ${price.toLocaleString()}G
+          🛒 ${formatNum(price)}G
         </button>
       </div>
     `;
   }).join('');
 
   const refreshPrice = getRefreshPrice();
-  document.getElementById('ui-refresh-cost').textContent = `${refreshPrice.toLocaleString()}G`;
+  document.getElementById('ui-refresh-cost').textContent = `${formatNum(refreshPrice)}G`;
   document.getElementById('btn-refresh-shop').disabled = state.gold < refreshPrice || state.gameOver;
 
   // Left Panel: Tribute Mode vs Boss Mode
@@ -1528,54 +1816,61 @@ function render() {
     const b = state.boss;
     const hpPct = Math.max(0, Math.round((b.hp / b.maxHp) * 100));
     document.getElementById('ui-boss-svg').innerHTML = renderBossSVG();
-    document.getElementById('ui-boss-hp-text').textContent = `${b.hp.toLocaleString()} / ${b.maxHp.toLocaleString()}`;
+    document.getElementById('ui-boss-hp-text').textContent = `${formatNum(b.hp)} / ${formatNum(b.maxHp)}`;
     document.getElementById('ui-boss-hp-bar').style.width = `${hpPct}%`;
     document.getElementById('ui-boss-intent').innerHTML =
-      `🔥 蓄力龙息：还剩 <strong>${b.breathIn}</strong> 次行动后喷吐龙焰（单次造成 ≥ ${b.staggerThreshold.toLocaleString()} 伤害可打断！世界树+6斩击回1❤️）`;
-    document.getElementById('ui-mobile-goal').textContent = `🔥 赤龙 HP: ${b.hp.toLocaleString()} (龙息 ${b.breathIn})`;
+      `🔥 蓄力龙息：还剩 <strong>${b.breathIn}</strong> 次行动后喷吐龙焰（单次造成 ≥ ${formatNum(b.staggerThreshold)} 伤害可打断！世界树+6斩击回1❤️）`;
+    document.getElementById('ui-mobile-goal').textContent = `🔥 赤龙 HP: ${formatNum(b.hp)} (龙息 ${b.breathIn})`;
   } else {
     tributePanel.classList.remove('hidden');
     bossPanel.classList.add('hidden');
     const pct = Math.min(100, Math.round((altarTotal / quota) * 100));
-    document.getElementById('ui-altar-value').textContent = `${altarTotal.toLocaleString()} G`;
-    document.getElementById('ui-quota').textContent = `${quota.toLocaleString()} G`;
+    document.getElementById('ui-altar-value').textContent = formatGold(altarTotal);
+    document.getElementById('ui-quota').textContent = formatGold(quota);
     document.getElementById('ui-quota-bar').style.width = `${pct}%`;
 
     const statusEl = document.getElementById('ui-quota-status');
     if (altarTotal >= quota) {
-      statusEl.textContent = `✅ 已达标！（超额 ${(altarTotal - quota).toLocaleString()} G 将转为金币）`;
+      statusEl.textContent = `✅ 已达标！（超额 ${formatGold(altarTotal - quota)} 将转为金币）`;
       statusEl.className = 'progress-caption safe-text';
     } else {
-      statusEl.textContent = `还差 ${(quota - altarTotal).toLocaleString()} G 达标`;
+      statusEl.textContent = `还差 ${formatGold(quota - altarTotal)} 达标`;
       statusEl.className = 'progress-caption';
     }
 
     document.getElementById('ui-mobile-goal').textContent =
       altarTotal >= quota
-        ? `✅ 贡台已达标 (${altarTotal.toLocaleString()}/${quota.toLocaleString()}G)`
-        : `🐉 贡台: ${altarTotal.toLocaleString()} / ${quota.toLocaleString()} G`;
+        ? `✅ 贡台达标 (${formatNum(altarTotal)}/${formatNum(quota)}G)`
+        : `🐉 贡台: ${formatNum(altarTotal)} / ${formatNum(quota)} G`;
 
     const altarList = document.getElementById('ui-altar-list');
     if (state.altarSwords.length === 0 && state.altarBonusValue === 0) {
       altarList.innerHTML = '<div class="empty-hint">贡台空空如也，快把锻好的武器放上来吧</div>';
     } else {
-      let html = state.altarSwords.map((s) => `
-        <div class="sword-mini-card">
-          <div class="sword-mini-info">
-            <span class="sword-mini-name">${s.name}</span>
-            <span class="sword-mini-meta">${s.strikes} 锤 · ${s.tierLabel}</span>
+      const rackFull = state.rack.length >= MAX_RACK;
+      let html = state.altarSwords.map((s, idx) => {
+        const liveVal = s.rawSword ? getEffectiveSwordValue(s.rawSword, true, false) : s.finalValue;
+        return `
+          <div class="sword-mini-card">
+            <div class="sword-mini-info">
+              <span class="sword-mini-name">${s.name}</span>
+              <span class="sword-mini-meta">${s.strikes} 锤 · ${s.tierLabel}</span>
+            </div>
+            <div class="altar-card-right">
+              <span class="sword-mini-val">${formatGold(liveVal)}</span>
+              <button class="btn btn-ghost btn-xs" ${rackFull ? 'disabled title="剑架已满(3/3)"' : 'title="取回至暂存剑架"'} onclick="removeAltarToRack(${idx})">↩取回</button>
+            </div>
           </div>
-          <span class="sword-mini-val">${s.finalValue.toLocaleString()} G</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
       if (state.altarBonusValue > 0) {
         html += `
           <div class="sword-mini-card">
             <div class="sword-mini-info">
-              <span class="sword-mini-name">♻️ 补贴与废铁折算</span>
-              <span class="sword-mini-meta">遗物被动收益</span>
+              <span class="sword-mini-name">🧺 废铁回收折算</span>
+              <span class="sword-mini-meta">灰筛等遗物被动收益</span>
             </div>
-            <span class="sword-mini-val">+${state.altarBonusValue.toLocaleString()} G</span>
+            <span class="sword-mini-val">+${formatGold(state.altarBonusValue)}</span>
           </div>
         `;
       }
@@ -1597,7 +1892,7 @@ function render() {
         <div class="sword-mini-card">
           <div class="sword-mini-info">
             <span class="sword-mini-name">${item.name}</span>
-            <span class="sword-mini-meta">${item.strikes} 锤 · ${val.toLocaleString()} G</span>
+            <span class="sword-mini-meta">${item.strikes} 锤 · ${formatGold(val)}</span>
           </div>
           <div class="rack-card-actions">
             <button class="btn ${actionCls} btn-xs" onclick="useRackSword(${idx})">${actionLabel}</button>
@@ -1608,7 +1903,7 @@ function render() {
     }).join('');
   }
 
-  // Center Forge
+  // Center Forge & Active Engine Badges
   const sword = state.currentSword;
   const stage = document.getElementById('anvil-stage');
   const frenzyBanner = document.getElementById('ui-frenzy-banner');
@@ -1630,6 +1925,25 @@ function render() {
     shieldBadge.classList.add('hidden');
   }
 
+  // Render active engine badges on the top-left of the anvil stage
+  const pills = [];
+  if (hasRelic('giants_spine')) {
+    pills.push(`<span class="engine-pill ${state.giantsSpineCharges >= 3 ? 'ready' : ''}">🦴脊骨 ${state.giantsSpineCharges}/3</span>`);
+  }
+  if (hasRelic('sealed_heart') && state.sealedHeartCharges > 0) {
+    pills.push(`<span class="engine-pill ready">💜封印 +${state.sealedHeartCharges}级</span>`);
+  }
+  if (sword && sword.blindDieActive && hasRelic('blind_die')) {
+    pills.push('<span class="engine-pill ready">🎲大成功×2.2</span>');
+  }
+  if (state.pendingInheritLevel > 0) {
+    pills.push(`<span class="engine-pill ready">${state.pendingInheritFusion ? '🌅重铸' : '🗡️继承'} +${state.pendingInheritLevel}</span>`);
+  }
+  if (sword && hasRelic('phoenix_ash') && !sword.phoenixUsed) {
+    pills.push('<span class="engine-pill">🪶凤凰保碎</span>');
+  }
+  document.getElementById('ui-engine-badges').innerHTML = pills.join('');
+
   document.getElementById('ui-sword-svg').innerHTML = renderAnvilSVG(sword);
 
   const barEl = document.getElementById('ui-odds-bar');
@@ -1638,7 +1952,6 @@ function render() {
   const btnToAltar = document.getElementById('btn-to-altar');
 
   if (!sword) {
-    // Auto-select available material if current selection is 0
     if ((state.materials[state.selectedMaterial] || 0) <= 0) {
       const avail = MATERIAL_ORDER.find((id) => (state.materials[id] || 0) > 0);
       if (avail) state.selectedMaterial = avail;
@@ -1659,7 +1972,6 @@ function render() {
     barEl.innerHTML = '<div class="odds-seg seg-hold" style="width:100%; opacity:0.25"></div>';
     gridEl.innerHTML = '<span class="empty-hint" style="grid-column: 1 / -1">选择下方胚料投入熔炉后，实时显示 5 项锤击精确概率</span>';
 
-    // Render Material Picker
     document.getElementById('ui-material-picker').innerHTML = MATERIAL_ORDER.map((id) => {
       const m = MATERIALS[id];
       const stock = state.materials[id] || 0;
@@ -1688,7 +2000,7 @@ function render() {
 
     document.getElementById('ui-sword-tier').textContent = `${fMeta.icon} ${fMeta.name} · 形态 +${form.minLevel}`;
     document.getElementById('ui-sword-name').textContent = `${form.name} +${sword.level}`;
-    document.getElementById('ui-sword-value').textContent = `${effVal.toLocaleString()} G`;
+    document.getElementById('ui-sword-value').textContent = formatGold(effVal);
     document.getElementById('ui-sword-level').textContent = `+${sword.level}`;
     document.getElementById('ui-strikes').textContent = sword.strikes;
     document.getElementById('ui-heat-label').textContent =
@@ -1702,7 +2014,6 @@ function render() {
 
     safeSumEl.textContent = `不碎 ${safePct.toFixed(1)}% · 升阶 ${(odds.great + odds.success).toFixed(1)}%`;
 
-    // Left (Loss/Break) -> Right (Great Success)
     barEl.innerHTML = `
       <div class="odds-seg seg-break" style="width:${odds.break}%" title="碎裂 ${odds.break.toFixed(1)}%"></div>
       <div class="odds-seg seg-damage" style="width:${odds.damage}%" title="受损 ${odds.damage.toFixed(1)}%"></div>
@@ -1711,9 +2022,10 @@ function render() {
       <div class="odds-seg seg-great" style="width:${odds.great}%" title="大成功 ${odds.great.toFixed(1)}%"></div>
     `;
 
+    const greatMultLabel = (1.35 + (hasRelic('golden_nail') ? 0.25 : 0)).toFixed(2);
     gridEl.innerHTML = OUTCOME_META.map((m) => {
       const valPct = odds[m.key];
-      const subText = m.key === 'great' && hasRelic('crit_hammer') ? '+2级 · ×1.6' : m.sub;
+      const subText = m.key === 'great' ? `+2级 · ×${greatMultLabel}` : m.sub;
       return `
         <div class="odds-card ${m.cls} ${valPct < 0.05 ? 'oc-zero' : ''}">
           <span class="odds-label">${m.icon} ${m.name}</span>
@@ -1730,7 +2042,7 @@ function render() {
     document.getElementById('ui-reheat-sub').textContent = sword.reheatLeft > 0 ? '本武器可用 1 次' : '已用完';
 
     if (bossActive) {
-      btnToAltar.textContent = `⚔️ 斩龙 (${combatVal.toLocaleString()})`;
+      btnToAltar.textContent = `⚔️ 斩龙 (${formatNum(combatVal)})`;
       btnToAltar.className = 'btn btn-boss-slash';
     } else {
       btnToAltar.textContent = '🐉 摆上贡台';
@@ -1754,16 +2066,19 @@ function render() {
   }
   pipsEl.innerHTML = pipsHtml;
 
-  // Shop Relics
+  // Shop Relics (with Rarity & Archetype Badges)
   const shopList = document.getElementById('ui-shop-list');
   const currentVal = sword && sword.strikes > 0 ? getEffectiveSwordValue(sword, false) : 0;
   let affordableRelicCount = 0;
 
   if (state.shopRelics.length === 0) {
-    shopList.innerHTML = '<div class="empty-hint">你已经买空了全部遗物！</div>';
+    shopList.innerHTML = '<div class="empty-hint">你已经集齐全部 42 件遗物！</div>';
   } else {
     shopList.innerHTML = state.shopRelics.map((id) => {
       const r = RELICS.find((x) => x.id === id);
+      if (!r) return '';
+      const rar = RARITY_META[r.rarity];
+      const arch = RELIC_ARCHETYPES[r.archetype];
       const cost = getRelicCost(r);
       const canBuyCurrent = currentVal >= cost;
       const affordableRackIdx = state.rack.findIndex((item) => getEffectiveSwordValue(item.rawSword, false) >= cost);
@@ -1771,11 +2086,12 @@ function render() {
       if (canBuyCurrent || canBuyRack) affordableRelicCount += 1;
 
       return `
-        <div class="relic-card ${canBuyCurrent || canBuyRack ? 'affordable' : ''}">
+        <div class="relic-card rarity-${r.rarity} ${canBuyCurrent || canBuyRack ? 'affordable' : ''}">
           <div class="relic-head">
-            <span class="relic-name">${r.icon} ${r.name}</span>
-            <span class="relic-cost">需武器 ≥ ${cost} G</span>
+            <span class="relic-name">${r.icon} ${r.name}<span class="rarity-tag" style="color:${rar.color};background:${rar.bg};border:1px solid ${rar.border}">${rar.label}</span></span>
+            <span class="relic-cost">≥ ${formatGold(cost)}</span>
           </div>
+          <div class="relic-arch-tag">${arch.icon} ${arch.label} · ${r.en}</div>
           <div class="relic-desc">${r.desc}</div>
           <div class="relic-buy-row">
             <button class="btn btn-purple btn-xs" ${canBuyCurrent ? '' : 'disabled'} onclick="buyRelic('${r.id}', 'current')">
@@ -1788,17 +2104,26 @@ function render() {
     }).join('');
   }
 
-  // Owned Relics
-  document.getElementById('ui-owned-count').textContent = `${state.ownedRelics.length} 件`;
+  // Owned Relics & Fusion Banner
+  document.getElementById('ui-owned-count').textContent = `${state.ownedRelics.length} / ${RELICS.length} 件`;
+  document.getElementById('ui-fusion-banner').classList.toggle('hidden', !hasDawnFusion());
+
   const ownedEl = document.getElementById('ui-owned-relics');
   if (state.ownedRelics.length === 0) {
-    ownedEl.innerHTML = '<div class="empty-hint">暂无遗物，试着用一把高价武器去换取强力被动吧！</div>';
+    ownedEl.innerHTML = '<div class="empty-hint">暂无遗物，试着用一把高价武器去换取强力构筑引擎吧！</div>';
   } else {
     ownedEl.innerHTML = state.ownedRelics.map((id) => {
       const r = RELICS.find((x) => x.id === id);
+      if (!r) return '';
+      const rar = RARITY_META[r.rarity];
+      const liveTag = getRelicLiveStatus(r.id);
       return `
-        <div class="owned-relic-item">
-          <div class="relic-name">${r.icon} ${r.name}</div>
+        <div class="owned-relic-item rarity-${r.rarity}">
+          <div class="relic-name">
+            ${r.icon} ${r.name}
+            <span class="rarity-tag" style="color:${rar.color};background:${rar.bg}">${rar.label}</span>
+            ${liveTag ? `<span class="relic-live-tag">${liveTag}</span>` : ''}
+          </div>
           <div class="relic-desc">${r.desc}</div>
         </div>
       `;
@@ -1861,7 +2186,6 @@ document.getElementById('btn-cs-skip').addEventListener('click', skipCutscene);
 document.getElementById('btn-cs-endless').addEventListener('click', enterEndlessMode);
 document.getElementById('cs-text').addEventListener('click', finishTypingImmediately);
 
-// Save Modal Buttons
 document.getElementById('btn-member-login').addEventListener('click', () => {
   if (window.HubMember) window.HubMember.openModal('login');
 });
@@ -1889,7 +2213,6 @@ document.getElementById('btn-local-clear').addEventListener('click', () => {
   }
 });
 
-// Mobile Tabs
 document.querySelectorAll('.mobile-tab').forEach((btn) => {
   btn.addEventListener('click', () => setMobileTab(btn.getAttribute('data-tab')));
 });
