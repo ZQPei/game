@@ -850,7 +850,6 @@ function strikeSword() {
     }
 
     addLog(msg, 'log-bad');
-    if (isBossActive()) advanceBossTurn(false);
     persistProgress();
     render();
     return;
@@ -1062,114 +1061,10 @@ function checkEvolutionAndBranch(sword, prevForm) {
   }
 }
 
-/* ==================== FINAL DRAGON BOSS BATTLE ==================== */
+/* ==================== FINAL DRAGON BOSS DUEL HOOKS ==================== */
 
 function startDragonBossFight() {
-  const playerHp = 2 + Math.max(1, state.patience);
-  state.altarSwords = [];
-  state.altarBonusValue = 0;
-  state.wireboundUsedThisCycle = false;
-  state.materials.iron += 4;
-  state.materials.branch += 1;
-  state.materials.nail += 1;
-  state.gold += 500;
-  state.blanksBoughtThisCycle = 0;
-  state.boss = {
-    active: true,
-    maxHp: 100000,
-    hp: 100000,
-    breathIn: 2,
-    playerHp,
-    maxPlayerHp: playerHp,
-    staggerThreshold: 25000,
-  };
-  AudioSFX.roar();
-  addLog(`🔥 最终决战开启！焚金赤龙（${formatNum(100000)} HP）扑向铁匠铺！补给铁坯×4、树枝×1、棺材钉×1与 500 金币，你拥有 ${playerHp} ❤️ 生命！`, 'log-bad');
-  persistProgress(true);
-  render();
-  playCutscene('boss_intro');
-}
-
-function slashDragonWithSword(dmg, swordName, family, level) {
-  if (!isBossActive() || state.gameOver) return;
-  const boss = state.boss;
-  boss.hp = Math.max(0, boss.hp - dmg);
-  AudioSFX.slash();
-  triggerShake();
-
-  let healMsg = '';
-  if (family === 'world_tree' && level >= 6 && boss.playerHp < boss.maxPlayerHp) {
-    boss.playerHp += 1;
-    healMsg = ' 🌿 世界树生机回复 +1 ❤️！';
-  }
-
-  const staggered = dmg >= boss.staggerThreshold;
-  if (staggered) {
-    spawnFloat(`⚔️ 重斩打断！-${formatNum(dmg)} HP!`, '#fde047');
-    addLog(`⚔️ 挥出【${swordName}】造成 ${formatNum(dmg)} 点巨额伤害，强行打断龙息！${healMsg}`, 'log-gold');
-  } else {
-    spawnFloat(`⚔️ 斩击 -${formatNum(dmg)} HP`, '#fb923c');
-    addLog(`⚔️ 挥出【${swordName}】对焚金赤龙造成 ${formatNum(dmg)} 点伤害（剩余 ${formatNum(boss.hp)} HP）。${healMsg}`, 'log-good');
-  }
-
-  if (boss.hp <= 0) {
-    boss.active = false;
-    state.stats.dragonSlain = true;
-    AudioSFX.bell();
-    addLog('🏆 焚金赤龙轰然倒下！你用亲手锻造的神兵终结了它的暴政！', 'log-gold');
-    if (window.HubMember) {
-      void window.HubMember.awardPoints({
-        game: CLOUD_GAME_SLUG,
-        delta: 25,
-        reason: '斩杀焚金赤龙通关',
-        dedupKey: `forgetax-win-${new Date().toISOString().slice(0, 10)}`,
-      });
-    }
-    persistProgress(true);
-    render();
-    playCutscene('win');
-    return;
-  }
-
-  advanceBossTurn(staggered);
-  persistProgress(true);
-  render();
-}
-
-function advanceBossTurn(staggered) {
-  const boss = state.boss;
-  if (!boss || !boss.active) return;
-
-  if (staggered) {
-    boss.breathIn = 2;
-    return;
-  }
-
-  boss.breathIn -= 1;
-  if (boss.breathIn <= 0) {
-    boss.playerHp -= 1;
-    boss.breathIn = 2;
-    AudioSFX.roar();
-    spawnFloat('🔥 巨龙吐息！生命 -1 ❤️', '#ef4444');
-    addLog(`🔥 焚金赤龙喷出毁灭龙息！你的生命值降至 ${boss.playerHp} / ${boss.maxPlayerHp} ❤️！`, 'log-bad');
-    if (boss.playerHp <= 0) {
-      boss.active = false;
-      state.gameOver = true;
-      persistProgress(true);
-      render();
-      playCutscene('lose');
-      return;
-    }
-  }
-
-  if (getTotalMaterials() <= 0 && !state.currentSword && state.rack.length === 0 && state.gold < getMaterialPrice('iron')) {
-    boss.active = false;
-    state.gameOver = true;
-    addLog('💀 胚料与金币彻底耗尽，你已无兵可挥……', 'log-bad');
-    persistProgress(true);
-    render();
-    playCutscene('lose');
-  }
+  startInteractiveDragonDuel(false);
 }
 
 /* ==================== CASHOUT / ALTAR RETRIEVAL / RACK / SHOP / BELL ==================== */
@@ -1202,7 +1097,7 @@ function sendCurrentToAltarOrSlash() {
   unlockFormAndRecord(sword, finalValue);
 
   if (bossMode) {
-    slashDragonWithSword(finalValue, fullName, snap.family, snap.level);
+    bringForgedWeaponToDuel(snap);
     return;
   }
 
@@ -1292,7 +1187,7 @@ function useRackSword(index) {
   unlockFormAndRecord(item.rawSword, finalValue);
 
   if (bossMode) {
-    slashDragonWithSword(finalValue, item.name, item.rawSword.family, item.rawSword.level);
+    bringForgedWeaponToDuel(item.rawSword);
     return;
   }
 
@@ -1819,8 +1714,8 @@ function render() {
     document.getElementById('ui-boss-hp-text').textContent = `${formatNum(b.hp)} / ${formatNum(b.maxHp)}`;
     document.getElementById('ui-boss-hp-bar').style.width = `${hpPct}%`;
     document.getElementById('ui-boss-intent').innerHTML =
-      `🔥 蓄力龙息：还剩 <strong>${b.breathIn}</strong> 次行动后喷吐龙焰（单次造成 ≥ ${formatNum(b.staggerThreshold)} 伤害可打断！世界树+6斩击回1❤️）`;
-    document.getElementById('ui-mobile-goal').textContent = `🔥 赤龙 HP: ${formatNum(b.hp)} (龙息 ${b.breathIn})`;
+      `战地急锻中（库存决战神兵 ${b.arsenal ? b.arsenal.length : 0} 把）——锻好后点击「⚔️ 带入决斗场」即可继续激战！`;
+    document.getElementById('ui-mobile-goal').textContent = `🔥 赤龙 HP: ${formatNum(b.hp)} (回合 ${b.turn || 1})`;
   } else {
     tributePanel.classList.remove('hidden');
     bossPanel.classList.add('hidden');
@@ -1828,6 +1723,14 @@ function render() {
     document.getElementById('ui-altar-value').textContent = formatGold(altarTotal);
     document.getElementById('ui-quota').textContent = formatGold(quota);
     document.getElementById('ui-quota-bar').style.width = `${pct}%`;
+
+    // Show Early Dragon Duel Challenge button once player has a decent weapon or reached Cycle 2+
+    const hasStrongWeapon = state.altarSwords.length > 0 || state.rack.length > 0 || state.cycle >= 2;
+    const earlyBtn = document.getElementById('btn-early-duel');
+    if (earlyBtn) {
+      earlyBtn.classList.toggle('hidden', state.endless || state.gameOver || !hasStrongWeapon);
+      earlyBtn.disabled = !!state.currentSword;
+    }
 
     const statusEl = document.getElementById('ui-quota-status');
     if (altarTotal >= quota) {
@@ -2042,7 +1945,7 @@ function render() {
     document.getElementById('ui-reheat-sub').textContent = sword.reheatLeft > 0 ? '本武器可用 1 次' : '已用完';
 
     if (bossActive) {
-      btnToAltar.textContent = `⚔️ 斩龙 (${formatNum(combatVal)})`;
+      btnToAltar.textContent = `⚔️ 带入决斗 (${formatNum(combatVal)})`;
       btnToAltar.className = 'btn btn-boss-slash';
     } else {
       btnToAltar.textContent = '🐉 摆上贡台';
@@ -2170,6 +2073,17 @@ document.getElementById('btn-to-altar').addEventListener('click', sendCurrentToA
 document.getElementById('btn-sell-gold').addEventListener('click', sellCurrentForGold);
 document.getElementById('btn-to-rack').addEventListener('click', sendCurrentToRack);
 document.getElementById('btn-ring-bell').addEventListener('click', ringTributeBell);
+document.getElementById('btn-early-duel').addEventListener('click', () => {
+  if (confirm('确定携带当前贡台与剑架上的所有神兵，提前向焚金赤龙发起最终决斗吗？')) {
+    startInteractiveDragonDuel(true);
+  }
+});
+document.getElementById('btn-return-duel').addEventListener('click', openDuelArena);
+document.getElementById('btn-duel-forge').addEventListener('click', minimizeDuelToForge);
+document.getElementById('btn-duel-slash').addEventListener('click', duelActionSlash);
+document.getElementById('btn-duel-guard').addEventListener('click', duelActionGuard);
+document.getElementById('btn-duel-hammer').addEventListener('click', duelActionHammerBreak);
+document.getElementById('btn-duel-ult').addEventListener('click', duelActionUltimate);
 document.getElementById('btn-buy-blank-inline').addEventListener('click', () => buyMaterial('iron'));
 document.getElementById('btn-refresh-shop').addEventListener('click', refreshShop);
 document.getElementById('btn-restart').addEventListener('click', () => {
@@ -2264,6 +2178,9 @@ window.addEventListener('keydown', (e) => {
   if (existing && (existing.state.cycle > 1 || existing.state.stats.forged > 0 || existing.state.currentSword || existing.state.boss)) {
     state = createInitialState();
     applySavePayload(existing, '本地');
+    if (isBossActive() && state.boss.duelOpen) {
+      openDuelArena();
+    }
   } else {
     startNewRun();
     playCutscene('intro');

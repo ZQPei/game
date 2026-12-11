@@ -560,9 +560,17 @@ body {
   margin-bottom: 3px;
 }
 
+.sword-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
 .sword-title-wrap h2 {
   font-size: 19px;
   font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sword-value-box {
@@ -578,6 +586,10 @@ body {
 
 .anvil-stage {
   position: relative;
+  height: 174px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   background: radial-gradient(circle at 50% 60%, #311d18 0%, #151117 75%);
   border: 1px solid var(--border);
   border-radius: 13px;
@@ -604,15 +616,27 @@ body {
   100% { transform: translate(0, 0); }
 }
 
+/* Absolute-positioned so toggling Frenzy NEVER shifts buttons below! */
 .frenzy-banner {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 6;
+  width: max-content;
+  max-width: calc(100% - 24px);
   background: linear-gradient(90deg, #ea580c, #f59e0b, #ea580c);
   color: #1c0c02;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 900;
   text-align: center;
-  padding: 4px 8px;
-  border-radius: 7px;
-  margin-bottom: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.55);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .shield-badge {
@@ -1120,6 +1144,10 @@ body {
     padding: 11px;
   }
 
+  .anvil-stage {
+    height: 144px;
+  }
+
   .sword-canvas {
     height: 92px;
   }
@@ -1360,6 +1388,273 @@ body {
   flex-direction: column;
   gap: 5px;
   font-size: 13px;
+}
+
+/* Interactive Dragon Duel Arena Overlay */
+.duel-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+  background: radial-gradient(circle at 50% 25%, rgba(69, 15, 18, 0.96), rgba(9, 6, 12, 0.98));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  overflow-y: auto;
+}
+
+.duel-card {
+  width: 100%;
+  max-width: 900px;
+  background: #161018;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.8), 0 0 40px rgba(239, 68, 68, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.duel-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 8px;
+}
+
+.duel-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.duel-title-wrap h2 {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fef3c7;
+}
+
+.duel-stage {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.duel-combatant {
+  position: relative;
+  background: radial-gradient(circle at 50% 55%, #261822, #120d15);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  overflow: hidden;
+}
+
+.duel-dragon {
+  border-color: rgba(239, 68, 68, 0.45);
+  background: radial-gradient(circle at 50% 55%, #341317, #130b10);
+}
+
+.duel-vs {
+  align-self: center;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--fire);
+  text-shadow: 0 0 14px rgba(255, 107, 43, 0.5);
+}
+
+.duel-name-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13px;
+}
+
+.duel-hp-track {
+  height: 12px;
+  margin-bottom: 2px;
+}
+
+.hero-hp-fill {
+  background: linear-gradient(90deg, #10b981, #4ade80);
+}
+
+.duel-hp-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.duel-dragon-tags {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-height: 20px;
+}
+
+.duel-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.tag-armor { background: rgba(251, 191, 36, 0.2); color: #fde68a; border: 1px solid rgba(251, 191, 36, 0.5); }
+.tag-vuln  { background: rgba(249, 115, 22, 0.24); color: #fed7aa; border: 1px solid rgba(249, 115, 22, 0.6); }
+.tag-stun  { background: rgba(192, 132, 252, 0.25); color: #f3e8ff; border: 1px solid rgba(192, 132, 252, 0.65); }
+
+.duel-art-box {
+  height: 106px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.duel-weapon-label {
+  font-size: 11px;
+  color: #fde68a;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.duel-intent-box {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #fecaca;
+}
+
+.duel-intent-box.intent-breath {
+  background: rgba(220, 38, 38, 0.24);
+  border-color: #ef4444;
+  color: #fef08a;
+}
+
+.duel-intent-box.intent-scales {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+.duel-intent-box.intent-stunned {
+  background: rgba(168, 85, 247, 0.2);
+  border-color: #c084fc;
+  color: #f3e8ff;
+}
+
+.duel-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.duel-arsenal-wrap {
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.duel-arsenal-head {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+.duel-arsenal-list {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+.duel-weapon-chip {
+  flex: 0 0 auto;
+  background: #17131a;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 6px 10px;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.duel-weapon-chip.active {
+  border-color: var(--gold);
+  background: rgba(245, 185, 66, 0.16);
+}
+
+.dw-name { font-size: 12px; font-weight: 800; }
+.dw-meta { font-size: 10px; color: var(--muted); }
+
+.duel-log-box {
+  background: #110d14;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 7px 10px;
+  height: 82px;
+  overflow-y: auto;
+}
+
+.duel-float {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  font-size: 20px;
+  font-weight: 900;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+  animation: floatUp 0.95s ease-out forwards;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+.duel-hit {
+  animation: duelHit 0.35s ease;
+}
+
+.duel-shake {
+  animation: hitShake 0.25s ease;
+}
+
+@keyframes duelHit {
+  0% { filter: brightness(1); transform: translateX(0); }
+  25% { filter: brightness(2.2); transform: translateX(-8px); }
+  55% { filter: brightness(1.4); transform: translateX(8px); }
+  100% { filter: brightness(1); transform: translateX(0); }
+}
+
+@media (max-width: 760px) {
+  .duel-stage {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .duel-vs {
+    display: none;
+  }
+  .duel-art-box {
+    height: 76px;
+  }
+  .duel-actions {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
 
 /* Cinematic Storybook Cutscene Overlay */

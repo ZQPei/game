@@ -87,14 +87,17 @@
             <button class="btn btn-gold btn-block btn-lg" id="btn-ring-bell">
               🔔 敲响纳贡铃（提交本轮）
             </button>
+            <button class="btn btn-boss-slash btn-block btn-sm hidden" id="btn-early-duel" style="margin-top:8px;">
+              ⚔️ 提前向焚金赤龙宣战（进入决斗场）
+            </button>
           </div>
         </div>
 
-        <!-- Final Dragon Boss Mode (replaces Tribute Altar after Cycle 7) -->
+        <!-- Final Dragon Boss Mode (shown while Field Forging) -->
         <div id="panel-boss-mode" class="hidden">
           <div class="panel-header">
-            <h2>🔥 最终决战 · 焚金赤龙</h2>
-            <span class="badge boss-badge">BOSS 战</span>
+            <h2>🔥 决战进行中 · 焚金赤龙</h2>
+            <span class="badge boss-badge">战地急锻</span>
           </div>
 
           <div class="boss-box">
@@ -107,11 +110,11 @@
               <div class="progress-fill boss-hp-fill" id="ui-boss-hp-bar" style="width: 100%"></div>
             </div>
             <div class="boss-intent" id="ui-boss-intent">
-              🔥 蓄力龙息：还剩 <strong>2</strong> 次行动后喷吐龙焰（单次造成 ≥ 25,000 伤害可打断！）
+              巨龙正在决斗场等你重返战场！
             </div>
-            <div class="boss-tips">
-              用铁砧锻出神兵直接「⚔️ 挥剑斩龙」，或用剑架上的剑发动斩击；若铁坯不足可用金币紧急购买！
-            </div>
+            <button class="btn btn-boss-slash btn-block btn-lg" id="btn-return-duel">
+              ⚔️ 立即返回决斗场！
+            </button>
           </div>
         </div>
 
@@ -368,6 +371,76 @@
     </div>
   </div>
 
+  <!-- Interactive Dragon Duel Arena Overlay -->
+  <div class="duel-overlay hidden" id="duel-overlay">
+    <div class="duel-card">
+      <div class="duel-topbar">
+        <div class="duel-title-wrap">
+          <span class="badge boss-badge">最终决战</span>
+          <h2>⚔️ 焚金赤龙决斗场</h2>
+          <span class="badge" id="duel-turn-badge">第 1 回合</span>
+        </div>
+        <button class="btn btn-heat btn-xs" id="btn-duel-forge" title="暂时回到铁砧现场再锻一把新武器带回决斗场">
+          🔥 战地急锻
+        </button>
+      </div>
+
+      <!-- Visual Side-by-Side Battle Stage -->
+      <div class="duel-stage">
+        <div class="duel-combatant duel-hero" id="duel-hero-side">
+          <div class="duel-name-row">
+            <strong>🛡️ 铁匠（你）</strong>
+            <span class="muted-label" id="duel-rage-text">⚡▫️▫️ (1/3)</span>
+          </div>
+          <div class="progress-track duel-hp-track">
+            <div class="progress-fill hero-hp-fill" id="duel-hero-hp-bar" style="width:100%"></div>
+          </div>
+          <div class="duel-hp-sub" id="duel-hero-hp-text">❤️❤️❤️❤️ (4/4)</div>
+          <div class="duel-art-box" id="duel-hero-art"></div>
+          <div class="duel-weapon-label" id="duel-hero-weapon-label">当前手持：-</div>
+        </div>
+
+        <div class="duel-vs">VS</div>
+
+        <div class="duel-combatant duel-dragon" id="duel-dragon-side">
+          <div class="duel-name-row">
+            <strong>🐉 焚金赤龙</strong>
+            <strong class="danger-text" id="duel-boss-hp-text">100,000 / 100,000</strong>
+          </div>
+          <div class="progress-track duel-hp-track">
+            <div class="progress-fill boss-hp-fill" id="duel-boss-hp-bar" style="width:100%"></div>
+          </div>
+          <div class="duel-dragon-tags" id="duel-dragon-tags"></div>
+          <div class="duel-art-box" id="duel-dragon-art"></div>
+        </div>
+      </div>
+
+      <!-- Telegraphed Dragon Intent -->
+      <div class="duel-intent-box" id="duel-intent-box"></div>
+
+      <!-- 4 Tactical Combat Buttons -->
+      <div class="duel-actions">
+        <button class="btn btn-fire btn-lg" id="btn-duel-slash">⚔️ 挥剑斩击</button>
+        <button class="btn btn-emerald btn-lg" id="btn-duel-guard">🛡️ 格挡反击</button>
+        <button class="btn btn-heat btn-lg" id="btn-duel-hammer">🔨 战锤破甲</button>
+        <button class="btn btn-boss-slash btn-lg" id="btn-duel-ult">💥 必杀投剑</button>
+      </div>
+
+      <!-- Arsenal Switcher -->
+      <div class="duel-arsenal-wrap">
+        <div class="duel-arsenal-head">
+          <span>🗡️ 决战武器库（点击切换手持神兵）</span>
+        </div>
+        <div class="duel-arsenal-list" id="duel-arsenal-list"></div>
+      </div>
+
+      <!-- Duel Combat Log -->
+      <div class="duel-log-box">
+        <div class="log-list" id="duel-log"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- Cinematic Storybook Cutscene Overlay (Opening & Endings) -->
   <div class="cutscene-overlay hidden" id="cutscene-overlay">
     <div class="cutscene-card">
@@ -401,6 +474,7 @@
   <script src="scenes.js"></script>
   <script src="weapons.js"></script>
   <script src="relics.js"></script>
+  <script src="duel.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
