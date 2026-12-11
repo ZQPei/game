@@ -164,9 +164,6 @@
         <!-- Sword Visual Stage -->
         <div class="anvil-stage" id="anvil-stage">
           <div class="floating-layer" id="floating-layer"></div>
-          <div class="frenzy-banner hidden" id="ui-frenzy-banner">
-            🔥 入神状态 FRENZY！剩余 <span id="ui-frenzy-left">0</span> 次无损暴击！
-          </div>
           <div class="shield-badge hidden" id="ui-shield-badge">
             🛡️ 护盾 ×<span id="ui-shield-count">0</span>
           </div>
@@ -182,10 +179,10 @@
           </div>
         </div>
 
-        <!-- Frenzy Bar -->
-        <div class="frenzy-meter-wrap">
-          <div class="frenzy-label-row">
-            <span>⚡ 入神充能（满格触发零碎裂暴击）</span>
+        <!-- Frenzy Bar (in-place status row: 0px shift & zero overlap!) -->
+        <div class="frenzy-meter-wrap" id="ui-frenzy-wrap">
+          <div class="frenzy-label-row" id="ui-frenzy-row">
+            <span id="ui-frenzy-label">⚡ 入神充能（满格触发零碎裂暴击）</span>
             <span id="ui-frenzy-text">0 / 10</span>
           </div>
           <div class="frenzy-pips" id="ui-frenzy-pips"></div>

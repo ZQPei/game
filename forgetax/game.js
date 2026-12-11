@@ -1815,17 +1815,9 @@ function render() {
   // Center Forge & Active Engine Badges
   const sword = state.currentSword;
   const stage = document.getElementById('anvil-stage');
-  const frenzyBanner = document.getElementById('ui-frenzy-banner');
   const shieldBadge = document.getElementById('ui-shield-badge');
 
-  if (state.frenzyLeft > 0) {
-    stage.classList.add('frenzy-active');
-    frenzyBanner.classList.remove('hidden');
-    document.getElementById('ui-frenzy-left').textContent = state.frenzyLeft;
-  } else {
-    stage.classList.remove('frenzy-active');
-    frenzyBanner.classList.add('hidden');
-  }
+  stage.classList.toggle('frenzy-active', state.frenzyLeft > 0);
 
   if (sword && sword.shields > 0) {
     shieldBadge.classList.remove('hidden');
@@ -1963,10 +1955,19 @@ function render() {
     document.getElementById('btn-to-rack').disabled = sword.strikes === 0 || state.rack.length >= MAX_RACK;
   }
 
-  // Frenzy Pips
+  // Frenzy Pips (in-place status transformation: 0px shift & zero overlap)
   const fMax = getFrenzyMax();
-  document.getElementById('ui-frenzy-text').textContent =
-    state.frenzyLeft > 0 ? `入神中 (${state.frenzyLeft})` : `${state.frenzyCharge} / ${fMax}`;
+  const frenzyRow = document.getElementById('ui-frenzy-row');
+  const frenzyLabel = document.getElementById('ui-frenzy-label');
+  if (state.frenzyLeft > 0) {
+    frenzyRow.classList.add('frenzy-active');
+    frenzyLabel.textContent = '🔥 入神状态 FRENZY！无损暴击生效中';
+    document.getElementById('ui-frenzy-text').textContent = `剩余 ${state.frenzyLeft} 次`;
+  } else {
+    frenzyRow.classList.remove('frenzy-active');
+    frenzyLabel.textContent = '⚡ 入神充能（满格触发零碎裂暴击）';
+    document.getElementById('ui-frenzy-text').textContent = `${state.frenzyCharge} / ${fMax}`;
+  }
   const pipsEl = document.getElementById('ui-frenzy-pips');
   let pipsHtml = '';
   for (let i = 0; i < fMax; i++) {
