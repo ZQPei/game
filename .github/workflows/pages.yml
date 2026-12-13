@@ -168,8 +168,11 @@ jobs:
           install -m 644 index.html public/index.html
           install -m 644 admin.html public/admin.html
           install -m 644 member-sdk.js public/member-sdk.js
+          install -m 644 manifest.webmanifest public/manifest.webmanifest
+          install -m 644 sw.js public/sw.js
           install -m 644 assets/*.webp public/assets/
           install -m 644 assets/*.svg public/assets/
+          install -m 644 assets/*.png public/assets/
           git -C sources/mota archive HEAD | tar -x -C public/mota
           install -m 644 sources/saltline/index.html public/saltline/index.html
           git -C sources/splendor-pokemon archive HEAD:dist | tar -x -C public/splendor-pokemon

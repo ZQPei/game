@@ -5,7 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="在浏览器里玩胡闹运动会（Magical Athlete）、派对大乱斗、星渊牌局、24 层魔塔、Saltline、璀璨宝石宝可梦、余烬防线、墨韵江湖、阿瓦隆、狼人杀、谁是卧底、五子棋和骗子酒馆。">
   <title>桌游小馆 · Board & Brew</title>
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="桌游小馆">
   <meta name="theme-color" content="#2f6549">
   <script>
     const themeStorageKey = "play-hub-theme";
@@ -465,6 +472,14 @@
           quickLangBtn.textContent = activeLang === "en" ? "中" : "EN";
           quickLangBtn.title = activeLang === "en" ? "切换为简体中文" : "Switch to English";
         }
+        const quickAppBtnEl = document.getElementById("quick-app-btn");
+        if (quickAppBtnEl) {
+          quickAppBtnEl.title = activeLang === "en" ? "Add to Home Screen / Install App" : "添加到桌面 / 安装为 App";
+        }
+        const appModalCloseEl = document.getElementById("hub-app-modal-close");
+        if (appModalCloseEl) {
+          appModalCloseEl.textContent = activeLang === "en" ? "Got it" : "知道了";
+        }
         syncQuickThemeBtn();
         try { localStorage.setItem(langStorageKey, activeLang); } catch {}
         renderMemberPillRef();
@@ -712,6 +727,169 @@
         if (new URLSearchParams(location.search).get("shop") === "1") {
           window.HubMember.openModal("shop");
         }
+      }
+
+      // PWA "App" one-click install & already-installed detection
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {});
+        });
+      }
+
+      const PWA_INSTALLED_KEY = "board_brew_pwa_installed_v1";
+      let deferredInstallPrompt = null;
+      const appBtn = document.getElementById("quick-app-btn");
+      const appModal = document.getElementById("hub-app-modal");
+      const appModalTitle = document.getElementById("hub-app-modal-title");
+      const appModalBody = document.getElementById("hub-app-modal-body");
+      const appModalClose = document.getElementById("hub-app-modal-close");
+
+      function getAppBrandName() {
+        return activeLang === "en" ? "Board & Brew" : "桌游小馆";
+      }
+      function showAppModal(title, html) {
+        if (!appModal) return;
+        appModalTitle.textContent = title;
+        appModalBody.innerHTML = html;
+        appModal.classList.add("open");
+      }
+      function closeAppModal() {
+        if (appModal) appModal.classList.remove("open");
+      }
+      if (appModalClose) appModalClose.addEventListener("click", closeAppModal);
+      if (appModal) {
+        appModal.addEventListener("click", (e) => {
+          if (e.target === appModal) closeAppModal();
+        });
+      }
+
+      function isRunningStandalone() {
+        return (
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.navigator.standalone === true
+        );
+      }
+
+      if (isRunningStandalone()) {
+        try { localStorage.setItem(PWA_INSTALLED_KEY, "1"); } catch {}
+      }
+
+      window.addEventListener("beforeinstallprompt", (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        try { localStorage.removeItem(PWA_INSTALLED_KEY); } catch {}
+      });
+
+      window.addEventListener("appinstalled", () => {
+        deferredInstallPrompt = null;
+        try { localStorage.setItem(PWA_INSTALLED_KEY, "1"); } catch {}
+        const brand = getAppBrandName();
+        showAppModal(
+          activeLang === "en" ? "Installed" : "已添加到桌面",
+          activeLang === "en"
+            ? `<strong>${brand}</strong> has been added to your device. You can now launch it directly from your desktop or home screen.`
+            : `已成功将 <strong>${brand}</strong> 添加到桌面，之后可直接点击桌面图标像独立 App 一样打开。`
+        );
+      });
+
+      async function checkAlreadyInstalled() {
+        if (isRunningStandalone()) return "standalone";
+        if (navigator.getInstalledRelatedApps) {
+          try {
+            const related = await navigator.getInstalledRelatedApps();
+            if (related && related.length > 0) {
+              try { localStorage.setItem(PWA_INSTALLED_KEY, "1"); } catch {}
+              return "related";
+            }
+          } catch {}
+        }
+        try {
+          if (!deferredInstallPrompt && localStorage.getItem(PWA_INSTALLED_KEY) === "1") {
+            return "remembered";
+          }
+        } catch {}
+        return "";
+      }
+
+      if (appBtn) {
+        appBtn.addEventListener("click", async () => {
+          const isEn = activeLang === "en";
+          const brand = getAppBrandName();
+
+          if (deferredInstallPrompt) {
+            try {
+              deferredInstallPrompt.prompt();
+              const choice = await deferredInstallPrompt.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                deferredInstallPrompt = null;
+                try { localStorage.setItem(PWA_INSTALLED_KEY, "1"); } catch {}
+              }
+              return;
+            } catch {}
+          }
+
+          const installedState = await checkAlreadyInstalled();
+          if (installedState === "standalone") {
+            showAppModal(
+              isEn ? "Already Added" : "已经添加过了",
+              isEn
+                ? `You are currently using <strong>${brand}</strong> in standalone App mode.`
+                : `你当前就已经在桌面 App 模式下使用 <strong>${brand}</strong> 啦，无需重复添加。`
+            );
+            return;
+          }
+          if (installedState === "related" || installedState === "remembered") {
+            showAppModal(
+              isEn ? "Already Added" : "已经添加过了",
+              isEn
+                ? `<strong>${brand}</strong> appears to be already installed on this device — you can open it directly from your home screen or desktop.<br><br><span class="hub-app-modal-hint">If you uninstalled it earlier, you can re-add it from your browser menu.</span>`
+                : `你已经将 <strong>${brand}</strong> 添加到桌面/主屏幕过了，直接点桌面图标即可打开。<br><br><span class="hub-app-modal-hint">如果之前手动删掉了图标，可通过浏览器菜单重新添加。</span>`
+            );
+            return;
+          }
+
+          const ua = navigator.userAgent || "";
+          const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+          const isInApp = /MicroMessenger|Lark|Feishu|Weibo|QQ\//i.test(ua);
+          const isSafari = /Safari/i.test(ua) && !/Chrome|CriOS|Edg|FxiOS/i.test(ua);
+
+          if (isIOS && isInApp) {
+            showAppModal(
+              isEn ? "Open in Safari First" : "请先在 Safari 中打开",
+              isEn
+                ? `In-app browsers do not support adding to the Home Screen.<br>1. Tap <strong>···</strong> at top-right → <strong>Open in Safari</strong><br>2. Tap the <strong>Share</strong> icon → <strong>Add to Home Screen</strong>`
+                : `当前为应用内浏览器，无法直接添加到桌面：<br>1. 点右上角 <strong>···</strong> 选择「<strong>在 Safari 中打开</strong>」<br>2. 再点底部 <strong>分享按钮</strong> →「<strong>添加到主屏幕</strong>」`
+            );
+            return;
+          }
+
+          if (isIOS) {
+            showAppModal(
+              isEn ? "Add to Home Screen" : "添加到 iPhone 主屏幕",
+              isEn
+                ? `iOS Safari does not allow one-click installation from web pages. Just 2 quick taps:<br>1. Tap the <strong>Share (⎋)</strong> button at the bottom of Safari<br>2. Tap <strong>Add to Home Screen</strong> → <strong>Add</strong>`
+                : `由于苹果系统限制，iOS Safari 无法由网页一键静默添加，只需两步：<br>1. 点击 Safari 底部中间的 <strong>分享图标（⎋）</strong><br>2. 下滑点击「<strong>添加到主屏幕</strong>」→ 右上角「<strong>添加</strong>」`
+            );
+            return;
+          }
+
+          if (isSafari) {
+            showAppModal(
+              isEn ? "Add to Dock" : "添加到桌面 / 程序坞",
+              isEn
+                ? `In Safari's top menu bar, click <strong>File</strong> → <strong>Add to Dock</strong> to use <strong>${brand}</strong> like a standalone Mac app.`
+                : `在 macOS Safari 顶部菜单栏点击「<strong>文件</strong>」→「<strong>添加到程序坞</strong>」，即可像独立 App 一样打开 <strong>${brand}</strong>。`
+            );
+            return;
+          }
+
+          showAppModal(
+            isEn ? "Install App" : "添加到桌面",
+            isEn
+              ? `Click the <strong>Install</strong> icon on the right side of your browser address bar, or open the browser menu → <strong>Install ${brand}</strong>.`
+              : `点击浏览器地址栏右侧的「<strong>安装</strong>」图标，或在浏览器右上角菜单中选择「<strong>安装 ${brand} / 添加到桌面</strong>」即可。`
+          );
+        });
       }
     });
   </script>
@@ -1715,6 +1893,90 @@
       gap: .25rem .65rem;
     }
 
+    /* Eye-catching warm gold App install pill */
+    .app-install-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .32rem;
+      min-height: 32px;
+      padding: .2rem .76rem;
+      border: 1px solid rgba(254, 240, 138, 0.85);
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      color: #14281d;
+      font: inherit;
+      font-size: .8rem;
+      font-weight: 800;
+      letter-spacing: .01em;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(245, 158, 11, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.48);
+      transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
+      flex-shrink: 0;
+    }
+    .app-install-btn svg { width: 13.5px; height: 13.5px; display: block; flex-shrink: 0; }
+    .app-install-btn:hover {
+      filter: brightness(1.06);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.46), inset 0 1px 0 rgba(255, 255, 255, 0.58);
+    }
+    .app-install-btn:active { transform: translateY(0); }
+    .app-install-btn:focus-visible { outline: 2px solid #fef08a; outline-offset: 2px; }
+
+    /* PWA Install Guide Modal */
+    .hub-app-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(12, 24, 18, 0.58);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .hub-app-modal-backdrop.open { display: flex; }
+    .hub-app-modal {
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      color: inherit;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 22px 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+    }
+    .hub-app-modal h3 {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+    .hub-app-modal-body {
+      font-size: .88rem;
+      line-height: 1.65;
+      color: var(--muted);
+    }
+    .hub-app-modal-body strong { color: light-dark(#1a2820, #f2f6f0); }
+    .hub-app-modal-hint { font-size: .78rem; opacity: .82; }
+    .hub-app-modal-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+    }
+    .hub-app-modal-btn {
+      padding: .42rem 1.05rem;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 100%);
+      color: #14281d;
+      font: inherit;
+      font-size: .84rem;
+      font-weight: 750;
+      cursor: pointer;
+    }
+    .hub-app-modal-btn:hover { filter: brightness(1.05); }
+
     /* Compact minimal icon buttons next to user pill */
     .top-icon-btn {
       display: inline-grid;
@@ -1768,12 +2030,15 @@
       font-size: .78rem;
     }
     @media (max-width: 38.99rem) {
-      .header-actions { gap: .32rem; }
+      .site-titles { flex-direction: column; align-items: flex-start; gap: .06rem; }
+      .header-actions { gap: .3rem; }
+      .app-install-btn { min-height: 28px; padding: .16rem .56rem; font-size: .74rem; gap: .24rem; }
+      .app-install-btn svg { width: 12px; height: 12px; }
       .top-icon-btn { width: 28px; height: 28px; font-size: .66rem; }
       .top-icon-btn svg { width: 13.5px; height: 13.5px; }
-      .member-pill { min-height: 30px; padding: .16rem .6rem .16rem .24rem; font-size: .76rem; gap: .3rem; }
-      .member-name { max-width: 72px; }
-      .member-guest-dot { width: 21px; height: 21px; font-size: .7rem; }
+      .member-pill { min-height: 28px; padding: .14rem .56rem .14rem .22rem; font-size: .75rem; gap: .28rem; }
+      .member-name { max-width: 68px; }
+      .member-guest-dot { width: 20px; height: 20px; font-size: .68rem; }
       .online-inline { font-size: .74rem; }
     }
 
@@ -1793,6 +2058,10 @@
         </div>
       </div>
       <div class="header-actions">
+        <button class="app-install-btn" id="quick-app-btn" type="button" title="添加到桌面 / 安装为 App">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span>App</span>
+        </button>
         <button class="top-icon-btn" id="quick-theme-btn" type="button" aria-label="切换明暗主题" title="切换深色模式"></button>
         <button class="top-icon-btn" id="quick-lang-btn" type="button" aria-label="切换中英文" title="Switch to English">EN</button>
         <button class="member-pill" id="hub-member-btn" type="button" title="游客模式 · 点击进入个人中心">
@@ -2325,5 +2594,15 @@
       </nav>
     </footer>
   </main>
+
+  <div class="hub-app-modal-backdrop" id="hub-app-modal" role="dialog" aria-modal="true" aria-labelledby="hub-app-modal-title">
+    <div class="hub-app-modal">
+      <h3 id="hub-app-modal-title"></h3>
+      <div class="hub-app-modal-body" id="hub-app-modal-body"></div>
+      <div class="hub-app-modal-actions">
+        <button type="button" class="hub-app-modal-btn" id="hub-app-modal-close">知道了</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

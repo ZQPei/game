@@ -1,0 +1,38 @@
+{
+  "id": "/",
+  "name": "桌游小馆 · Board & Brew",
+  "short_name": "桌游小馆",
+  "description": "打开浏览器即可和好友联机或单人畅玩桌游与精品小游戏",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b382a",
+  "theme_color": "#2f6549",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://board.zqlab.top/manifest.webmanifest"
+    }
+  ],
+  "prefer_related_applications": false
+}
