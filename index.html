@@ -6,6 +6,8 @@
   <meta name="description" content="在浏览器里玩胡闹运动会（Magical Athlete）、派对大乱斗、星渊牌局、24 层魔塔、Saltline、璀璨宝石宝可梦、余烬防线、墨韵江湖、阿瓦隆、狼人杀、谁是卧底、五子棋和骗子酒馆。">
   <title>桌游小馆 · Board & Brew</title>
   <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://hub-api.zqlab.top" crossorigin>
+  <link rel="preconnect" href="https://avalon-api.zqlab.top" crossorigin>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=2">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png?v=2">
@@ -891,9 +893,30 @@
           );
         });
       }
+
+      // Warm sub-game HTML on hover / touchstart for faster game launches
+      const warmedGames = new Set();
+      function warmGameHref(href) {
+        if (!href || warmedGames.has(href)) return;
+        warmedGames.add(href);
+        try {
+          const link = document.createElement("link");
+          link.rel = "prefetch";
+          link.href = href;
+          document.head.appendChild(link);
+        } catch {}
+      }
+      document.addEventListener("pointerenter", (ev) => {
+        const a = ev.target && ev.target.closest && ev.target.closest("a.game[href], a.featured-slide[href]");
+        if (a) warmGameHref(a.getAttribute("href"));
+      }, true);
+      document.addEventListener("touchstart", (ev) => {
+        const a = ev.target && ev.target.closest && ev.target.closest("a.game[href], a.featured-slide[href]");
+        if (a) warmGameHref(a.getAttribute("href"));
+      }, { passive: true, capture: true });
     });
   </script>
-  <script src="./member-sdk.js?v=6"></script>
+  <script src="./member-sdk.js?v=6" defer></script>
   <style>
     :root {
       color-scheme: light dark;
@@ -2088,7 +2111,7 @@
           <ul class="featured-track" id="featured-track">
             <li data-slug="forgetax">
               <a class="featured-slide" href="forgetax/">
-                <img class="featured-slide-ambient" src="assets/forgetax.webp" width="800" height="500" alt="" aria-hidden="true">
+                <img class="featured-slide-ambient" src="assets/forgetax.webp" width="800" height="500" alt="" aria-hidden="true" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2103,14 +2126,14 @@
                 </div>
                 <div class="featured-slide-media">
                   <div class="featured-art-frame">
-                    <img class="featured-art-img" src="assets/forgetax.webp" width="800" height="500" alt="铸剑纳贡 · ForgeTax 2D">
+                    <img class="featured-art-img" src="assets/forgetax.webp" width="800" height="500" alt="铸剑纳贡 · ForgeTax 2D" fetchpriority="high" decoding="async">
                   </div>
                 </div>
               </a>
             </li>
             <li data-slug="castle-combo">
               <a class="featured-slide" href="castle-combo/">
-                <img class="featured-slide-ambient" src="assets/castle-combo.webp" width="800" height="500" alt="" aria-hidden="true">
+                <img class="featured-slide-ambient" src="assets/castle-combo.webp" width="800" height="500" alt="" aria-hidden="true" loading="lazy" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2126,14 +2149,14 @@
                 </div>
                 <div class="featured-slide-media">
                   <div class="featured-art-frame">
-                    <img class="featured-art-img" src="assets/castle-combo.webp" width="800" height="500" alt="城堡嘉年华 · Castle Combo">
+                    <img class="featured-art-img" src="assets/castle-combo.webp" width="800" height="500" alt="城堡嘉年华 · Castle Combo" loading="lazy" decoding="async">
                   </div>
                 </div>
               </a>
             </li>
             <li data-slug="splendor">
               <a class="featured-slide" href="splendor/">
-                <img class="featured-slide-ambient" src="assets/splendor.webp" width="800" height="500" alt="" aria-hidden="true">
+                <img class="featured-slide-ambient" src="assets/splendor.webp" width="800" height="500" alt="" aria-hidden="true" loading="lazy" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2149,14 +2172,14 @@
                 </div>
                 <div class="featured-slide-media">
                   <div class="featured-art-frame">
-                    <img class="featured-art-img" src="assets/splendor.webp" width="800" height="500" alt="璀璨宝石 · 原版">
+                    <img class="featured-art-img" src="assets/splendor.webp" width="800" height="500" alt="璀璨宝石 · 原版" loading="lazy" decoding="async">
                   </div>
                 </div>
               </a>
             </li>
             <li data-slug="splendor-pokemon">
               <a class="featured-slide" href="splendor-pokemon/">
-                <img class="featured-slide-ambient" src="assets/splendor-pokemon.webp" width="800" height="500" alt="" aria-hidden="true">
+                <img class="featured-slide-ambient" src="assets/splendor-pokemon.webp" width="800" height="500" alt="" aria-hidden="true" loading="lazy" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2172,14 +2195,14 @@
                 </div>
                 <div class="featured-slide-media">
                   <div class="featured-art-frame">
-                    <img class="featured-art-img" src="assets/splendor-pokemon.webp" width="800" height="500" alt="璀璨宝石 · 宝可梦">
+                    <img class="featured-art-img" src="assets/splendor-pokemon.webp" width="800" height="500" alt="璀璨宝石 · 宝可梦" loading="lazy" decoding="async">
                   </div>
                 </div>
               </a>
             </li>
             <li data-slug="brass-birmingham">
               <a class="featured-slide" href="brass-birmingham/">
-                <img class="featured-slide-ambient" src="assets/brass-birmingham.webp" width="800" height="500" alt="" aria-hidden="true">
+                <img class="featured-slide-ambient" src="assets/brass-birmingham.webp" width="800" height="500" alt="" aria-hidden="true" loading="lazy" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2195,14 +2218,14 @@
                 </div>
                 <div class="featured-slide-media">
                   <div class="featured-art-frame">
-                    <img class="featured-art-img" src="assets/brass-birmingham.webp" width="800" height="500" alt="工业革命：伯明翰">
+                    <img class="featured-art-img" src="assets/brass-birmingham.webp" width="800" height="500" alt="工业革命：伯明翰" loading="lazy" decoding="async">
                   </div>
                 </div>
               </a>
             </li>
             <li data-slug="avalon">
               <a class="featured-slide" href="avalon/">
-                <img class="featured-slide-ambient" src="assets/avalon.webp" width="800" height="500" alt="" aria-hidden="true">
+                <img class="featured-slide-ambient" src="assets/avalon.webp" width="800" height="500" alt="" aria-hidden="true" loading="lazy" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2217,7 +2240,7 @@
                 </div>
                 <div class="featured-slide-media">
                   <div class="featured-art-frame">
-                    <img class="featured-art-img" src="assets/avalon.webp" width="800" height="500" alt="阿瓦隆">
+                    <img class="featured-art-img" src="assets/avalon.webp" width="800" height="500" alt="阿瓦隆" loading="lazy" decoding="async">
                   </div>
                 </div>
               </a>
@@ -2226,27 +2249,27 @@
         </div>
         <div class="featured-tabs" role="tablist" aria-label="推荐游戏切换">
           <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="forgetax">
-            <img src="assets/forgetax.webp" alt="">
+            <img src="assets/forgetax.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">铸剑纳贡</span>
           </button>
           <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="castle-combo">
-            <img src="assets/castle-combo.webp" alt="">
+            <img src="assets/castle-combo.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">城堡嘉年华</span>
           </button>
           <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="splendor">
-            <img src="assets/splendor.webp" alt="">
+            <img src="assets/splendor.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">璀璨宝石 · 原版</span>
           </button>
           <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="splendor-pokemon">
-            <img src="assets/splendor-pokemon.webp" alt="">
+            <img src="assets/splendor-pokemon.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">璀璨宝石 · 宝可梦</span>
           </button>
           <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="4" data-slug="brass-birmingham">
-            <img src="assets/brass-birmingham.webp" alt="">
+            <img src="assets/brass-birmingham.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">工业革命：伯明翰</span>
           </button>
           <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="5" data-slug="avalon">
-            <img src="assets/avalon.webp" alt="">
+            <img src="assets/avalon.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">阿瓦隆</span>
           </button>
         </div>
@@ -2324,7 +2347,7 @@
           <ul class="games" id="games-list" data-view="cards">
       <li data-modes="online single strategy">
         <a class="game" href="brass-birmingham/">
-          <img src="assets/brass-birmingham.webp" width="800" height="500" alt="">
+          <img src="assets/brass-birmingham.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>工业革命：伯明翰</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2338,7 +2361,7 @@
       </li>
       <li data-modes="online single strategy">
         <a class="game" href="brass-lancashire/">
-          <img src="assets/brass-lancashire.webp" width="800" height="500" alt="">
+          <img src="assets/brass-lancashire.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>工业革命：兰开夏</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2352,7 +2375,7 @@
       </li>
       <li data-modes="online single strategy">
         <a class="game" href="brass-pittsburgh/">
-          <img src="assets/brass-pittsburgh.webp" width="800" height="500" alt="">
+          <img src="assets/brass-pittsburgh.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>工业时代：匹兹堡</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2366,7 +2389,7 @@
       </li>
       <li data-modes="online single party">
         <a class="game" href="magical-athlete/">
-          <img src="assets/magical-athlete.webp" width="800" height="500" alt="">
+          <img src="assets/magical-athlete.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>胡闹运动会</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2380,7 +2403,7 @@
       </li>
       <li data-modes="online single party adventure">
         <a class="game" href="chaos-sports/">
-          <img src="assets/chaos-sports.webp" width="800" height="500" alt="">
+          <img src="assets/chaos-sports.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>派对大乱斗</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2394,7 +2417,7 @@
       </li>
       <li data-modes="online party deduction">
         <a class="game" href="avalon/">
-          <img src="assets/avalon.webp" width="800" height="500" alt="">
+          <img src="assets/avalon.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>阿瓦隆</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2407,7 +2430,7 @@
       </li>
       <li data-modes="online party deduction">
         <a class="game" href="werewolf/">
-          <img src="assets/werewolf.webp" width="800" height="500" alt="">
+          <img src="assets/werewolf.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>狼人杀</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2420,7 +2443,7 @@
       </li>
       <li data-modes="online party deduction">
         <a class="game" href="undercover/">
-          <img src="assets/undercover.webp" width="800" height="500" alt="">
+          <img src="assets/undercover.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>谁是卧底</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2433,7 +2456,7 @@
       </li>
       <li data-modes="online single party deduction card">
         <a class="game" href="liars-bar/">
-          <img src="assets/liars-bar.webp" width="800" height="500" alt="">
+          <img src="assets/liars-bar.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>骗子酒馆</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2447,7 +2470,7 @@
       </li>
       <li data-modes="online single strategy">
         <a class="game" href="gomoku/">
-          <img src="assets/gomoku.webp" width="800" height="500" alt="">
+          <img src="assets/gomoku.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>五子棋</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2461,7 +2484,7 @@
       </li>
       <li data-modes="online single strategy card">
         <a class="game" href="splendor-pokemon/">
-          <img src="assets/splendor-pokemon.webp" width="800" height="500" alt="">
+          <img src="assets/splendor-pokemon.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>璀璨宝石 · 宝可梦</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2475,7 +2498,7 @@
       </li>
       <li data-modes="online single strategy card">
         <a class="game" href="castle-combo/">
-          <img src="assets/castle-combo.webp" width="800" height="500" alt="">
+          <img src="assets/castle-combo.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>城堡嘉年华 · Castle Combo</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2489,7 +2512,7 @@
       </li>
       <li data-modes="online single strategy card">
         <a class="game" href="splendor/">
-          <img src="assets/splendor.webp" width="800" height="500" alt="">
+          <img src="assets/splendor.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>璀璨宝石 · 原版</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2503,7 +2526,7 @@
       </li>
       <li data-modes="single card">
         <a class="game" href="astral-deck/">
-          <img src="assets/astral-deck.webp" width="800" height="500" alt="">
+          <img src="assets/astral-deck.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>星渊牌局</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2516,7 +2539,7 @@
       </li>
       <li data-modes="single card">
         <a class="game" href="forgetax/">
-          <img src="assets/forgetax.webp" width="800" height="500" alt="">
+          <img src="assets/forgetax.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>铸剑纳贡 · ForgeTax 2D</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2529,7 +2552,7 @@
       </li>
       <li data-modes="single adventure">
         <a class="game" href="ink-jianghu/">
-          <img src="assets/ink-jianghu.webp" width="800" height="500" alt="">
+          <img src="assets/ink-jianghu.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>墨韵江湖</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2542,7 +2565,7 @@
       </li>
       <li data-modes="single strategy adventure">
         <a class="game" href="mota/">
-          <img src="assets/mota.webp" width="800" height="500" alt="">
+          <img src="assets/mota.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>24 层魔塔</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2555,7 +2578,7 @@
       </li>
       <li data-modes="single adventure">
         <a class="game" href="ember-front/">
-          <img src="assets/ember-front.webp" width="800" height="500" alt="">
+          <img src="assets/ember-front.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>余烬防线</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">
@@ -2568,7 +2591,7 @@
       </li>
       <li data-modes="single strategy adventure">
         <a class="game" href="saltline/">
-          <img src="assets/saltline.webp" width="800" height="500" alt="">
+          <img src="assets/saltline.webp" width="800" height="500" alt="" loading="lazy" decoding="async">
           <div class="game-info">
             <div class="game-heading"><h2>Saltline</h2><span class="arrow" aria-hidden="true">→</span></div>
             <div class="game-tags">

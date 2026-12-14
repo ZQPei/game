@@ -1,4 +1,4 @@
-const CACHE_NAME = "board-brew-static-v2";
+const CACHE_NAME = "board-brew-static-v3";
 const STATIC_ASSETS = [
   "./manifest.webmanifest",
   "./assets/logo.svg",
@@ -28,15 +28,50 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  const p = url.pathname.toLowerCase();
+
+  // 1. Cache-first for static cover artwork, icons, and fonts
   if (
-    url.pathname.endsWith("/manifest.webmanifest") ||
-    url.pathname.endsWith("/assets/logo.svg") ||
-    url.pathname.endsWith("/assets/icon-192.png") ||
-    url.pathname.endsWith("/assets/icon-512.png") ||
-    url.pathname.endsWith("/assets/apple-touch-icon.png")
+    p.includes("/assets/") &&
+    /\.(webp|png|jpe?g|svg|ico|woff2?|avif)$/i.test(p)
   ) {
     event.respondWith(
-      caches.match(req).then((cached) => cached || fetch(req))
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+            return res;
+          });
+        })
+      )
+    );
+    return;
+  }
+
+  // 2. Stale-while-revalidate for hub homepage, manifest, and member SDK
+  const isHubShell =
+    p === "/" ||
+    p === "/index.html" ||
+    p === "/game/" ||
+    p === "/game/index.html" ||
+    p.endsWith("/member-sdk.js") ||
+    p.endsWith("/manifest.webmanifest");
+
+  if (isHubShell) {
+    event.respondWith(
+      caches.open(CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          const networkPromise = fetch(req)
+            .then((res) => {
+              if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+              return res;
+            })
+            .catch(() => cached);
+          return cached || networkPromise;
+        })
+      )
     );
   }
 });
