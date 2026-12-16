@@ -2,6 +2,8 @@
 
 [打开桌游小馆](https://zqlab.top/game/)
 
+[泊车练习场 · Parking Lab](https://zqlab.top/game/parking-lab/) 支持 12 款车型、三视角教学、自由练习与 12 个计时关卡，按车型在浏览器中独立保存成绩。工作流从 [ZQPei/parking-lab](https://github.com/ZQPei/parking-lab) 的 `main` 分支获取静态资源。
+
 本仓库维护目录页和 GitHub Pages 部署流程。24 层魔塔的源码在 [ZQPei/mota](https://github.com/ZQPei/mota)，发布到 [游戏页面](https://zqpei.github.io/game/mota/)。
 
 [Saltline](https://zqpei.github.io/game/saltline/) 是 Felix Rieseberg 用 Claude Fable 5.2 制作的游戏。发布流程使用 [第三方源码镜像](https://github.com/realcodebear/saltline-fable-5.2) 的固定提交。原作的开源授权尚未确认。 [原作页面](https://claude.ai/artifact/BGY1SztrAYcJQHSsnHHGmp)

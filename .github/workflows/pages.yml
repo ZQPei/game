@@ -146,6 +146,13 @@ jobs:
           ref: main
           path: sources/brass-pittsburgh
           persist-credentials: false
+      - name: Check out Parking Lab
+        uses: actions/checkout@v6
+        with:
+          repository: ZQPei/parking-lab
+          ref: main
+          path: sources/parking-lab
+          persist-credentials: false
       - name: Assemble site
         shell: bash
         env:
@@ -192,6 +199,18 @@ jobs:
           git -C sources/brass-pittsburgh archive HEAD:dist | tar -x -C public/brass-pittsburgh
           git -C sources/magical-athlete archive HEAD:dist | tar -x -C public/magical-athlete
           cp -R forgetax/. public/forgetax/
+          # Use .js for module MIME compatibility on Pages and the board proxy.
+          mkdir -p public/parking-lab
+          cp -R sources/parking-lab/{style.css,wheel.svg,vendor,previews} public/parking-lab/
+          for src in sources/parking-lab/{index.html,*.mjs}; do
+            [[ "$src" == *.test.mjs ]] && continue
+            name="${src##*/}"
+            sed 's/\.mjs/.js/g' "$src" > "public/parking-lab/${name/%.mjs/.js}"
+          done
+          test -s public/parking-lab/index.html
+          test -s public/parking-lab/app.js
+          test -s public/parking-lab/vendor/three.module.min.js
+          test -s public/parking-lab/previews/stock.png
           test -f public/mota/index.html
           test -f public/splendor-pokemon/index.html
           test -f public/splendor/index.html
@@ -410,6 +429,10 @@ jobs:
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
               inject_member_nickname(game_slug)
+
+          # Parking Lab keeps separate local driver profiles and leaderboards.
+          inject_presence("parking-lab")
+          inject_mobile_touch_guard("parking-lab")
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
