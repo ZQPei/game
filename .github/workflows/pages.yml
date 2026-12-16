@@ -202,10 +202,15 @@ jobs:
           # Use .js for module MIME compatibility on Pages and the board proxy.
           mkdir -p public/parking-lab
           cp -R sources/parking-lab/{style.css,wheel.svg,vendor,previews} public/parking-lab/
+          # Keep the module graph, stylesheet and car previews on the same release.
+          parking_rev=$(git -C sources/parking-lab rev-parse --short=12 HEAD)
           for src in sources/parking-lab/{index.html,*.mjs}; do
             [[ "$src" == *.test.mjs ]] && continue
             name="${src##*/}"
-            sed 's/\.mjs/.js/g' "$src" > "public/parking-lab/${name/%.mjs/.js}"
+            sed -e "s/\.mjs/.js?v=$parking_rev/g" \
+                -e "s/style\.css/style.css?v=$parking_rev/g" \
+                -e "s/\.png'/.png?v=$parking_rev'/g" \
+                "$src" > "public/parking-lab/${name/%.mjs/.js}"
           done
           test -s public/parking-lab/index.html
           test -s public/parking-lab/app.js
