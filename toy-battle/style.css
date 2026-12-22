@@ -1195,7 +1195,7 @@ html, body {
   }
   .tabletop-arena.orient-vertical .board-frame {
     aspect-ratio: 580 / 920;
-    width: min(100%, max(296px, calc((100dvh - 252px) * 580 / 920)));
+    width: min(100%, max(280px, calc((100dvh - 292px) * 580 / 920)));
     max-width: 100%;
   }
   .tabletop-arena.orient-horizontal .board-frame {
