@@ -241,6 +241,7 @@ jobs:
           python3 - <<'PY'
           import html
           import os
+          import re
           from pathlib import Path
           from urllib.parse import urlsplit
 
@@ -429,6 +430,49 @@ jobs:
               elif "<body" in src:
                   page.write_text(src.replace("<body", script + "<body", 1), encoding="utf-8")
 
+          def inject_no_zoom_file(page_path: str) -> None:
+              page = Path(page_path)
+              if not page.exists():
+                  return
+              src = page.read_text(encoding="utf-8")
+              viewport_tag = '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">'
+              vp_re = re.compile(r'<meta\b[^>]*\bname\s*=\s*["\']viewport["\'][^>]*>', re.IGNORECASE)
+              if vp_re.search(src):
+                  src = vp_re.sub(viewport_tag, src, count=1)
+              elif "<head>" in src:
+                  src = src.replace("<head>", "<head>\n  " + viewport_tag, 1)
+              elif "<head " in src:
+                  src = re.sub(r"<head\b[^>]*>", lambda m: m.group(0) + "\n  " + viewport_tag, src, count=1, flags=re.IGNORECASE)
+
+              if "play-hub-zoom-guard" not in src:
+                  guard = (
+                      '\n<style data-id="play-hub-zoom-guard">'
+                      'html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:manipulation;overscroll-behavior-x:none;}'
+                      '@media (hover:none) and (pointer:coarse){input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),select,textarea{font-size:max(16px,1em)!important;}}'
+                      '</style>'
+                      '<script data-id="play-hub-zoom-guard">(function(){'
+                      'function b(e){e.preventDefault();}'
+                      'document.addEventListener("gesturestart",b,{passive:false});'
+                      'document.addEventListener("gesturechange",b,{passive:false});'
+                      'document.addEventListener("gestureend",b,{passive:false});'
+                      'document.addEventListener("touchmove",function(e){if((e.touches&&e.touches.length>1)||(typeof e.scale==="number"&&e.scale!==1)){e.preventDefault();}},{passive:false});'
+                      'document.addEventListener("dblclick",function(e){if(!e.target||!e.target.closest||!e.target.closest("input,textarea,[contenteditable]")){e.preventDefault();}},{passive:false});'
+                      'document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});'
+                      '})();</script>\n'
+                  )
+                  if "</head>" in src:
+                      src = src.replace("</head>", guard + "</head>", 1)
+                  elif "</body>" in src:
+                      src = src.replace("</body>", guard + "</body>", 1)
+                  elif "</html>" in src:
+                      src = src.replace("</html>", guard + "</html>", 1)
+                  else:
+                      src = src + guard
+              page.write_text(src, encoding="utf-8")
+
+          inject_no_zoom_file("public/index.html")
+          inject_no_zoom_file("public/admin.html")
+
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "splendor", "castle-combo", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
@@ -438,11 +482,13 @@ jobs:
               rebrand_back_links(game_slug)
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
+              inject_no_zoom_file(f"public/{game_slug}/index.html")
               inject_member_nickname(game_slug)
 
           # Parking Lab keeps separate local driver profiles and leaderboards.
           inject_presence("parking-lab")
           inject_mobile_touch_guard("parking-lab")
+          inject_no_zoom_file("public/parking-lab/index.html")
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4

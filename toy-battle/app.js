@@ -177,6 +177,11 @@ function showScreen(name) {
   ['home', 'lobby', 'game'].forEach((s) => {
     $(`screen-${s}`).classList.toggle('active', s === name);
   });
+  const isGame = name === 'game';
+  const homeRow = $('topbar-home-row');
+  const gameRow = $('topbar-game-row');
+  if (homeRow) homeRow.classList.toggle('hidden', isGame);
+  if (gameRow) gameRow.classList.toggle('hidden', !isGame);
   window.scrollTo(0, 0);
 }
 
@@ -608,6 +613,7 @@ function bindUI() {
   $('btn-close-log').addEventListener('click', () => $('log-drawer').classList.add('hidden'));
 
   $('btn-aid-modal').addEventListener('click', () => $('aid-popup').classList.remove('hidden'));
+  if ($('btn-top-aid')) $('btn-top-aid').addEventListener('click', () => $('aid-popup').classList.remove('hidden'));
   $('btn-close-aid').addEventListener('click', () => $('aid-popup').classList.add('hidden'));
   $('aid-popup').addEventListener('click', (e) => { if (e.target === $('aid-popup')) $('aid-popup').classList.add('hidden'); });
 
@@ -615,6 +621,7 @@ function bindUI() {
   $('discard-modal').addEventListener('click', (e) => { if (e.target === $('discard-modal')) $('discard-modal').classList.add('hidden'); });
 
   $('btn-home-assets').addEventListener('click', openAssetsModal);
+  if ($('btn-top-assets')) $('btn-top-assets').addEventListener('click', openAssetsModal);
   $('btn-open-assets').addEventListener('click', openAssetsModal);
   $('btn-close-assets').addEventListener('click', () => $('assets-modal').classList.add('hidden'));
   $('assets-modal').addEventListener('click', (e) => { if (e.target === $('assets-modal')) $('assets-modal').classList.add('hidden'); });

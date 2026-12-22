@@ -2,25 +2,64 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="room-server" content="">
+  <meta name="theme-color" content="#1c120b" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Toy Battle" />
   <link rel="icon" type="image/png" href="assets/toy-logo.png" />
   <title>Toy Battle · 玩具大乱斗 · 桌游小馆</title>
-  <link rel="stylesheet" href="style.css?v=4" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
   <div id="app">
+    <!-- ==================== FULL-BLEED STICKY TOPBAR (MATCHES SPLENDOR) ==================== -->
+    <header id="site-topbar" class="site-topbar">
+      <!-- Home / Lobby Navigation Row -->
+      <div id="topbar-home-row" class="topbar-inner topbar-home-row">
+        <div class="tb-brand">
+          <img class="tb-brand-logo" src="assets/toy-logo.png" alt="Toy Battle" />
+          <span class="tb-brand-text">
+            <strong>Toy Battle</strong>
+            <small>玩具大乱斗 · 原版复刻</small>
+          </span>
+        </div>
+        <nav class="tb-home-nav" aria-label="游戏导航">
+          <a class="hub-back-btn" href="../" data-play-hub-back>← 桌游小馆</a>
+          <button type="button" id="btn-top-aid" class="top-icon-btn" title="部队技能与规则">📖 <span class="btn-lbl">规则</span></button>
+          <button type="button" id="btn-top-assets" class="top-icon-btn" title="原版素材包管理">🎨 <span class="btn-lbl">素材</span></button>
+        </nav>
+      </div>
+
+      <!-- In-Game Compact Control Row -->
+      <div id="topbar-game-row" class="topbar-inner topbar-game-row hidden">
+        <div class="top-group top-group-left">
+          <img class="topbar-logo-img" src="assets/toy-logo.png" alt="Toy Battle" />
+          <span id="tb-terrain-pill" class="top-pill pill-map">⚔️ 经典战场</span>
+          <span id="tb-target-pill" class="top-pill pill-goal">胜负：集齐 8 徽章 或 攻占总部</span>
+          <span id="tb-turn-pill" class="top-pill pill-turn">第 1 回合</span>
+        </div>
+
+        <div id="tb-status-banner" class="turn-banner">🔴 红方行动中</div>
+
+        <div class="top-group top-group-right">
+          <button id="btn-toggle-orientation" class="top-icon-btn btn-orient" title="切换竖直/横向地图摆放">↔️ <span class="btn-lbl">横图</span></button>
+          <button id="btn-toggle-log" class="top-icon-btn" title="战况实录">📜 <span class="btn-lbl">战况</span></button>
+          <button id="btn-aid-modal" class="top-icon-btn" title="部队技能表">📖 <span class="btn-lbl">技能</span></button>
+          <button id="btn-open-assets" class="top-icon-btn hide-xs" title="替换原版图片与基地坐标校准">🎨 <span class="btn-lbl">素材</span></button>
+          <button id="btn-mute" class="top-icon-btn" title="音效开关">🔊 <span class="btn-lbl">音效</span></button>
+          <button id="btn-leave-game" class="wood-btn btn-gray btn-xs">退出</button>
+        </div>
+      </div>
+    </header>
+
     <!-- ==================== HOME SCREEN ==================== -->
     <section id="screen-home" class="screen active">
       <div class="home-wrap">
-        <div class="home-nav-bar">
-          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-            <a class="hub-back-btn" href="../" data-play-hub-back>← 桌游小馆</a>
-          </div>
-          <span class="hero-pill">Repos Production 官方规则 1:1 桌面复刻 · 双人轻策区域控制桌游</span>
-        </div>
-
         <header class="hero">
+          <span class="hero-pill">Repos Production 官方规则 1:1 桌面复刻 · 双人轻策区域控制桌游</span>
           <div class="hero-logo-wrap">
             <img class="hero-logo-img" src="assets/toy-logo.png" alt="Toy Battle Logo" />
             <img class="hero-chars-img" src="assets/toy-battle-page.png" alt="Toy Battle Characters" />
@@ -166,27 +205,6 @@
     <!-- ==================== 1:1 FULL TABLETOP GAME SCREEN ==================== -->
     <section id="screen-game" class="screen">
       <div id="tabletop-arena" class="tabletop-arena orient-vertical">
-        <!-- Slim Top Control Strip -->
-        <header class="slim-topbar">
-          <div class="top-group top-group-left">
-            <img class="topbar-logo-img" src="assets/toy-logo.png" alt="Toy Battle" />
-            <span id="tb-terrain-pill" class="top-pill pill-map">⚔️ 经典战场</span>
-            <span id="tb-target-pill" class="top-pill pill-goal">胜负：集齐 8 徽章 或 攻占总部</span>
-            <span id="tb-turn-pill" class="top-pill pill-turn">第 1 回合</span>
-          </div>
-
-          <div id="tb-status-banner" class="turn-banner">🔴 红方行动中</div>
-
-          <div class="top-group top-group-right">
-            <button id="btn-toggle-orientation" class="top-icon-btn btn-orient" title="切换竖直/横向地图摆放">↔️ <span class="btn-lbl">横图</span></button>
-            <button id="btn-toggle-log" class="top-icon-btn" title="战况实录">📜 <span class="btn-lbl">战况</span></button>
-            <button id="btn-aid-modal" class="top-icon-btn" title="部队技能表">📖 <span class="btn-lbl">技能</span></button>
-            <button id="btn-open-assets" class="top-icon-btn hide-xs" title="替换原版图片与基地坐标校准">🎨 <span class="btn-lbl">素材</span></button>
-            <button id="btn-mute" class="top-icon-btn" title="音效开关">🔊 <span class="btn-lbl">音效</span></button>
-            <button id="btn-leave-game" class="wood-btn btn-gray btn-xs">退出</button>
-          </div>
-        </header>
-
         <!-- OPPONENT SHELF (Top of Tabletop) -->
         <div id="opp-shelf" class="player-shelf opp-shelf">
           <div class="shelf-side-group">
@@ -394,6 +412,6 @@
   <script src="audio.js"></script>
   <script src="game-core.js?v=3"></script>
   <script src="map-art.js?v=3"></script>
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>
