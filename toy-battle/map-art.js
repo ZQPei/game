@@ -66,19 +66,19 @@ window.ToyBattleMapArt = {
 
     svg.appendChild(defs);
 
-    // 1. Custom uploaded official board scan OR built-in hand-painted JPG boards
-    const builtInMap = id === 'battlefield' || id === 'castle' || id === 'cemetery' ? `assets/maps/${id}.jpg` : null;
+    // 1. Custom uploaded official board scan OR built-in hand-painted/official JPG boards
+    const builtInMap = id === 'battlefield' || id === 'castle' || id === 'cemetery' || id === 'metal_x' ? `assets/maps/${id}.jpg` : null;
     const mapHref = customMapUrl || builtInMap;
     if (mapHref) {
       const imgWrap = backdropTransform ? svgEl('g', { transform: backdropTransform }) : svg;
       imgWrap.appendChild(
         svgEl('image', {
           href: mapHref,
-          x: -2,
-          y: -2,
-          width: 924,
-          height: 584,
-          preserveAspectRatio: 'xMidYMid slice',
+          x: id === 'metal_x' && !customMapUrl ? 0 : -2,
+          y: id === 'metal_x' && !customMapUrl ? 0 : -2,
+          width: id === 'metal_x' && !customMapUrl ? 920 : 924,
+          height: id === 'metal_x' && !customMapUrl ? 580 : 584,
+          preserveAspectRatio: id === 'metal_x' && !customMapUrl ? 'none' : 'xMidYMid slice',
         })
       );
       if (backdropTransform) svg.appendChild(imgWrap);

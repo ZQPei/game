@@ -1113,7 +1113,15 @@ function renderBoardSVG(g, myTurn) {
       stroke = 'rgba(37, 99, 235, 0.72)';
     }
 
-    svg.appendChild(svgEl('polygon', { points: ptStr, fill, stroke, 'stroke-width': 2, 'stroke-dasharray': r.claimedBy === -1 ? '6,5' : 'none' }));
+    svg.appendChild(
+      svgEl('polygon', {
+        points: ptStr,
+        fill: r.claimedBy === -1 && t.useBackdropRoads ? 'transparent' : fill,
+        stroke: r.claimedBy === -1 && t.useBackdropRoads ? 'none' : stroke,
+        'stroke-width': 2,
+        'stroke-dasharray': r.claimedBy === -1 ? '6,5' : 'none',
+      })
+    );
 
     const rc = xform.toView(rGeo.cx, rGeo.cy);
     const mg = svgEl('g', {
@@ -1133,9 +1141,19 @@ function renderBoardSVG(g, myTurn) {
         coin.appendChild(st);
         mg.appendChild(coin);
       } else {
-        const col = r.claimedBy === 0 ? '#dc2626' : '#2563eb';
-        mg.appendChild(svgEl('circle', { cx: ox, cy: oy, r: 12.5, fill: 'rgba(255,255,255,0.2)', stroke: col, 'stroke-width': 2, 'stroke-dasharray': '4,3' }));
-        const ck = svgEl('text', { x: ox, y: oy + 4, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 900, fill: col });
+        const col = r.claimedBy === 0 ? '#ef4444' : '#3b82f6';
+        mg.appendChild(
+          svgEl('circle', {
+            cx: ox,
+            cy: oy,
+            r: 14.5,
+            fill: t.useBackdropRoads ? 'rgba(15, 23, 42, 0.88)' : 'rgba(255,255,255,0.2)',
+            stroke: col,
+            'stroke-width': 2.2,
+            'stroke-dasharray': '4,3',
+          })
+        );
+        const ck = svgEl('text', { x: ox, y: oy + 4.5, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 900, fill: col });
         ck.textContent = '✓';
         mg.appendChild(ck);
       }
@@ -1147,22 +1165,34 @@ function renderBoardSVG(g, myTurn) {
     svg.appendChild(mg);
   }
 
-  // Edges & Supply Lines
+  // Edges & Supply Lines (supports optional curved/bent waypoints for official photo maps!)
+  const customMapActive = !!getMapCustomImg(t.id);
+  const usePrintedTracks = !!t.useBackdropRoads && !customMapActive && !app.calibMode;
   for (const [u, v] of t.edges) {
     const a = posById.get(u);
     const b = posById.get(v);
     if (!a || !b) continue;
 
-    svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: 'rgba(43, 29, 20, 0.72)', 'stroke-width': 12, 'stroke-linecap': 'round' }));
-    svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: t.theme.road, 'stroke-width': 7, 'stroke-linecap': 'round' }));
-    svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: 'rgba(120, 80, 40, 0.35)', 'stroke-width': 2, 'stroke-dasharray': '5,7', 'stroke-linecap': 'round' }));
+    const rawWaypoints =
+      t.edgePaths?.[`${u}|${v}`] ||
+      (t.edgePaths?.[`${v}|${u}`] ? [...t.edgePaths[`${v}|${u}`]].reverse() : null);
+    const pts = rawWaypoints
+      ? [a, ...rawWaypoints.map(([wx, wy]) => xform.toView(wx, wy)), b]
+      : [a, b];
+    const ptsStr = pts.map((p) => `${p.x},${p.y}`).join(' ');
+
+    if (!usePrintedTracks) {
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: 'rgba(43, 29, 20, 0.72)', 'stroke-width': 12, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: t.theme.road, 'stroke-width': 7, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: 'rgba(120, 80, 40, 0.35)', 'stroke-width': 2, 'stroke-dasharray': '5,7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    }
 
     if (conn0.has(u) && conn0.has(v)) {
-      svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#ef4444', 'stroke-width': 5.5, 'stroke-linecap': 'round' }));
-      svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#fecaca', 'stroke-width': 2, 'stroke-dasharray': '8,6', 'stroke-linecap': 'round' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: '#ef4444', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: '#fecaca', 'stroke-width': 2.2, 'stroke-dasharray': '8,6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     } else if (conn1.has(u) && conn1.has(v)) {
-      svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#2563eb', 'stroke-width': 5.5, 'stroke-linecap': 'round' }));
-      svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: '#bfdbfe', 'stroke-width': 2, 'stroke-dasharray': '8,6', 'stroke-linecap': 'round' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: '#2563eb', 'stroke-width': 6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+      svg.appendChild(svgEl('polyline', { points: ptsStr, fill: 'none', stroke: '#bfdbfe', 'stroke-width': 2.2, 'stroke-dasharray': '8,6', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
     }
   }
 
@@ -1329,7 +1359,7 @@ function renderAssetsModal() {
   ].join('');
 
   $('asset-maps-grid').innerHTML = Core.TERRAINS.map((t) => {
-    const builtIn = t.id === 'battlefield' || t.id === 'castle' || t.id === 'cemetery' ? `assets/maps/${t.id}.jpg` : null;
+    const builtIn = t.id === 'battlefield' || t.id === 'castle' || t.id === 'cemetery' || t.id === 'metal_x' ? `assets/maps/${t.id}.jpg` : null;
     return makeSlot('maps', t.id, `${t.icon} ${t.name}`, getMapCustomImg(t.id) || builtIn, true);
   }).join('');
 
