@@ -66,19 +66,19 @@ window.ToyBattleMapArt = {
 
     svg.appendChild(defs);
 
-    // 1. Custom uploaded official board scan OR built-in hand-painted/official JPG boards
-    const builtInMap = id === 'battlefield' || id === 'castle' || id === 'cemetery' || id === 'metal_x' ? `assets/maps/${id}.jpg` : null;
+    // 1. Custom uploaded official board scan OR built-in HD JPG boards (all 8 official terrains!)
+    const builtInMap = id === 'metal_x' ? 'assets/maps/metal_x.jpg' : `assets/maps/${id}.jpg?v=2`;
     const mapHref = customMapUrl || builtInMap;
     if (mapHref) {
       const imgWrap = backdropTransform ? svgEl('g', { transform: backdropTransform }) : svg;
       imgWrap.appendChild(
         svgEl('image', {
           href: mapHref,
-          x: id === 'metal_x' && !customMapUrl ? 0 : -2,
-          y: id === 'metal_x' && !customMapUrl ? 0 : -2,
-          width: id === 'metal_x' && !customMapUrl ? 920 : 924,
-          height: id === 'metal_x' && !customMapUrl ? 580 : 584,
-          preserveAspectRatio: id === 'metal_x' && !customMapUrl ? 'none' : 'xMidYMid slice',
+          x: 0,
+          y: 0,
+          width: 920,
+          height: 580,
+          preserveAspectRatio: customMapUrl ? 'xMidYMid slice' : 'none',
         })
       );
       if (backdropTransform) svg.appendChild(imgWrap);
@@ -256,11 +256,21 @@ window.ToyBattleMapArt = {
     svg.appendChild(bgLayer);
   },
 
-  // Render an illustrated miniature toy fortress HQ
-  renderFortressHQ(svgEl, grp, ownerIdx) {
+  // Render HQ marker (transparent tactical frame on HD art maps; full fortress on Metal-X/custom)
+  renderFortressHQ(svgEl, grp, ownerIdx, hdBackdrop = false) {
     const main = ownerIdx === 0 ? '#dc2626' : '#2563eb';
     const dark = ownerIdx === 0 ? '#7f1d1d' : '#1e3a8a';
     const light = ownerIdx === 0 ? '#fecdd3' : '#bfdbfe';
+
+    if (hdBackdrop) {
+      grp.appendChild(svgEl('rect', { x: -37, y: -37, width: 74, height: 74, rx: 16, fill: ownerIdx === 0 ? 'rgba(220,38,38,0.12)' : 'rgba(37,99,235,0.12)', stroke: '#1c1917', 'stroke-width': 4.5 }));
+      grp.appendChild(svgEl('rect', { x: -35, y: -35, width: 70, height: 70, rx: 14, fill: 'none', stroke: main, 'stroke-width': 3 }));
+      grp.appendChild(svgEl('rect', { x: -31, y: 20, width: 62, height: 17, rx: 8.5, fill: dark, stroke: '#fef3c7', 'stroke-width': 1.6 }));
+      const lbl = svgEl('text', { y: 32, 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 900, fill: '#ffffff' });
+      lbl.textContent = ownerIdx === 0 ? '红方总部' : '蓝方总部';
+      grp.appendChild(lbl);
+      return;
+    }
 
     // Octagonal stone base platform
     grp.appendChild(svgEl('rect', { x: -38, y: -38, width: 76, height: 76, rx: 18, fill: dark, stroke: '#1c1917', 'stroke-width': 3, filter: 'url(#tileShadow)' }));
@@ -288,10 +298,36 @@ window.ToyBattleMapArt = {
     grp.appendChild(lbl);
   },
 
-  // Render an authentic terrain-styled base pad (buoys on pool, shields on metal-x, craters on volcano, etc.)
-  renderBasePad(svgEl, grp, base, terrain) {
+  // Render an authentic terrain-styled base pad (translucent tactical ring on HD art maps!)
+  renderBasePad(svgEl, grp, base, terrain, hdBackdrop = false) {
     const r = 30;
     const sp = base.special;
+
+    if (hdBackdrop) {
+      if (sp === 'watchtower_freeze') {
+        grp.appendChild(svgEl('circle', { r: r, fill: 'rgba(20, 83, 45, 0.16)', stroke: '#14532d', 'stroke-width': 4 }));
+        grp.appendChild(svgEl('circle', { r: r - 2, fill: 'none', stroke: '#4ade80', 'stroke-width': 2.5, 'stroke-dasharray': '7,4' }));
+      } else if (sp && sp.startsWith('buoy_')) {
+        grp.appendChild(svgEl('circle', { r: r, fill: 'rgba(234, 88, 12, 0.14)', stroke: '#7c2d12', 'stroke-width': 3.5 }));
+        grp.appendChild(svgEl('circle', { r: r - 2, fill: 'none', stroke: '#fb923c', 'stroke-width': 2.5, 'stroke-dasharray': '7,4' }));
+      } else if (sp === 'volcano_push') {
+        grp.appendChild(svgEl('circle', { r: r, fill: 'rgba(154, 52, 18, 0.18)', stroke: '#431407', 'stroke-width': 4 }));
+        grp.appendChild(svgEl('circle', { r: r - 2, fill: 'none', stroke: '#fb923c', 'stroke-width': 2.5, 'stroke-dasharray': '7,4' }));
+      } else if (sp === 'castle_recall') {
+        grp.appendChild(svgEl('circle', { r: r, fill: 'rgba(180, 83, 9, 0.14)', stroke: '#78350f', 'stroke-width': 3.8 }));
+        grp.appendChild(svgEl('circle', { r: r - 2, fill: 'none', stroke: '#facc15', 'stroke-width': 2.5, 'stroke-dasharray': '7,4' }));
+      } else if (sp === 'cloud_draw') {
+        grp.appendChild(svgEl('circle', { r: r, fill: 'rgba(2, 132, 199, 0.14)', stroke: '#0c4a6e', 'stroke-width': 3.5 }));
+        grp.appendChild(svgEl('circle', { r: r - 2, fill: 'none', stroke: '#38bdf8', 'stroke-width': 2.5, 'stroke-dasharray': '7,4' }));
+      } else if (sp === 'cemetery_revive') {
+        grp.appendChild(svgEl('circle', { r: r, fill: 'rgba(88, 28, 135, 0.18)', stroke: '#3b0764', 'stroke-width': 3.8 }));
+        grp.appendChild(svgEl('circle', { r: r - 2, fill: 'none', stroke: '#f97316', 'stroke-width': 2.5, 'stroke-dasharray': '7,4' }));
+      } else {
+        grp.appendChild(svgEl('circle', { r: r - 1, fill: 'rgba(255, 255, 255, 0.06)', stroke: 'rgba(28, 25, 23, 0.45)', 'stroke-width': 3.2 }));
+        grp.appendChild(svgEl('circle', { r: r - 3, fill: 'none', stroke: 'rgba(255, 253, 245, 0.55)', 'stroke-width': 1.5, 'stroke-dasharray': '6,5' }));
+      }
+      return;
+    }
 
     if (sp === 'watchtower_freeze') {
       // Green military watchtower pad for Battlefield!

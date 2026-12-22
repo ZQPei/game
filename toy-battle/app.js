@@ -1221,20 +1221,34 @@ function renderBoardSVG(g, myTurn) {
       grp.appendChild(svgEl('circle', { class: 'legal-ring', r: radius + 8, fill: isHQ ? 'rgba(250,204,21,0.22)' : 'rgba(34,197,94,0.22)', stroke: ringColor, 'stroke-width': 5.5 }));
     }
 
+    const useHdBackdrop = !!t.hdBackdrop && !customMapActive;
     if (isHQ) {
-      window.ToyBattleMapArt.renderFortressHQ(svgEl, grp, base.hq);
-    } else {
-      window.ToyBattleMapArt.renderBasePad(svgEl, grp, base, t);
+      window.ToyBattleMapArt.renderFortressHQ(svgEl, grp, base.hq, useHdBackdrop);
       if (base.specialLabel && !top) {
-        const sp = svgEl('text', {
-          y: 4,
-          'text-anchor': 'middle',
-          'font-size': 11,
-          'font-weight': 900,
-          fill: base.special === 'anti_effect' || base.special === 'cemetery_revive' ? '#e0f2fe' : '#14532d',
-        });
-        sp.textContent = base.specialLabel;
-        grp.appendChild(sp);
+        grp.appendChild(svgEl('rect', { x: -24, y: -36, width: 48, height: 15, rx: 7.5, fill: '#fef3c7', stroke: '#b45309', 'stroke-width': 1.5 }));
+        const spHq = svgEl('text', { y: -25, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 900, fill: '#78350f' });
+        spHq.textContent = base.specialLabel;
+        grp.appendChild(spHq);
+      }
+    } else {
+      window.ToyBattleMapArt.renderBasePad(svgEl, grp, base, t, useHdBackdrop);
+      if (base.specialLabel && !top) {
+        if (useHdBackdrop) {
+          grp.appendChild(svgEl('rect', { x: -25, y: 18, width: 50, height: 16, rx: 8, fill: 'rgba(24, 15, 10, 0.86)', stroke: '#fde047', 'stroke-width': 1.4 }));
+          const sp = svgEl('text', { y: 29.5, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 900, fill: '#fef3c7' });
+          sp.textContent = base.specialLabel;
+          grp.appendChild(sp);
+        } else {
+          const sp = svgEl('text', {
+            y: 4,
+            'text-anchor': 'middle',
+            'font-size': 11,
+            'font-weight': 900,
+            fill: base.special === 'anti_effect' || base.special === 'cemetery_revive' ? '#e0f2fe' : '#14532d',
+          });
+          sp.textContent = base.specialLabel;
+          grp.appendChild(sp);
+        }
       }
     }
 
@@ -1359,7 +1373,7 @@ function renderAssetsModal() {
   ].join('');
 
   $('asset-maps-grid').innerHTML = Core.TERRAINS.map((t) => {
-    const builtIn = t.id === 'battlefield' || t.id === 'castle' || t.id === 'cemetery' || t.id === 'metal_x' ? `assets/maps/${t.id}.jpg` : null;
+    const builtIn = t.id === 'metal_x' ? 'assets/maps/metal_x.jpg' : `assets/maps/${t.id}.jpg?v=2`;
     return makeSlot('maps', t.id, `${t.icon} ${t.name}`, getMapCustomImg(t.id) || builtIn, true);
   }).join('');
 
