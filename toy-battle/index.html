@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="room-server" content="">
   <link rel="icon" type="image/png" href="assets/toy-logo.png" />
   <title>Toy Battle · 玩具大乱斗 · 桌游小馆</title>
-  <link rel="stylesheet" href="style.css?v=2" />
+  <link rel="stylesheet" href="style.css?v=3" />
 </head>
 <body>
   <div id="app">
@@ -66,6 +66,14 @@
                   <option value="blue">🔵 蓝方（后手 · 初始4牌）</option>
                   <option value="random">🎲 随机先后手</option>
                 </select>
+              </div>
+            </div>
+
+            <div class="field-row orient-picker-row">
+              <label>地图摆放</label>
+              <div class="orient-seg" role="radiogroup" aria-label="地图摆放方向">
+                <button type="button" class="orient-opt active" data-orient="vertical">↕️ 竖直（默认·基地朝己）</button>
+                <button type="button" class="orient-opt" data-orient="horizontal">↔️ 横向（经典宽屏）</button>
               </div>
             </div>
 
@@ -157,10 +165,10 @@
 
     <!-- ==================== 1:1 FULL TABLETOP GAME SCREEN ==================== -->
     <section id="screen-game" class="screen">
-      <div class="tabletop-arena">
+      <div id="tabletop-arena" class="tabletop-arena orient-vertical">
         <!-- Slim Top Control Strip -->
         <header class="slim-topbar">
-          <div class="top-group">
+          <div class="top-group top-group-left">
             <img class="topbar-logo-img" src="assets/toy-logo.png" alt="Toy Battle" />
             <span id="tb-terrain-pill" class="top-pill pill-map">⚔️ 经典战场</span>
             <span id="tb-target-pill" class="top-pill pill-goal">胜负：集齐 8 徽章 或 攻占总部</span>
@@ -169,11 +177,12 @@
 
           <div id="tb-status-banner" class="turn-banner">🔴 红方行动中</div>
 
-          <div class="top-group">
-            <button id="btn-toggle-log" class="top-icon-btn" title="战况实录">📜 战况</button>
-            <button id="btn-aid-modal" class="top-icon-btn" title="部队技能表">📖 技能表</button>
-            <button id="btn-open-assets" class="top-icon-btn" title="替换原版图片与基地坐标校准">🎨 素材/校准</button>
-            <button id="btn-mute" class="top-icon-btn" title="音效开关">🔊 音效</button>
+          <div class="top-group top-group-right">
+            <button id="btn-toggle-orientation" class="top-icon-btn btn-orient" title="切换竖直/横向地图摆放">↔️ <span class="btn-lbl">横图</span></button>
+            <button id="btn-toggle-log" class="top-icon-btn" title="战况实录">📜 <span class="btn-lbl">战况</span></button>
+            <button id="btn-aid-modal" class="top-icon-btn" title="部队技能表">📖 <span class="btn-lbl">技能</span></button>
+            <button id="btn-open-assets" class="top-icon-btn hide-xs" title="替换原版图片与基地坐标校准">🎨 <span class="btn-lbl">素材</span></button>
+            <button id="btn-mute" class="top-icon-btn" title="音效开关">🔊 <span class="btn-lbl">音效</span></button>
             <button id="btn-leave-game" class="wood-btn btn-gray btn-xs">退出</button>
           </div>
         </header>
@@ -198,16 +207,35 @@
             <div class="medal-tray-label">对手徽章 <strong id="opp-medal-num">0/8</strong></div>
             <div id="opp-medal-tray" class="medal-tray"></div>
           </div>
+
+          <!-- Compact single-row opponent HUD for narrow mobile screens -->
+          <div class="opp-mobile-strip">
+            <span id="opp-mob-name" class="mob-opp-name">🔵 战术AI</span>
+            <div class="mob-opp-chips">
+              <span id="opp-mob-hand" class="mob-chip">🃏4/8</span>
+              <span id="opp-mob-res" class="mob-chip">牌16</span>
+              <span id="opp-mob-rem" class="mob-chip">📦4</span>
+              <button id="opp-mob-disc-btn" type="button" class="mob-chip mob-chip-btn">弃0</button>
+              <span id="opp-mob-medal" class="mob-chip mob-chip-gold">★0/8</span>
+            </div>
+          </div>
         </div>
 
-        <!-- CENTER OVERSIZED ILLUSTRATED BOARD -->
+        <!-- CENTER OVERSIZED ILLUSTRATED BOARD (100% Unobstructed!) -->
         <div class="board-center-wrap">
+          <div class="board-frame">
+            <svg id="board-svg" viewBox="0 0 580 920" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+        </div>
+
+        <!-- NON-OCCLUDING INFO, INSPECTOR & PROMPT ZONE -->
+        <div class="side-info-col">
           <div id="calib-bar" class="calib-bar hidden">
-            <span>📍 <strong>坐标校准模式</strong>：直接拖拽棋盘上任意基地、总部或徽章区中心，与你的原版扫描地图 1:1 对齐</span>
+            <span>📍 <strong>坐标校准模式</strong>：拖拽棋盘基地或徽章中心对齐底图</span>
             <div class="calib-btns">
-              <button id="btn-calib-save" class="wood-btn btn-green btn-xs">💾 保存坐标</button>
-              <button id="btn-calib-reset" class="wood-btn btn-amber btn-xs">↺ 恢复默认</button>
-              <button id="btn-calib-exit" class="wood-btn btn-gray btn-xs">退出校准</button>
+              <button id="btn-calib-save" class="wood-btn btn-green btn-xs">💾 保存</button>
+              <button id="btn-calib-reset" class="wood-btn btn-amber btn-xs">↺ 重置</button>
+              <button id="btn-calib-exit" class="wood-btn btn-gray btn-xs">退出</button>
             </div>
           </div>
 
@@ -216,54 +244,17 @@
             <button id="btn-pending-skip" class="wood-btn btn-amber btn-xs">跳过效果</button>
           </div>
 
-          <div id="board-rule-chip" class="board-rule-chip" title="当前地形规则"></div>
-
-          <div class="board-frame">
-            <svg id="board-svg" viewBox="0 0 920 580" preserveAspectRatio="xMidYMid meet"></svg>
-
-            <div id="hover-tooltip" class="hover-tooltip hidden"></div>
-
-            <!-- Hotseat Privacy Curtain -->
-            <div id="hotseat-curtain" class="board-overlay hidden">
-              <div class="overlay-card">
-                <div class="overlay-emoji">🫣</div>
-                <h2 id="hotseat-title">请将屏幕交给蓝方司令</h2>
-                <p>为防止偷看木质牌架上的手牌，已暂时遮挡画面。</p>
-                <button id="btn-hotseat-reveal" class="wood-btn btn-red">👀 我准备好了，揭开手牌</button>
-              </div>
-            </div>
-
-            <!-- Cemetery Revive Picker Modal -->
-            <div id="revive-modal" class="board-overlay hidden">
-              <div class="overlay-card">
-                <h2>🪦 诅咒墓地：选择要复活的部队</h2>
-                <p>点击弃牌堆中的任意 1 枚己方部队将其召回手牌架：</p>
-                <div id="revive-list" class="revive-grid"></div>
-                <button id="btn-revive-skip" class="wood-btn btn-gray btn-sm" style="margin-top:12px;">跳过复活</button>
-              </div>
-            </div>
-
-            <!-- Victory Modal -->
-            <div id="victory-modal" class="board-overlay hidden">
-              <div class="overlay-card victory-card">
-                <div class="overlay-emoji">🏆</div>
-                <h2 id="win-title">红方胜利！</h2>
-                <p id="win-reason" class="win-reason"></p>
-                <div id="win-summary" class="win-summary"></div>
-                <div class="win-rematch-row">
-                  <select id="rematch-terrain"></select>
-                  <button id="btn-rematch" class="wood-btn btn-red">🔥 再战一局</button>
-                  <button id="btn-win-lobby" class="wood-btn btn-blue hidden">返回大厅</button>
-                  <button id="btn-win-home" class="wood-btn btn-gray">返回主页</button>
-                </div>
-              </div>
-            </div>
+          <!-- Dedicated Non-Occluding Inspector Bar (replaces map-blocking floating tooltip!) -->
+          <div id="hover-tooltip" class="inspector-bar">
+            <div class="insp-idle">💡 点选下方部队查看可部署基地，点击棋盘基地查看堆叠详情</div>
           </div>
+
+          <div id="board-rule-chip" class="board-rule-chip" title="点击展开/收起地形规则"></div>
         </div>
 
-        <!-- MY SHELF (Bottom of Tabletop) -->
+        <!-- MY SHELF (Bottom of Tabletop / Bottom-Right on Desktop Vertical) -->
         <div id="my-shelf" class="player-shelf my-shelf">
-          <div class="shelf-side-group">
+          <div class="shelf-side-group my-draw-group">
             <button id="btn-draw-2" class="reserve-pile-btn" title="点击暗置牌库抽 2 枚部队">
               <div id="my-reserve-visual" class="pile-slot"></div>
               <span class="draw-hint-pill">抽 2 枚</span>
@@ -275,6 +266,11 @@
             <div class="shelf-name-row">
               <span id="rack-owner-label" class="shelf-name">🔴 你的手牌架</span>
               <span id="rack-count-pill" class="shelf-count">0 / 8</span>
+              <div class="my-mobile-meta">
+                <span id="my-mob-medal" class="mob-chip mob-chip-gold">★0/8</span>
+                <span id="my-mob-rem" class="mob-chip">📦4</span>
+                <button id="my-mob-disc-btn" type="button" class="mob-chip mob-chip-btn">弃0</button>
+              </div>
             </div>
             <div id="my-rack" class="wooden-rack"></div>
           </div>
@@ -285,6 +281,42 @@
               <div id="my-medal-tray" class="medal-tray"></div>
             </div>
             <div id="my-discard-stack" class="pile-slot clickable" title="点击查看我的弃牌堆"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hotseat Privacy Curtain -->
+      <div id="hotseat-curtain" class="board-overlay hidden">
+        <div class="overlay-card">
+          <div class="overlay-emoji">🫣</div>
+          <h2 id="hotseat-title">请将屏幕交给蓝方司令</h2>
+          <p>为防止偷看木质牌架上的手牌，已暂时遮挡画面。</p>
+          <button id="btn-hotseat-reveal" class="wood-btn btn-red">👀 我准备好了，揭开手牌</button>
+        </div>
+      </div>
+
+      <!-- Cemetery Revive Picker Modal -->
+      <div id="revive-modal" class="board-overlay hidden">
+        <div class="overlay-card">
+          <h2>🪦 诅咒墓地：选择要复活的部队</h2>
+          <p>点击弃牌堆中的任意 1 枚己方部队将其召回手牌架：</p>
+          <div id="revive-list" class="revive-grid"></div>
+          <button id="btn-revive-skip" class="wood-btn btn-gray btn-sm" style="margin-top:12px;">跳过复活</button>
+        </div>
+      </div>
+
+      <!-- Victory Modal -->
+      <div id="victory-modal" class="board-overlay hidden">
+        <div class="overlay-card victory-card">
+          <div class="overlay-emoji">🏆</div>
+          <h2 id="win-title">红方胜利！</h2>
+          <p id="win-reason" class="win-reason"></p>
+          <div id="win-summary" class="win-summary"></div>
+          <div class="win-rematch-row">
+            <select id="rematch-terrain"></select>
+            <button id="btn-rematch" class="wood-btn btn-red">🔥 再战一局</button>
+            <button id="btn-win-lobby" class="wood-btn btn-blue hidden">返回大厅</button>
+            <button id="btn-win-home" class="wood-btn btn-gray">返回主页</button>
           </div>
         </div>
       </div>
@@ -325,6 +357,7 @@
           ③ 放置必须经由己方顶层控制基地连回己方总部（4 空降兵可无视连路空降普通基地，但攻占总部仍需连路）；
           ④ 压制敌方需战力严格更大，或用 ★ 维京鸭（维京鸭也会被任意部队反压）；
           ⑤ 围住区域周边所有基地立即永久收走该区域的实体金徽章！
+          <button id="btn-aid-open-assets" class="tiny-btn" style="margin-top:8px;">🎨 自定义素材 / 棋盘坐标校准</button>
         </div>
       </div>
     </div>
@@ -359,8 +392,8 @@
   </div>
 
   <script src="audio.js"></script>
-  <script src="game-core.js?v=2"></script>
-  <script src="map-art.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="game-core.js?v=3"></script>
+  <script src="map-art.js?v=3"></script>
+  <script src="app.js?v=3"></script>
 </body>
 </html>

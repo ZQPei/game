@@ -3,7 +3,7 @@
 // storybook SVG scenery for the remaining 6 terrains!
 
 window.ToyBattleMapArt = {
-  renderBackdrop(svg, svgEl, terrain, customMapUrl = null) {
+  renderBackdrop(svg, svgEl, terrain, customMapUrl = null, backdropTransform = '', rotDeg = 0) {
     const id = terrain.id;
     const defs = svgEl('defs');
 
@@ -70,7 +70,8 @@ window.ToyBattleMapArt = {
     const builtInMap = id === 'battlefield' || id === 'castle' || id === 'cemetery' ? `assets/maps/${id}.jpg` : null;
     const mapHref = customMapUrl || builtInMap;
     if (mapHref) {
-      svg.appendChild(
+      const imgWrap = backdropTransform ? svgEl('g', { transform: backdropTransform }) : svg;
+      imgWrap.appendChild(
         svgEl('image', {
           href: mapHref,
           x: -2,
@@ -80,11 +81,13 @@ window.ToyBattleMapArt = {
           preserveAspectRatio: 'xMidYMid slice',
         })
       );
+      if (backdropTransform) svg.appendChild(imgWrap);
       return;
     }
 
     // 2. Rich Multi-Layered Illustrated SVG Scenery for the other 6 Terrains
-    const bgLayer = svgEl('g');
+    const bgLayer = svgEl('g', backdropTransform ? { transform: backdropTransform } : {});
+    const counterRot = (x, y) => (rotDeg ? { transform: `rotate(${-rotDeg} ${x} ${y})` } : {});
 
     if (id === 'clouds') {
       bgLayer.appendChild(svgEl('rect', { x: 0, y: 0, width: 920, height: 580, fill: 'url(#bgGrad)' }));
@@ -169,7 +172,7 @@ window.ToyBattleMapArt = {
         { x: 460, y: 44, t: '🌙' },
       ];
       props.forEach((p) => {
-        const el = svgEl('text', { x: p.x, y: p.y, 'text-anchor': 'middle', 'font-size': 28, opacity: 0.85 });
+        const el = svgEl('text', { x: p.x, y: p.y, 'text-anchor': 'middle', 'font-size': 28, opacity: 0.85, ...counterRot(p.x, p.y) });
         el.textContent = p.t;
         bgLayer.appendChild(el);
       });
@@ -189,7 +192,7 @@ window.ToyBattleMapArt = {
         { x: 46, y: 542, t: '🏖️' }, { x: 874, y: 542, t: '⛱️' },
       ];
       decos.forEach((d) => {
-        const el = svgEl('text', { x: d.x, y: d.y, 'text-anchor': 'middle', 'font-size': 30 });
+        const el = svgEl('text', { x: d.x, y: d.y, 'text-anchor': 'middle', 'font-size': 30, ...counterRot(d.x, d.y) });
         el.textContent = d.t;
         bgLayer.appendChild(el);
       });
@@ -229,10 +232,10 @@ window.ToyBattleMapArt = {
         bgLayer.appendChild(svgEl('ellipse', { cx, cy, rx: rx * 0.72, ry: ry * 0.72, fill: '#86efac', opacity: 0.55 }));
       });
       // Nautical compass ornament
-      const comp = svgEl('text', { x: 72, y: 66, 'text-anchor': 'middle', 'font-size': 34, opacity: 0.75 });
+      const comp = svgEl('text', { x: 72, y: 66, 'text-anchor': 'middle', 'font-size': 34, opacity: 0.75, ...counterRot(72, 66) });
       comp.textContent = '🧭';
       bgLayer.appendChild(comp);
-      const ship = svgEl('text', { x: 70, y: 534, 'text-anchor': 'middle', 'font-size': 32, opacity: 0.8 });
+      const ship = svgEl('text', { x: 70, y: 534, 'text-anchor': 'middle', 'font-size': 32, opacity: 0.8, ...counterRot(70, 534) });
       ship.textContent = '⛵';
       bgLayer.appendChild(ship);
     }

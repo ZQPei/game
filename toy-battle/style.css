@@ -144,6 +144,7 @@ html, body {
   border: 2.5px solid #fff;
   vertical-align: middle;
   margin-left: 6px;
+  white-space: nowrap;
 }
 .hero-sub { margin: 4px 0 0; font-size: 14px; color: #e2e8f0; }
 
@@ -199,6 +200,32 @@ html, body {
 }
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
 .field-col { display: flex; flex-direction: column; gap: 4px; }
+.orient-picker-row { margin-bottom: 12px; }
+.orient-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex: 1;
+}
+.orient-opt {
+  border: 2px solid #3f2a1d;
+  border-radius: 10px;
+  background: #f8fafc;
+  color: #334155;
+  padding: 7px 8px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.12s;
+  touch-action: manipulation;
+}
+.orient-opt:hover { background: #fef9c3; }
+.orient-opt.active {
+  background: linear-gradient(180deg, #fde68a 0%, #fbbf24 100%);
+  color: #2b1d14;
+  box-shadow: 0 2px 0 #2b1d14;
+}
 .cta-stack { display: flex; flex-direction: column; gap: 9px; }
 .join-bar { display: flex; gap: 8px; margin-top: 12px; }
 .join-bar input { flex: 1; }
@@ -316,8 +343,43 @@ html, body {
   font-weight: 800;
   cursor: pointer;
   font-family: inherit;
+  touch-action: manipulation;
 }
 .top-icon-btn:hover { background: #4a3325; border-color: #fbbf24; }
+.top-icon-btn.btn-orient {
+  background: #422c1d;
+  border-color: #fbbf24;
+  color: #fde68a;
+}
+
+/* Mobile-only compact strips (hidden on desktop) */
+.opp-mobile-strip { display: none; }
+.my-mobile-meta { display: none; }
+.mob-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(20, 11, 6, 0.52);
+  color: #fef3c7;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.mob-chip-gold {
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid rgba(251, 191, 36, 0.7);
+  color: #fde047;
+}
+.mob-chip-btn {
+  border: 1px solid rgba(254, 243, 199, 0.55);
+  cursor: pointer;
+  font-family: inherit;
+  touch-action: manipulation;
+}
+.mob-chip-btn:active { transform: scale(0.95); }
 
 /* ==================== OPPONENT & PLAYER TABLETOP SHELVES ==================== */
 .player-shelf {
@@ -700,7 +762,17 @@ html, body {
 .board-center-wrap {
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 6px;
+  min-width: 0;
+}
+
+.side-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
 }
 
 .calib-bar {
@@ -727,7 +799,7 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 900;
   color: #78350f;
   animation: pulseBar 1s infinite alternate;
@@ -739,7 +811,7 @@ html, body {
 
 .board-frame {
   position: relative;
-  width: min(100%, calc(59vh * 920 / 580));
+  width: min(100%, calc(55vh * 920 / 580));
   aspect-ratio: 920 / 580;
   margin: 0 auto;
   border: 5px solid #4a3121;
@@ -747,15 +819,21 @@ html, body {
   overflow: hidden;
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 0 0 2px rgba(254, 243, 199, 0.2);
   background: #1e293b;
+  touch-action: manipulation;
+}
+.tabletop-arena.orient-vertical .board-frame {
+  aspect-ratio: 580 / 920;
+  width: min(100%, calc(82dvh * 580 / 920));
 }
 
 #board-svg {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: manipulation;
 }
 
-.base-node { cursor: pointer; }
+.base-node { cursor: pointer; touch-action: manipulation; }
 .base-node.calib-draggable { cursor: grab; }
 .base-node.calib-draggable:active { cursor: grabbing; }
 .base-node.legal-target .legal-ring { animation: ringPulse 0.85s infinite ease-in-out; }
@@ -765,39 +843,63 @@ html, body {
   100% { stroke-opacity: 1; stroke-width: 4.5; }
 }
 
-/* Compact rule ribbon cleanly above board (never overlaps any base!) */
+/* Compact rule ribbon cleanly outside board (never overlaps any base!) */
 .board-rule-chip {
   text-align: center;
   background: rgba(24, 15, 10, 0.72);
   color: #fde68a;
   border: 1.5px solid rgba(251, 191, 36, 0.45);
   border-radius: 9px;
-  padding: 3px 12px;
+  padding: 4px 12px;
   font-size: 11.5px;
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.38;
+  cursor: pointer;
 }
 
-/* Floating Hover Tooltip */
-.hover-tooltip {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  max-width: 320px;
+/* Dedicated Non-Occluding Inspector Bar (NEVER covers the map!) */
+.inspector-bar {
   background: rgba(255, 253, 245, 0.96);
-  border: 2.5px solid #2b1d14;
-  border-radius: 13px;
-  padding: 8px 11px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
-  pointer-events: none;
-  z-index: 12;
+  border: 2.5px solid #3f2a1d;
+  border-radius: 12px;
+  padding: 6px 11px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   font-size: 12px;
-  line-height: 1.4;
+  line-height: 1.38;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
 }
-.insp-card { display: flex; gap: 9px; align-items: center; }
+.insp-idle {
+  color: #475569;
+  font-weight: 700;
+  font-size: 12px;
+  width: 100%;
+}
+.insp-card { display: flex; gap: 9px; align-items: center; width: 100%; min-width: 0; }
+.insp-body { min-width: 0; flex: 1; }
+.insp-title {
+  font-weight: 900;
+  font-size: 12.5px;
+  color: #1e293b;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.insp-target-badge {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #86efac;
+  border-radius: 999px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.insp-desc { color: #475569; font-size: 11.5px; margin-top: 1px; }
 .insp-img {
-  width: 46px;
-  height: 46px;
+  width: 40px;
+  height: 40px;
   border-radius: 9px;
   object-fit: contain;
   padding: 2px;
@@ -806,8 +908,65 @@ html, body {
   flex-shrink: 0;
 }
 .stack-pill {
-  display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px;
+  display: inline-flex; align-items: center; gap: 3px; padding: 1px 6px;
   border-radius: 6px; font-size: 11px; font-weight: 800; margin: 2px 3px 0 0; border: 1.5px solid #2b1d14;
+}
+
+/* ==================== DESKTOP VERTICAL 2-COLUMN TABLETOP ==================== */
+@media (min-width: 861px) {
+  .tabletop-arena.orient-vertical {
+    display: grid;
+    grid-template-columns: auto minmax(370px, 460px);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas:
+      "topbar topbar"
+      "board  opp"
+      "board  info"
+      "board  me";
+    gap: 10px 14px;
+    align-items: stretch;
+    justify-content: center;
+    max-width: 1140px;
+  }
+  .tabletop-arena.orient-vertical .slim-topbar { grid-area: topbar; }
+  .tabletop-arena.orient-vertical .board-center-wrap { grid-area: board; }
+  .tabletop-arena.orient-vertical .opp-shelf {
+    grid-area: opp;
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .tabletop-arena.orient-vertical .opp-shelf .shelf-center {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .tabletop-arena.orient-vertical .side-info-col {
+    grid-area: info;
+    justify-content: center;
+  }
+  .tabletop-arena.orient-vertical .my-shelf {
+    grid-area: me;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .tabletop-arena.orient-vertical .my-shelf .my-rack-center {
+    order: 3;
+    flex: 1 0 100%;
+  }
+  .tabletop-arena.orient-vertical .my-shelf .wooden-rack {
+    min-height: 92px;
+    gap: 8px;
+  }
+  .tabletop-arena.orient-vertical .my-shelf .troop-tile {
+    width: 72px;
+    height: 72px;
+  }
+  .tabletop-arena.orient-vertical .board-frame {
+    height: min(calc(100dvh - 82px), 840px);
+    width: auto;
+    max-width: 56vw;
+  }
 }
 
 /* Slide-Out Battle Log Drawer */
@@ -834,17 +993,17 @@ html, body {
 
 /* ==================== OVERLAYS & MODALS ==================== */
 .board-overlay, .global-modal {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.78);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  z-index: 25;
+  padding: 16px;
+  z-index: 88;
 }
-.global-modal { position: fixed; z-index: 95; }
+.global-modal { z-index: 95; }
 
 .overlay-card {
   background: var(--cream);
@@ -914,25 +1073,281 @@ html, body {
 
 .toast {
   position: fixed;
-  top: 16px;
+  top: 52px;
   left: 50%;
   transform: translateX(-50%);
   background: #1e293b;
   color: #fff;
   border: 2.5px solid #fbbf24;
   border-radius: 999px;
-  padding: 8px 18px;
+  padding: 7px 16px;
   font-weight: 800;
-  font-size: 13.5px;
+  font-size: 13px;
+  max-width: calc(100vw - 20px);
+  text-align: center;
   z-index: 999;
+  pointer-events: none;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
 
-@media (max-width: 900px) {
+/* ==================== MOBILE & TABLET RESPONSIVE ==================== */
+@media (max-width: 860px) {
+  .screen { padding: 10px 8px; }
   .home-grid { grid-template-columns: 1fr; }
   .troop-aid-grid, .asset-grid { grid-template-columns: repeat(2, 1fr); }
-  .player-shelf { flex-wrap: wrap; justify-content: center; }
-  .board-frame { max-height: none; }
+  .lobby-seats { grid-template-columns: 1fr; gap: 10px; }
+  .lobby-controls { grid-template-columns: 1fr; }
+
+  #screen-game {
+    padding: 4px 5px calc(6px + env(safe-area-inset-bottom));
+    min-height: 100dvh;
+  }
+
+  .tabletop-arena {
+    gap: 5px;
+    width: 100%;
+  }
+
+  /* 1. Single-row ultra-slim mobile topbar */
+  .slim-topbar {
+    padding: 4px 7px;
+    gap: 4px;
+    border-radius: 11px;
+    flex-wrap: nowrap;
+  }
+  .topbar-logo-img,
+  .pill-goal,
+  .pill-turn,
+  .hide-xs,
+  .top-icon-btn .btn-lbl {
+    display: none;
+  }
+  .top-group { gap: 4px; flex-wrap: nowrap; }
+  .top-group-left { min-width: 0; }
+  .pill-map {
+    font-size: 11px;
+    padding: 2px 7px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 90px;
+  }
+  .turn-banner {
+    font-size: 11.5px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 145px;
+  }
+  .top-icon-btn {
+    padding: 4px 6px;
+    font-size: 13px;
+    line-height: 1;
+    border-radius: 8px;
+  }
+  #btn-leave-game {
+    padding: 4px 7px;
+    font-size: 11px;
+  }
+
+  /* 2. Single-row compact opponent HUD (frees ~95px for map!) */
+  .opp-shelf {
+    padding: 5px 8px;
+    border-radius: 11px;
+    border-width: 2px;
+  }
+  .opp-shelf > .shelf-side-group,
+  .opp-shelf > .shelf-center,
+  .opp-shelf > .shelf-medals-wrap {
+    display: none;
+  }
+  .opp-mobile-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+  }
+  .mob-opp-name {
+    font-size: 12px;
+    font-weight: 900;
+    color: #fffbeb;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  }
+  .mob-opp-chips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+
+  /* 3. HUGE Unobstructed Board! */
+  .board-frame {
+    border-width: 3px;
+    border-radius: 13px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.52);
+  }
+  .tabletop-arena.orient-vertical .board-frame {
+    aspect-ratio: 580 / 920;
+    width: min(100%, max(296px, calc((100dvh - 252px) * 580 / 920)));
+    max-width: 100%;
+  }
+  .tabletop-arena.orient-horizontal .board-frame {
+    aspect-ratio: 920 / 580;
+    width: 100%;
+    max-height: none;
+  }
+
+  /* 4. Non-occluding compact inspector & collapsible rule chip */
+  .side-info-col { gap: 4px; }
+  .inspector-bar {
+    padding: 5px 8px;
+    min-height: 38px;
+    border-width: 2px;
+    border-radius: 10px;
+    font-size: 11.5px;
+  }
+  .insp-img { width: 32px; height: 32px; }
+  .insp-title { font-size: 11.5px; }
+  .insp-desc { font-size: 10.5px; }
+  .insp-idle { font-size: 11px; }
+  .pending-bar {
+    padding: 5px 10px;
+    font-size: 12px;
+    border-width: 2px;
+    border-radius: 10px;
+  }
+  .board-rule-chip {
+    font-size: 10.5px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .board-rule-chip.expanded {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  /* 5. Ergonomic single-row bottom command dock (Draw 2 + swipeable wooden rack!) */
+  .my-shelf {
+    padding: 6px 7px;
+    gap: 7px;
+    border-radius: 12px;
+    border-width: 2.5px;
+    align-items: stretch;
+  }
+  .my-shelf > .shelf-right-combo,
+  .my-shelf #my-removed-pill {
+    display: none;
+  }
+  .my-draw-group {
+    align-items: center;
+    justify-content: center;
+  }
+  .my-shelf .pile-slot {
+    width: 48px;
+    height: 50px;
+  }
+  .draw-hint-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+  }
+  .my-rack-center {
+    align-items: stretch;
+    min-width: 0;
+  }
+  .my-rack-center .shelf-name-row {
+    justify-content: space-between;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+  .my-rack-center .shelf-name {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .my-rack-center .shelf-count {
+    font-size: 10.5px;
+    padding: 1px 6px;
+    flex-shrink: 0;
+  }
+  .my-mobile-meta {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .wooden-rack {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    min-height: 70px;
+    padding: 8px 8px 6px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+  .wooden-rack::-webkit-scrollbar { display: none; }
+  .wooden-rack .troop-tile {
+    width: 58px;
+    height: 58px;
+    border-width: 3px;
+    border-radius: 11px;
+    flex-shrink: 0;
+  }
+  .wooden-rack .troop-tile:hover:not(.disabled) { transform: none; }
+  .wooden-rack .troop-tile.selected {
+    transform: translateY(-6px) scale(1.05);
+    box-shadow: 0 0 0 3px #facc15, 0 7px 0 #2b1d14;
+  }
+  .wooden-rack .tile-val-badge {
+    width: 23px;
+    height: 23px;
+    font-size: 12.5px;
+    top: -6px;
+    left: -6px;
+    border-width: 2px;
+  }
+  .wooden-rack .tile-icon-badge {
+    min-width: 20px;
+    height: 18px;
+    font-size: 9.5px;
+    top: -6px;
+    right: -6px;
+    padding: 0 4px;
+  }
+
+  /* Mobile log drawer & modals */
+  .log-drawer {
+    top: 48px;
+    right: 8px;
+    bottom: 8px;
+    width: min(310px, calc(100vw - 16px));
+  }
+  .overlay-card {
+    padding: 16px 16px;
+    border-radius: 18px;
+  }
+  .overlay-card h2 { font-size: 18px; }
+}
+
+@media (max-width: 480px) {
+  .terrain-grid { grid-template-columns: 1fr; }
+  .troop-aid-grid { grid-template-columns: 1fr; }
+  .two-col { grid-template-columns: 1fr; }
+  .orient-picker-row { flex-direction: column; align-items: stretch; gap: 6px; }
+  .pill-map { display: none; }
 }
 
 /* 桌游小馆 Integration & Official Toy Battle Logo */

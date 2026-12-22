@@ -2,6 +2,7 @@
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const CUSTOM_STORAGE_KEY = 'toy-battle.custom-pack.v1';
+const ORIENT_STORAGE_KEY = 'toy-battle.board-orientation.v1';
 
 const SKILL_ICONS = {
   1: '+2',
@@ -18,6 +19,7 @@ const Core = window.ToyBattleCore;
 
 const app = {
   custom: loadCustomStorage(),
+  boardOrientation: loadBoardOrientation(), // 'vertical' (default) | 'horizontal'
   transport: 'local', // 'local' | 'online'
   // Local engine state (for AI & Hotseat)
   localEngine: null,
@@ -38,6 +40,92 @@ const app = {
   calibDraft: null,
   draggingNode: null,
 };
+
+function loadBoardOrientation() {
+  try {
+    const saved = localStorage.getItem(ORIENT_STORAGE_KEY);
+    if (saved === 'horizontal' || saved === 'vertical') return saved;
+  } catch {}
+  return 'vertical';
+}
+
+function setBoardOrientation(orient, silent = false) {
+  app.boardOrientation = orient === 'horizontal' ? 'horizontal' : 'vertical';
+  try {
+    localStorage.setItem(ORIENT_STORAGE_KEY, app.boardOrientation);
+  } catch {}
+  syncOrientationUI();
+  if (app.game) renderGame();
+  if (!silent) {
+    showToast(
+      app.boardOrientation === 'vertical'
+        ? '↕️ 已切换为竖直地图（己方总部朝向自己）'
+        : '↔️ 已切换为横向经典地图',
+      1800
+    );
+  }
+}
+
+function syncOrientationUI() {
+  const isVert = app.boardOrientation === 'vertical';
+  const arena = $('tabletop-arena');
+  if (arena) {
+    arena.classList.toggle('orient-vertical', isVert);
+    arena.classList.toggle('orient-horizontal', !isVert);
+  }
+  const btn = $('btn-toggle-orientation');
+  if (btn) {
+    btn.innerHTML = isVert ? '↔️ <span class="btn-lbl">横图</span>' : '↕️ <span class="btn-lbl">竖图</span>';
+    btn.title = isVert ? '切换为横向经典地图' : '切换为竖直地图（基地朝己）';
+  }
+  document.querySelectorAll('.orient-opt').forEach((el) => {
+    el.classList.toggle('active', el.dataset.orient === app.boardOrientation);
+  });
+}
+
+// Transform canonical 920x580 board coordinates (Red HQ left, Blue HQ right)
+// so each player's HQ faces themselves (Bottom in vertical mode, Left in horizontal mode)
+function getBoardTransform(orientation, viewerSeat) {
+  const seat = viewerSeat === 1 ? 1 : 0;
+  if (orientation === 'vertical') {
+    if (seat === 0) {
+      return {
+        vw: 580,
+        vh: 920,
+        rotDeg: -90,
+        backdropTransform: 'translate(0 920) rotate(-90)',
+        toView: (x, y) => ({ x: y, y: 920 - x }),
+        toCanonical: (vx, vy) => ({ x: 920 - vy, y: vx }),
+      };
+    }
+    return {
+      vw: 580,
+      vh: 920,
+      rotDeg: 90,
+      backdropTransform: 'translate(580 0) rotate(90)',
+      toView: (x, y) => ({ x: 580 - y, y: x }),
+      toCanonical: (vx, vy) => ({ x: vy, y: 580 - vx }),
+    };
+  }
+  if (seat === 1) {
+    return {
+      vw: 920,
+      vh: 580,
+      rotDeg: 180,
+      backdropTransform: 'translate(920 580) rotate(180)',
+      toView: (x, y) => ({ x: 920 - x, y: 580 - y }),
+      toCanonical: (vx, vy) => ({ x: 920 - vx, y: 580 - vy }),
+    };
+  }
+  return {
+    vw: 920,
+    vh: 580,
+    rotDeg: 0,
+    backdropTransform: '',
+    toView: (x, y) => ({ x, y }),
+    toCanonical: (vx, vy) => ({ x: vx, y: vy }),
+  };
+}
 
 const $ = (id) => document.getElementById(id);
 
@@ -89,6 +177,7 @@ function showScreen(name) {
   ['home', 'lobby', 'game'].forEach((s) => {
     $(`screen-${s}`).classList.toggle('active', s === name);
   });
+  window.scrollTo(0, 0);
 }
 
 // ==================== CUSTOM ASSET HELPERS ====================
@@ -123,6 +212,7 @@ function getResolvedTerrain(terrain) {
 // ==================== BOOT ====================
 function boot() {
   renderHomeMeta();
+  syncOrientationUI();
   bindUI();
   bindCalibDrag();
 
@@ -543,7 +633,27 @@ function bindUI() {
 
   $('btn-mute').addEventListener('click', () => {
     const muted = window.TableAudio.toggleMute();
-    $('btn-mute').textContent = muted ? '🔇 静音' : '🔊 音效';
+    $('btn-mute').innerHTML = muted ? '🔇 <span class="btn-lbl">静音</span>' : '🔊 <span class="btn-lbl">音效</span>';
+  });
+
+  // Board Orientation (Vertical default vs Horizontal)
+  document.querySelectorAll('.orient-opt').forEach((btn) => {
+    btn.addEventListener('click', () => setBoardOrientation(btn.dataset.orient, true));
+  });
+  $('btn-toggle-orientation').addEventListener('click', () => {
+    setBoardOrientation(app.boardOrientation === 'vertical' ? 'horizontal' : 'vertical');
+  });
+
+  // Mobile quick access to assets from Aid modal & collapsible rule chip
+  const aidAssetsBtn = $('btn-aid-open-assets');
+  if (aidAssetsBtn) {
+    aidAssetsBtn.addEventListener('click', () => {
+      $('aid-popup').classList.add('hidden');
+      openAssetsModal();
+    });
+  }
+  $('board-rule-chip').addEventListener('click', () => {
+    $('board-rule-chip').classList.toggle('expanded');
   });
 }
 
@@ -642,7 +752,7 @@ function renderGame() {
     tb.textContent = `🏆 ${g.players[g.winner].name} 获胜！`;
     tb.className = `turn-banner ${g.winner === 0 ? 'turn-red' : 'turn-blue'}`;
   } else {
-    tb.textContent = `${activePlayer === 0 ? '🔴' : '🔵'} ${g.players[activePlayer].name}${g.pending ? ' 结算技能...' : activePlayer === app.yourSeat ? '（轮到你行动！）' : ' 思考中...'}`;
+    tb.textContent = `${activePlayer === 0 ? '🔴' : '🔵'} ${g.players[activePlayer].name}${g.pending ? ' 结算技能' : activePlayer === app.yourSeat ? ' · 轮到你' : ' 思考中'}`;
     tb.className = `turn-banner ${activePlayer === 0 ? 'turn-red' : 'turn-blue'}`;
   }
 
@@ -658,6 +768,16 @@ function renderGame() {
   renderReserveSlot($('opp-reserve-stack'), oppSeat, opp.reserveCount);
   $('opp-removed-pill').innerHTML = `📦<br/>暗移 ${opp.removedCount ?? 4}`;
   renderDiscardSlot($('opp-discard-stack'), oppSeat, opp.discard, () => openDiscardModal(opp));
+
+  // Compact mobile opponent HUD
+  $('opp-mob-name').textContent = `${oppSeat === 0 ? '🔴' : '🔵'} ${opp.name}`;
+  $('opp-mob-hand').textContent = `🃏${opp.rackCount}/8`;
+  $('opp-mob-res').textContent = `牌${opp.reserveCount}`;
+  $('opp-mob-rem').textContent = `📦${opp.removedCount ?? 4}`;
+  const oppMobDisc = $('opp-mob-disc-btn');
+  oppMobDisc.textContent = `弃${opp.discard.length}`;
+  oppMobDisc.onclick = () => openDiscardModal(opp);
+  $('opp-mob-medal').textContent = `★${opp.medals}/${g.terrain.targetMedals}`;
 
   const oppBackUrl = getBackImg(oppSeat);
   $('opp-rack').innerHTML =
@@ -678,6 +798,13 @@ function renderGame() {
   renderReserveSlot($('my-reserve-visual'), mySeat, me.reserveCount);
   $('my-removed-pill').innerHTML = `📦<br/>暗移 ${me.removedCount ?? 4}`;
   renderDiscardSlot($('my-discard-stack'), mySeat, me.discard, () => openDiscardModal(me));
+
+  // Compact mobile my-shelf chips
+  $('my-mob-medal').textContent = `★${me.medals}/${g.terrain.targetMedals}`;
+  $('my-mob-rem').textContent = `📦暗移${me.removedCount ?? 4}`;
+  const myMobDisc = $('my-mob-disc-btn');
+  myMobDisc.textContent = `弃${me.discard.length}`;
+  myMobDisc.onclick = () => openDiscardModal(me);
 
   const drawBtn = $('btn-draw-2');
   const canDrawNow = myTurn && g.canDraw && !g.pending && !app.calibMode;
@@ -731,6 +858,7 @@ function renderGame() {
     .join('');
 
   renderBoardSVG(g, myTurn);
+  restoreInspectorState();
 }
 
 function renderMedalTray(el, count, target) {
@@ -842,31 +970,35 @@ function renderMyRack(g, myTurn, seat, isSpectator) {
   });
 }
 
-// ==================== FLOATING TOOLTIP ====================
+// ==================== NON-OCCLUDING INSPECTOR BAR ====================
 function showTroopTooltip(typeId, targetCount) {
   const def = Core.TROOP_TYPES[typeId];
   const tt = $('hover-tooltip');
   tt.innerHTML = `
     <div class="insp-card">
       <img class="insp-img" src="${getTroopImg(def.code)}" alt="${def.shortName}" />
-      <div>
-        <div style="font-weight:900;font-size:13px;">${def.name}（战力 ${def.isWild ? '万能★' : def.value}）</div>
-        <div style="color:#475569;font-size:11.5px;margin:2px 0;"><strong>${def.abilityTitle}</strong>：${def.abilityDesc}</div>
-        <div style="color:#15803d;font-weight:800;font-size:11.5px;">可放置目标：${targetCount} 个基地</div>
+      <div class="insp-body">
+        <div class="insp-title">${def.name}（战力 ${def.isWild ? '万能★' : def.value}）<span class="insp-target-badge">可放 ${targetCount} 处</span></div>
+        <div class="insp-desc"><strong>${def.abilityTitle}</strong>：${def.abilityDesc}</div>
       </div>
     </div>
   `;
-  tt.classList.remove('hidden');
 }
 
 function showBaseTooltip(g, base) {
   const stack = g.stacks[base.id] || [];
-  let title = base.hq === 0 ? '🔴 红方总部 (HQ)' : base.hq === 1 ? '🔵 蓝方总部 (HQ)' : `基地 ${base.id.toUpperCase()}`;
+  const mySeat = app.yourSeat >= 0 ? app.yourSeat : 0;
+  let title =
+    base.hq === 0
+      ? `🔴 红方总部${mySeat === 0 ? ' (我方)' : ' (敌方)'}`
+      : base.hq === 1
+      ? `🔵 蓝方总部${mySeat === 1 ? ' (我方)' : ' (敌方)'}`
+      : `基地 ${base.id.toUpperCase()}`;
   if (base.specialLabel) title += ` · ${base.specialLabel}`;
 
   const tt = $('hover-tooltip');
   if (stack.length === 0) {
-    tt.innerHTML = `<strong>${title}</strong><br/><span style="color:#64748b">当前为空基地</span>`;
+    tt.innerHTML = `<div class="insp-idle"><strong>${title}</strong> — 当前为空基地</div>`;
   } else {
     const top = stack[stack.length - 1];
     const topDef = Core.TROOP_TYPES[top.typeId];
@@ -882,18 +1014,40 @@ function showBaseTooltip(g, base) {
     tt.innerHTML = `
       <div class="insp-card">
         <img class="insp-img" src="${getTroopImg(topDef.code)}" alt="${topDef.shortName}" />
-        <div>
-          <div style="font-weight:900;margin-bottom:2px;">${title}（共 ${stack.length} 层）</div>
+        <div class="insp-body">
+          <div class="insp-title">${title}（共 ${stack.length} 层）</div>
           <div>${pills}</div>
         </div>
       </div>
     `;
   }
-  tt.classList.remove('hidden');
+}
+
+function restoreInspectorState() {
+  const g = app.game;
+  const tt = $('hover-tooltip');
+  if (!g || !tt) return;
+  const mySeat = app.yourSeat >= 0 ? app.yourSeat : 0;
+  if (app.selectedTileUid) {
+    const tile = g.players[mySeat]?.rack?.find((t) => t.uid === app.selectedTileUid);
+    if (tile && !tile.hidden) {
+      showTroopTooltip(tile.typeId, g.legalByTile[tile.uid]?.length || 0);
+      return;
+    }
+  }
+  const activePlayer = g.pending ? g.pending.player : g.currentPlayer;
+  const isMyTurn = g.winner === -1 && app.yourSeat >= 0 && activePlayer === mySeat;
+  if (g.winner !== -1) {
+    tt.innerHTML = `<div class="insp-idle">🏆 对局已结束，点击地图基地可复盘查看堆叠详情</div>`;
+  } else if (isMyTurn) {
+    tt.innerHTML = `<div class="insp-idle">💡 点选下方部队再点发光基地部署，或点击「抽2枚」补牌；轻点任意基地可查堆叠</div>`;
+  } else {
+    tt.innerHTML = `<div class="insp-idle">⏳ 等待对手行动… 轻点地图任意基地可查看堆叠详情</div>`;
+  }
 }
 
 function hideTooltip() {
-  $('hover-tooltip').classList.add('hidden');
+  restoreInspectorState();
 }
 
 // ==================== SVG BOARD RENDERER ====================
@@ -913,8 +1067,12 @@ function renderBoardSVG(g, myTurn) {
   const svg = $('board-svg');
   svg.innerHTML = '';
 
+  const viewerSeat = app.yourSeat >= 0 ? app.yourSeat : 0;
+  const xform = getBoardTransform(app.boardOrientation, viewerSeat);
+  svg.setAttribute('viewBox', `0 0 ${xform.vw} ${xform.vh}`);
+
   const t = getResolvedTerrain(g.terrain);
-  const baseById = new Map(t.bases.map((b) => [b.id, b]));
+  const posById = new Map(t.bases.map((b) => [b.id, xform.toView(b.x, b.y)]));
   const conn0 = new Set(g.connectedOwned[0]);
   const conn1 = new Set(g.connectedOwned[1]);
 
@@ -930,13 +1088,13 @@ function renderBoardSVG(g, myTurn) {
     }
   }
 
-  window.ToyBattleMapArt.renderBackdrop(svg, svgEl, t, getMapCustomImg(t.id));
+  window.ToyBattleMapArt.renderBackdrop(svg, svgEl, t, getMapCustomImg(t.id), xform.backdropTransform, xform.rotDeg);
 
   // Regions & physical medals
   const regionStateMap = new Map(g.regions.map((r) => [r.id, r]));
   for (const rGeo of t.regions) {
     const r = regionStateMap.get(rGeo.id) || rGeo;
-    const pts = rGeo.bases.map((bid) => baseById.get(bid)).filter(Boolean);
+    const pts = rGeo.bases.map((bid) => posById.get(bid)).filter(Boolean);
     const ptStr = pts.map((p) => `${p.x},${p.y}`).join(' ');
     let fill = t.theme.dark ? 'rgba(255,255,255,0.06)' : 'rgba(255, 250, 232, 0.22)';
     let stroke = t.theme.dark ? 'rgba(250,204,21,0.34)' : 'rgba(146, 64, 14, 0.3)';
@@ -950,9 +1108,10 @@ function renderBoardSVG(g, myTurn) {
 
     svg.appendChild(svgEl('polygon', { points: ptStr, fill, stroke, 'stroke-width': 2, 'stroke-dasharray': r.claimedBy === -1 ? '6,5' : 'none' }));
 
+    const rc = xform.toView(rGeo.cx, rGeo.cy);
     const mg = svgEl('g', {
       class: app.calibMode ? 'base-node calib-draggable' : '',
-      transform: `translate(${rGeo.cx}, ${rGeo.cy})`,
+      transform: `translate(${rc.x}, ${rc.y})`,
     });
     const offs = medalOffsets(r.medals);
 
@@ -983,8 +1142,8 @@ function renderBoardSVG(g, myTurn) {
 
   // Edges & Supply Lines
   for (const [u, v] of t.edges) {
-    const a = baseById.get(u);
-    const b = baseById.get(v);
+    const a = posById.get(u);
+    const b = posById.get(v);
     if (!a || !b) continue;
 
     svg.appendChild(svgEl('line', { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: 'rgba(43, 29, 20, 0.72)', 'stroke-width': 12, 'stroke-linecap': 'round' }));
@@ -1007,13 +1166,16 @@ function renderBoardSVG(g, myTurn) {
     const isHQ = base.hq === 0 || base.hq === 1;
     const isTarget = highlightTargets.has(base.id);
     const isLast = g.lastMove && g.lastMove.baseId === base.id;
+    const bp = posById.get(base.id);
 
     const grp = svgEl('g', {
       class: `base-node ${isTarget ? 'legal-target' : ''} ${app.calibMode ? 'calib-draggable' : ''}`,
-      transform: `translate(${base.x}, ${base.y})`,
+      transform: `translate(${bp.x}, ${bp.y})`,
     });
 
     const radius = isHQ ? 40 : 30;
+    // Generous transparent touch hit area for mobile fingers
+    grp.appendChild(svgEl('circle', { r: radius + 10, fill: 'transparent' }));
     if (isLast && !app.calibMode) {
       grp.appendChild(svgEl('circle', { r: radius + 10, fill: 'none', stroke: '#facc15', 'stroke-width': 4, 'stroke-dasharray': '7,4' }));
     }
@@ -1115,8 +1277,11 @@ function renderBoardSVG(g, myTurn) {
             app.selectedTileUid = null;
           }
         } else if (myTurn && app.selectedTileUid) {
+          showBaseTooltip(g, base);
           window.TableAudio.playError();
           showToast('该基地无法放置选中的部队（需满足连路与战力压制规则）', 1800);
+        } else {
+          showBaseTooltip(g, base);
         }
       });
     }
@@ -1222,8 +1387,13 @@ function bindCalibDrag() {
     if (!app.calibMode || !app.draggingNode || !app.calibDraft) return;
     const svg = $('board-svg');
     const rect = svg.getBoundingClientRect();
-    const x = Math.max(30, Math.min(890, Math.round(((ev.clientX - rect.left) / rect.width) * 920)));
-    const y = Math.max(30, Math.min(550, Math.round(((ev.clientY - rect.top) / rect.height) * 580)));
+    const viewerSeat = app.yourSeat >= 0 ? app.yourSeat : 0;
+    const xform = getBoardTransform(app.boardOrientation, viewerSeat);
+    const vx = ((ev.clientX - rect.left) / rect.width) * xform.vw;
+    const vy = ((ev.clientY - rect.top) / rect.height) * xform.vh;
+    const c = xform.toCanonical(vx, vy);
+    const x = Math.max(30, Math.min(890, Math.round(c.x)));
+    const y = Math.max(30, Math.min(550, Math.round(c.y)));
     if (app.draggingNode.kind === 'base') app.calibDraft.bases[app.draggingNode.id] = { x, y };
     else app.calibDraft.regions[app.draggingNode.id] = { cx: x, cy: y };
     if (app.game) renderBoardSVG(app.game, false);
