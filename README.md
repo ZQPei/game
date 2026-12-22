@@ -28,6 +28,8 @@
 
 [星渊牌局](https://zqlab.top/game/astral-deck/)是 Balatro 风格的单机卡牌构筑肉鸽游戏，包含 32 张星灵小丑牌、9 大星象牌型升级、12 种秘术改牌、9 种 Boss 机制、每日挑战种子与无尽星渊模式。发布流程从 [ZQPei/astral-deck](https://github.com/ZQPei/astral-deck) 的 `main` 取静态文件。
 
+[玩具大乱斗 · Toy Battle](https://zqlab.top/game/toy-battle/)完整还原 Repos Production 官方双人轻策区域控制规则，包含 8 种玩具部队（开局随机暗移 4 枚）、8 大官方地形（含 100% 对称原版拓扑的经典战场与城堡战场）、三档 AI、同机热座、1v1 在线联机及本地素材/点位校准。静态文件维护在本仓库 `toy-battle/` 目录；配置 Actions 变量 `TOY_BATTLE_ROOM_SERVER` 并部署 `toy-battle/worker/` 后自动接入公网联机服务。
+
 [铸剑纳贡 · ForgeTax 2D](https://zqlab.top/game/forgetax/)是纯网页按钮版打铁肉鸽单机游戏，包含原版 5 项权重概率池与实时概率条、入神无损暴击、19 种遗物售货机、长剑进化图鉴、7 轮巨龙契约、无尽模式及开场/双结局剧情动画。静态文件维护在本仓库 `forgetax/` 目录。
 
 [胡闹运动会（Magical Athlete）](https://zqlab.top/game/magical-athlete/)完整还原 CMYK 2025/2026 正版规则，包含 36 位奇葩超能力选手、蛇形选秀、双面 30 格温和/狂野赛道、2–6 人扫码联机（含 2 人双选手官方变体）与 AI 教练对战。发布流程从 [ZQPei/magical-athlete](https://github.com/ZQPei/magical-athlete) 的 `main` 取静态文件；配置 Actions 变量 `MAGICAL_ATHLETE_ROOM_SERVER` 后自动接入公网联机服务。

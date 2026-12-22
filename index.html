@@ -197,6 +197,11 @@
         tags: ["Online", "Solo AI", "2–4P · All Expansions"],
         desc: "Authentic 2014 Splendor with all 90 base cards, 10 nobles, plus The Orient, Cities & Trading Posts expansions, 3-tier AI, QR online rooms, and member points.",
       },
+      "toy-battle": {
+        title: "Toy Battle",
+        tags: ["Online", "Solo AI", "2P · 8 Terrains"],
+        desc: "Authentic 2-player tactical area-control board game! Build unbroken supply lines from your HQ, stack stronger troops, claim permanent region medals, or capture the enemy HQ across 8 official terrains with 3-tier AI, hotseat, and 1v1 online rooms.",
+      },
       "castle-combo": {
         title: "Castle Combo",
         tags: ["Online", "Solo AI", "2–5P · Oubliette"],
@@ -2114,9 +2119,32 @@
           <button type="button" class="carousel-arrow prev" id="featured-prev" aria-label="上一张推荐">‹</button>
           <button type="button" class="carousel-arrow next" id="featured-next" aria-label="下一张推荐">›</button>
           <ul class="featured-track" id="featured-track">
+            <li data-slug="toy-battle">
+              <a class="featured-slide" href="toy-battle/">
+                <img class="featured-slide-ambient" src="assets/toy-battle.webp" width="800" height="500" alt="" aria-hidden="true" decoding="async">
+                <div class="featured-slide-body">
+                  <div class="featured-slide-top">
+                    <span class="featured-pin">馆长推荐</span>
+                    <div class="game-tags">
+                      <span class="badge online">联机</span>
+                      <span class="badge single">单人 AI</span>
+                      <span class="badge">双人轻策 · 8 大地形</span>
+                    </div>
+                  </div>
+                  <h3>玩具大乱斗 · Toy Battle</h3>
+                  <p>1:1 还原官方规则的双人区域控制桌游！连路推进、压制堆叠、合围夺章与斩首总部，收录 8 种玩具部队、8 大官方地形（含对称经典战场与城堡战场）、三档 AI 与同机热座/联机对战。</p>
+                  <span class="featured-cta"><span class="featured-cta-text">立即开玩</span> <span aria-hidden="true">→</span></span>
+                </div>
+                <div class="featured-slide-media">
+                  <div class="featured-art-frame">
+                    <img class="featured-art-img" src="assets/toy-battle.webp" width="800" height="500" alt="玩具大乱斗 · Toy Battle" fetchpriority="high" decoding="async">
+                  </div>
+                </div>
+              </a>
+            </li>
             <li data-slug="forgetax">
               <a class="featured-slide" href="forgetax/">
-                <img class="featured-slide-ambient" src="assets/forgetax.webp" width="800" height="500" alt="" aria-hidden="true" decoding="async">
+                <img class="featured-slide-ambient" src="assets/forgetax.webp" width="800" height="500" alt="" aria-hidden="true" loading="lazy" decoding="async">
                 <div class="featured-slide-body">
                   <div class="featured-slide-top">
                     <span class="featured-pin">馆长推荐</span>
@@ -2253,27 +2281,31 @@
           </ul>
         </div>
         <div class="featured-tabs" role="tablist" aria-label="推荐游戏切换">
-          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="forgetax">
+          <button type="button" class="featured-tab active" role="tab" aria-selected="true" data-slide-idx="0" data-slug="toy-battle">
+            <img src="assets/toy-battle.webp" alt="" loading="lazy" decoding="async">
+            <span class="featured-tab-label">玩具大乱斗</span>
+          </button>
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="forgetax">
             <img src="assets/forgetax.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">铸剑纳贡</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="1" data-slug="castle-combo">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="castle-combo">
             <img src="assets/castle-combo.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">城堡嘉年华</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="2" data-slug="splendor">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="splendor">
             <img src="assets/splendor.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">璀璨宝石 · 原版</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="3" data-slug="splendor-pokemon">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="4" data-slug="splendor-pokemon">
             <img src="assets/splendor-pokemon.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">璀璨宝石 · 宝可梦</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="4" data-slug="brass-birmingham">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="5" data-slug="brass-birmingham">
             <img src="assets/brass-birmingham.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">工业革命：伯明翰</span>
           </button>
-          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="5" data-slug="avalon">
+          <button type="button" class="featured-tab" role="tab" aria-selected="false" data-slide-idx="6" data-slug="avalon">
             <img src="assets/avalon.webp" alt="" loading="lazy" decoding="async">
             <span class="featured-tab-label">阿瓦隆</span>
           </button>
@@ -2350,6 +2382,20 @@
 
         <div class="catalog-main">
           <ul class="games" id="games-list" data-view="cards">
+      <li data-modes="online single strategy">
+        <a class="game" href="toy-battle/">
+          <img src="assets/toy-battle.webp" width="800" height="500" alt="玩具大乱斗 · Toy Battle" loading="lazy" decoding="async">
+          <div class="game-info">
+            <div class="game-heading"><h2>玩具大乱斗 · Toy Battle</h2><span class="arrow" aria-hidden="true">→</span></div>
+            <div class="game-tags">
+              <span class="badge online">联机</span>
+              <span class="badge single">单人 AI</span>
+              <span class="badge">双人轻策 · 8 大地形</span>
+            </div>
+            <p>1:1 还原官方规则的双人区域控制桌游！8 种玩具部队与 8 大官方地形，连路压制、合围夺章与斩首总部，支持三档 AI、同机热座与联机对战。</p>
+          </div>
+        </a>
+      </li>
       <li data-modes="single">
         <a class="game" href="parking-lab/">
           <img src="assets/parking-lab.webp?v=f1f9c699d278" width="800" height="500" alt="" loading="lazy" decoding="async">

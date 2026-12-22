@@ -169,9 +169,10 @@ jobs:
           BRASS_LANCASHIRE_ROOM_SERVER: ${{ vars.BRASS_LANCASHIRE_ROOM_SERVER }}
           BRASS_PITTSBURGH_ROOM_SERVER: ${{ vars.BRASS_PITTSBURGH_ROOM_SERVER }}
           MAGICAL_ATHLETE_ROOM_SERVER: ${{ vars.MAGICAL_ATHLETE_ROOM_SERVER }}
+          TOY_BATTLE_ROOM_SERVER: ${{ vars.TOY_BATTLE_ROOM_SERVER }}
         run: |
           set -euo pipefail
-          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/splendor public/castle-combo public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/brass-lancashire public/brass-pittsburgh public/magical-athlete public/forgetax
+          mkdir -p public/assets public/mota public/saltline public/splendor-pokemon public/splendor public/castle-combo public/ember-front public/ink-jianghu public/avalon public/werewolf public/undercover public/gomoku public/liars-bar public/astral-deck public/chaos-sports public/brass-birmingham public/brass-lancashire public/brass-pittsburgh public/magical-athlete public/forgetax public/toy-battle
           install -m 644 index.html public/index.html
           install -m 644 admin.html public/admin.html
           install -m 644 member-sdk.js public/member-sdk.js
@@ -199,6 +200,8 @@ jobs:
           git -C sources/brass-pittsburgh archive HEAD:dist | tar -x -C public/brass-pittsburgh
           git -C sources/magical-athlete archive HEAD:dist | tar -x -C public/magical-athlete
           cp -R forgetax/. public/forgetax/
+          cp -R toy-battle/. public/toy-battle/
+          rm -rf public/toy-battle/worker
           # Use .js for module MIME compatibility on Pages and the board proxy.
           mkdir -p public/parking-lab
           cp -R sources/parking-lab/{style.css,wheel.svg,vendor,previews} public/parking-lab/
@@ -234,6 +237,7 @@ jobs:
           test -f public/brass-pittsburgh/index.html
           test -f public/magical-athlete/index.html
           test -f public/forgetax/index.html
+          test -f public/toy-battle/index.html
           python3 - <<'PY'
           import html
           import os
@@ -268,6 +272,7 @@ jobs:
           inject_room_server("BRASS_LANCASHIRE_ROOM_SERVER", "public/brass-lancashire/index.html")
           inject_room_server("BRASS_PITTSBURGH_ROOM_SERVER", "public/brass-pittsburgh/index.html")
           inject_room_server("MAGICAL_ATHLETE_ROOM_SERVER", "public/magical-athlete/index.html")
+          inject_room_server("TOY_BATTLE_ROOM_SERVER", "public/toy-battle/index.html")
 
           def inject_back_to_hub(page_path: str, kind: str) -> None:
               page = Path(page_path)
@@ -428,7 +433,7 @@ jobs:
               "mota", "saltline", "splendor-pokemon", "splendor", "castle-combo", "ember-front", "ink-jianghu",
               "avalon", "werewolf", "undercover", "gomoku", "liars-bar", "astral-deck",
               "chaos-sports", "brass-birmingham", "brass-lancashire", "brass-pittsburgh",
-              "magical-athlete", "forgetax",
+              "magical-athlete", "forgetax", "toy-battle",
           ]:
               rebrand_back_links(game_slug)
               inject_presence(game_slug)

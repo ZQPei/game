@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="room-server" content="">
+  <link rel="icon" type="image/png" href="assets/toy-logo.png" />
+  <title>Toy Battle · 玩具大乱斗 · 桌游小馆</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- ==================== HOME SCREEN ==================== -->
+    <section id="screen-home" class="screen active">
+      <div class="home-wrap">
+        <div class="home-nav-bar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <a class="hub-back-btn" href="../" data-play-hub-back>← 桌游小馆</a>
+          </div>
+          <span class="hero-pill">Repos Production 官方规则 1:1 桌面复刻 · 双人轻策区域控制桌游</span>
+        </div>
+
+        <header class="hero">
+          <div class="hero-logo-wrap">
+            <img class="hero-logo-img" src="assets/toy-logo.png" alt="Toy Battle Logo" />
+            <img class="hero-chars-img" src="assets/toy-battle-page.png" alt="Toy Battle Characters" />
+          </div>
+          <p class="hero-sub">连路推进 · 压制堆叠 · 合围夺章 · 斩首总部 ｜ 8 大官方地形 + 智能战术 AI + 公网 1v1 实时联机</p>
+        </header>
+
+        <div class="home-grid">
+          <!-- Left: Terrain Selector -->
+          <div class="board-card">
+            <div class="card-head">
+              <h2>🗺️ 选择战场地形（8 张官方双面板块）</h2>
+              <button id="btn-home-assets" class="tiny-btn">🎨 原版素材包管理</button>
+            </div>
+            <div id="home-terrains" class="terrain-grid"></div>
+            <div id="home-terrain-desc" class="terrain-desc-box"></div>
+          </div>
+
+          <!-- Right: Mode & Play Controls -->
+          <div class="board-card">
+            <div class="card-head">
+              <h2>⚔️ 开始对局</h2>
+            </div>
+
+            <div class="field-row">
+              <label for="player-name">你的司令名</label>
+              <input id="player-name" type="text" maxlength="12" autocomplete="nickname" value="红方司令" placeholder="输入昵称" />
+            </div>
+
+            <div class="two-col">
+              <div class="field-col">
+                <label for="ai-diff">AI 难度</label>
+                <select id="ai-diff">
+                  <option value="easy">休闲 AI（新手练习）</option>
+                  <option value="normal" selected>战术 AI（均衡对抗）</option>
+                  <option value="hard">大师 AI（会算偷家与防堵）</option>
+                </select>
+              </div>
+              <div class="field-col">
+                <label for="ai-side">人机先/后手</label>
+                <select id="ai-side">
+                  <option value="red">🔴 红方（先手 · 初始3牌）</option>
+                  <option value="blue">🔵 蓝方（后手 · 初始4牌）</option>
+                  <option value="random">🎲 随机先后手</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="cta-stack">
+              <button id="btn-play-ai" class="wood-btn btn-red btn-lg">
+                <span class="ico">🤖</span>
+                <span><strong>单人挑战 AI</strong><small>本地即时运行，随时体验原版实木牌架与围城博弈</small></span>
+              </button>
+
+              <button id="btn-create-room" class="wood-btn btn-blue btn-lg">
+                <span class="ico">🌐</span>
+                <span><strong>创建 1v1 在线联机房间</strong><small>生成 4 位房号与公网邀请链接，发给好友实时对战</small></span>
+              </button>
+
+              <button id="btn-play-hotseat" class="wood-btn btn-amber btn-lg">
+                <span class="ico">👥</span>
+                <span><strong>同机双人热座 (Pass &amp; Play)</strong><small>同一设备轮流操作，自带防偷看手牌遮罩</small></span>
+              </button>
+            </div>
+
+            <div class="join-bar">
+              <input id="join-code" type="text" maxlength="4" placeholder="输入 4 位房间号加入在线对战" />
+              <button id="btn-join-room" class="wood-btn btn-green">加入房间</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom: Official 8 Troop Reference Aid -->
+        <div class="board-card aid-card">
+          <div class="card-head">
+            <h2>🧸 8 大玩具部队速查卡（双方各 24 枚：每种 3 枚，开局暗移 4 枚）</h2>
+            <span class="rule-badge">每回合二选一：点击暗置牌库抽 2 枚（上限 8） 或 从牌架放 1 枚</span>
+          </div>
+          <div id="home-troop-aid" class="troop-aid-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LOBBY SCREEN ==================== -->
+    <section id="screen-lobby" class="screen">
+      <div class="board-card lobby-card">
+        <div class="lobby-header">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <img src="assets/toy-logo.png" alt="Toy Battle" style="height:44px;width:auto;" />
+            <div>
+              <span class="badge-blue">1v1 在线联机大厅</span>
+              <h2>房间号：<span id="lobby-code" class="code-box">----</span></h2>
+            </div>
+          </div>
+          <div class="lobby-head-btns">
+            <button id="btn-copy-invite" class="wood-btn btn-amber btn-sm">📋 复制好友邀请链接</button>
+            <button id="btn-leave-lobby" class="wood-btn btn-gray btn-sm">离开</button>
+          </div>
+        </div>
+
+        <div id="lobby-invite-banner" class="invite-banner"></div>
+
+        <div class="lobby-seats">
+          <div id="seat-card-0" class="seat-box seat-red"></div>
+          <div class="vs-pill">
+            <span>VS</span>
+            <button id="btn-swap-sides" class="tiny-btn">⇄ 互换红蓝</button>
+          </div>
+          <div id="seat-card-1" class="seat-box seat-blue"></div>
+        </div>
+
+        <div class="lobby-controls">
+          <div class="field-col">
+            <label for="lobby-terrain-select">战场地形</label>
+            <select id="lobby-terrain-select"></select>
+          </div>
+          <div class="field-col">
+            <label for="lobby-ai-select">补位 AI 难度</label>
+            <select id="lobby-ai-select">
+              <option value="easy">休闲 AI</option>
+              <option value="normal" selected>战术 AI</option>
+              <option value="hard">大师 AI</option>
+            </select>
+          </div>
+          <div class="lobby-start-col">
+            <button id="btn-toggle-ai-seat" class="wood-btn btn-gray btn-sm">🤖 切换空位AI</button>
+            <button id="btn-start-match" class="wood-btn btn-red">⚔️ 开始 Toy Battle！</button>
+            <span id="lobby-wait-text" class="wait-msg hidden">等待房主选择地图并开始...</span>
+          </div>
+        </div>
+        <div id="lobby-terrain-note" class="terrain-desc-box" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 1:1 FULL TABLETOP GAME SCREEN ==================== -->
+    <section id="screen-game" class="screen">
+      <div class="tabletop-arena">
+        <!-- Slim Top Control Strip -->
+        <header class="slim-topbar">
+          <div class="top-group">
+            <img class="topbar-logo-img" src="assets/toy-logo.png" alt="Toy Battle" />
+            <span id="tb-terrain-pill" class="top-pill pill-map">⚔️ 经典战场</span>
+            <span id="tb-target-pill" class="top-pill pill-goal">胜负：集齐 8 徽章 或 攻占总部</span>
+            <span id="tb-turn-pill" class="top-pill pill-turn">第 1 回合</span>
+          </div>
+
+          <div id="tb-status-banner" class="turn-banner">🔴 红方行动中</div>
+
+          <div class="top-group">
+            <button id="btn-toggle-log" class="top-icon-btn" title="战况实录">📜 战况</button>
+            <button id="btn-aid-modal" class="top-icon-btn" title="部队技能表">📖 技能表</button>
+            <button id="btn-open-assets" class="top-icon-btn" title="替换原版图片与基地坐标校准">🎨 素材/校准</button>
+            <button id="btn-mute" class="top-icon-btn" title="音效开关">🔊 音效</button>
+            <button id="btn-leave-game" class="wood-btn btn-gray btn-xs">退出</button>
+          </div>
+        </header>
+
+        <!-- OPPONENT SHELF (Top of Tabletop) -->
+        <div id="opp-shelf" class="player-shelf opp-shelf">
+          <div class="shelf-side-group">
+            <div id="opp-reserve-stack" class="pile-slot" title="对手暗置牌库"></div>
+            <div id="opp-removed-pill" class="removed-pill" title="开局已随机暗移 4 枚移出本局（双方不可见，不进入弃牌堆）">📦<br/>暗移 4</div>
+            <div id="opp-discard-stack" class="pile-slot clickable" title="点击查看对手弃牌堆"></div>
+          </div>
+
+          <div class="shelf-center">
+            <div class="shelf-name-row">
+              <span id="opp-name-tag" class="shelf-name">🔵 战术AI</span>
+              <span id="opp-hand-count" class="shelf-count">手牌 4 / 8</span>
+            </div>
+            <div id="opp-rack" class="mini-wood-rack"></div>
+          </div>
+
+          <div class="shelf-medals-wrap">
+            <div class="medal-tray-label">对手徽章 <strong id="opp-medal-num">0/8</strong></div>
+            <div id="opp-medal-tray" class="medal-tray"></div>
+          </div>
+        </div>
+
+        <!-- CENTER OVERSIZED ILLUSTRATED BOARD -->
+        <div class="board-center-wrap">
+          <div id="calib-bar" class="calib-bar hidden">
+            <span>📍 <strong>坐标校准模式</strong>：直接拖拽棋盘上任意基地、总部或徽章区中心，与你的原版扫描地图 1:1 对齐</span>
+            <div class="calib-btns">
+              <button id="btn-calib-save" class="wood-btn btn-green btn-xs">💾 保存坐标</button>
+              <button id="btn-calib-reset" class="wood-btn btn-amber btn-xs">↺ 恢复默认</button>
+              <button id="btn-calib-exit" class="wood-btn btn-gray btn-xs">退出校准</button>
+            </div>
+          </div>
+
+          <div id="pending-bar" class="pending-bar hidden">
+            <span id="pending-text"></span>
+            <button id="btn-pending-skip" class="wood-btn btn-amber btn-xs">跳过效果</button>
+          </div>
+
+          <div id="board-rule-chip" class="board-rule-chip" title="当前地形规则"></div>
+
+          <div class="board-frame">
+            <svg id="board-svg" viewBox="0 0 920 580" preserveAspectRatio="xMidYMid meet"></svg>
+
+            <div id="hover-tooltip" class="hover-tooltip hidden"></div>
+
+            <!-- Hotseat Privacy Curtain -->
+            <div id="hotseat-curtain" class="board-overlay hidden">
+              <div class="overlay-card">
+                <div class="overlay-emoji">🫣</div>
+                <h2 id="hotseat-title">请将屏幕交给蓝方司令</h2>
+                <p>为防止偷看木质牌架上的手牌，已暂时遮挡画面。</p>
+                <button id="btn-hotseat-reveal" class="wood-btn btn-red">👀 我准备好了，揭开手牌</button>
+              </div>
+            </div>
+
+            <!-- Cemetery Revive Picker Modal -->
+            <div id="revive-modal" class="board-overlay hidden">
+              <div class="overlay-card">
+                <h2>🪦 诅咒墓地：选择要复活的部队</h2>
+                <p>点击弃牌堆中的任意 1 枚己方部队将其召回手牌架：</p>
+                <div id="revive-list" class="revive-grid"></div>
+                <button id="btn-revive-skip" class="wood-btn btn-gray btn-sm" style="margin-top:12px;">跳过复活</button>
+              </div>
+            </div>
+
+            <!-- Victory Modal -->
+            <div id="victory-modal" class="board-overlay hidden">
+              <div class="overlay-card victory-card">
+                <div class="overlay-emoji">🏆</div>
+                <h2 id="win-title">红方胜利！</h2>
+                <p id="win-reason" class="win-reason"></p>
+                <div id="win-summary" class="win-summary"></div>
+                <div class="win-rematch-row">
+                  <select id="rematch-terrain"></select>
+                  <button id="btn-rematch" class="wood-btn btn-red">🔥 再战一局</button>
+                  <button id="btn-win-lobby" class="wood-btn btn-blue hidden">返回大厅</button>
+                  <button id="btn-win-home" class="wood-btn btn-gray">返回主页</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MY SHELF (Bottom of Tabletop) -->
+        <div id="my-shelf" class="player-shelf my-shelf">
+          <div class="shelf-side-group">
+            <button id="btn-draw-2" class="reserve-pile-btn" title="点击暗置牌库抽 2 枚部队">
+              <div id="my-reserve-visual" class="pile-slot"></div>
+              <span class="draw-hint-pill">抽 2 枚</span>
+            </button>
+            <div id="my-removed-pill" class="removed-pill" title="开局已随机暗移 4 枚移出本局（双方不可见，不进入弃牌堆）">📦<br/>暗移 4</div>
+          </div>
+
+          <div class="shelf-center my-rack-center">
+            <div class="shelf-name-row">
+              <span id="rack-owner-label" class="shelf-name">🔴 你的手牌架</span>
+              <span id="rack-count-pill" class="shelf-count">0 / 8</span>
+            </div>
+            <div id="my-rack" class="wooden-rack"></div>
+          </div>
+
+          <div class="shelf-right-combo">
+            <div class="shelf-medals-wrap">
+              <div class="medal-tray-label">我的徽章 <strong id="my-medal-num">0/8</strong></div>
+              <div id="my-medal-tray" class="medal-tray"></div>
+            </div>
+            <div id="my-discard-stack" class="pile-slot clickable" title="点击查看我的弃牌堆"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide-Out Battle Log Drawer -->
+      <aside id="log-drawer" class="log-drawer hidden">
+        <div class="drawer-head">
+          <h3>📜 战况实录</h3>
+          <button id="btn-close-log" class="tiny-btn">✕</button>
+        </div>
+        <div id="battle-log" class="battle-log"></div>
+      </aside>
+    </section>
+
+    <!-- Discard Pile Viewer Modal -->
+    <div id="discard-modal" class="global-modal hidden">
+      <div class="board-card discard-modal-card">
+        <div class="card-head">
+          <h2 id="discard-modal-title">弃牌堆详情</h2>
+          <button id="btn-close-discard" class="tiny-btn">✕ 关闭</button>
+        </div>
+        <div id="discard-modal-grid" class="revive-grid"></div>
+      </div>
+    </div>
+
+    <!-- Player Aid Popup Modal -->
+    <div id="aid-popup" class="global-modal hidden">
+      <div class="board-card aid-popup-card">
+        <div class="card-head">
+          <h2>📖 部队技能与规则速查卡</h2>
+          <button id="btn-close-aid" class="tiny-btn">✕ 关闭</button>
+        </div>
+        <div id="modal-troop-aid" class="troop-aid-grid"></div>
+        <div class="aid-rules-note">
+          <strong>原版核心规则：</strong>
+          ① 双方各 24 枚部队，开局随机暗移 4 枚移出本局；红方先手抽 3 枚，蓝方后手抽 4 枚；
+          ② 每回合二选一：点击暗置牌库抽 2 枚（上限 8）或从牌架放 1 枚；
+          ③ 放置必须经由己方顶层控制基地连回己方总部（4 空降兵可无视连路空降普通基地，但攻占总部仍需连路）；
+          ④ 压制敌方需战力严格更大，或用 ★ 维京鸭（维京鸭也会被任意部队反压）；
+          ⑤ 围住区域周边所有基地立即永久收走该区域的实体金徽章！
+        </div>
+      </div>
+    </div>
+
+    <!-- Local Official Asset Pack & Node Calibrator Modal -->
+    <div id="assets-modal" class="global-modal hidden">
+      <div class="board-card assets-modal-card">
+        <div class="card-head">
+          <h2>🎨 原版桌游本地素材替换 &amp; 点位校准</h2>
+          <button id="btn-close-assets" class="tiny-btn">✕ 关闭</button>
+        </div>
+        <p class="assets-intro">
+          如果你本地有自己拍摄/扫描的实体《Toy Battle》原版地图、玩具板块或红蓝卡背图片，可在此一键上传替换（保存在当前浏览器本地存储），并可开启<strong>棋盘点位拖拽校准</strong>将每个基地精确对齐原版底图！
+        </p>
+
+        <div class="assets-toolbar">
+          <button id="btn-enter-calib" class="wood-btn btn-amber btn-sm">📍 开启当前棋盘基地坐标拖拽校准</button>
+        </div>
+
+        <h3 class="asset-sec-title">1. 替换 8 种玩具部队图案（PNG / JPG / WEBP）</h3>
+        <div id="asset-troops-grid" class="asset-grid"></div>
+
+        <h3 class="asset-sec-title">2. 替换红 / 蓝卡背图案</h3>
+        <div id="asset-backs-grid" class="asset-grid asset-grid-2"></div>
+
+        <h3 class="asset-sec-title">3. 替换 8 张官方地形棋盘底图</h3>
+        <div id="asset-maps-grid" class="asset-grid"></div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game-core.js"></script>
+  <script src="map-art.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
