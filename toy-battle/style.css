@@ -222,7 +222,16 @@ html, body {
   box-shadow: 0 3px 0 rgba(63, 42, 29, 0.16);
 }
 .aid-thumb-wrap { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
-.aid-thumb { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 2.5px solid #2b1d14; display: block; }
+.aid-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: contain;
+  padding: 2px;
+  background: radial-gradient(circle at 50% 42%, #fffbeb 0%, #fde68a 100%);
+  border: 2.5px solid #2b1d14;
+  display: block;
+}
 .aid-val-corner {
   position: absolute; top: -6px; left: -6px; width: 22px; height: 22px; border-radius: 50%;
   border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 12px;
@@ -530,7 +539,9 @@ html, body {
 .pile-art-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 3px;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,0.3));
 }
 
 /* Physical Gold Wooden Medal Tray */
@@ -598,8 +609,16 @@ html, body {
   position: relative;
   transition: transform 0.13s ease, box-shadow 0.13s ease;
 }
-.troop-tile.owner-0 { border-color: #dc2626; box-shadow: 0 5px 0 #7f1d1d, 0 8px 14px rgba(0,0,0,0.4); }
-.troop-tile.owner-1 { border-color: #2563eb; box-shadow: 0 5px 0 #1e3a8a, 0 8px 14px rgba(0,0,0,0.4); }
+.troop-tile.owner-0 {
+  border-color: #dc2626;
+  background: radial-gradient(circle at 50% 42%, #fff5f5 0%, #fecdd3 62%, #fb7185 100%);
+  box-shadow: 0 5px 0 #7f1d1d, 0 8px 14px rgba(0,0,0,0.4);
+}
+.troop-tile.owner-1 {
+  border-color: #2563eb;
+  background: radial-gradient(circle at 50% 42%, #f0f9ff 0%, #bae6fd 62%, #60a5fa 100%);
+  box-shadow: 0 5px 0 #1e3a8a, 0 8px 14px rgba(0,0,0,0.4);
+}
 
 .troop-tile:hover:not(.disabled) { transform: translateY(-9px); }
 .troop-tile.selected {
@@ -630,8 +649,10 @@ html, body {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  padding: 3px;
   border-radius: 9px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.28));
   pointer-events: none;
 }
 
@@ -774,7 +795,16 @@ html, body {
   line-height: 1.4;
 }
 .insp-card { display: flex; gap: 9px; align-items: center; }
-.insp-img { width: 46px; height: 46px; border-radius: 9px; object-fit: cover; border: 2px solid #2b1d14; flex-shrink: 0; }
+.insp-img {
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  object-fit: contain;
+  padding: 2px;
+  background: radial-gradient(circle at 50% 42%, #fffbeb 0%, #fde68a 100%);
+  border: 2px solid #2b1d14;
+  flex-shrink: 0;
+}
 .stack-pill {
   display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px;
   border-radius: 6px; font-size: 11px; font-weight: 800; margin: 2px 3px 0 0; border: 1.5px solid #2b1d14;

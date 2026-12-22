@@ -23,6 +23,19 @@ window.ToyBattleMapArt = {
     goldGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#b45309' }));
     defs.appendChild(goldGrad);
 
+    // Vibrant Red & Blue faction cardboard tile face gradients (behind transparent HD toys!)
+    const redTile = svgEl('radialGradient', { id: 'redTileBg', cx: '50%', cy: '42%', r: '68%' });
+    redTile.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#fff5f5' }));
+    redTile.appendChild(svgEl('stop', { offset: '58%', 'stop-color': '#fecdd3' }));
+    redTile.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#fb7185' }));
+    defs.appendChild(redTile);
+
+    const blueTile = svgEl('radialGradient', { id: 'blueTileBg', cx: '50%', cy: '42%', r: '68%' });
+    blueTile.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#f0f9ff' }));
+    blueTile.appendChild(svgEl('stop', { offset: '58%', 'stop-color': '#bae6fd' }));
+    blueTile.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#60a5fa' }));
+    defs.appendChild(blueTile);
+
     // Base clipPath for square troop tile art
     const clip = svgEl('clipPath', { id: 'tileArtClip' });
     clip.appendChild(svgEl('rect', { x: -24, y: -24, width: 48, height: 48, rx: 9 }));

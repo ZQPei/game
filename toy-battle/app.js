@@ -93,7 +93,7 @@ function showScreen(name) {
 
 // ==================== CUSTOM ASSET HELPERS ====================
 function getTroopImg(code) {
-  return app.custom?.troops?.[code] || `assets/troops/${code}.jpg`;
+  return app.custom?.troops?.[code] || `assets/troops/${code}.webp?v=2`;
 }
 
 function getMapCustomImg(terrainId) {
@@ -1056,18 +1056,19 @@ function renderBoardSVG(g, myTurn) {
 
       tileGroup.appendChild(svgEl('rect', { x: -27, y: -24, width: 54, height: 54, rx: 12, fill: ownerDark }));
       tileGroup.appendChild(svgEl('rect', { x: -27, y: -27, width: 54, height: 54, rx: 12, fill: ownerColor, stroke: '#1c1917', 'stroke-width': 2.5 }));
+      tileGroup.appendChild(svgEl('rect', { x: -24, y: -24, width: 48, height: 48, rx: 9, fill: top.owner === 0 ? 'url(#redTileBg)' : 'url(#blueTileBg)' }));
       tileGroup.appendChild(
         svgEl('image', {
           href: getTroopImg(def.code),
-          x: -24,
-          y: -24,
-          width: 48,
-          height: 48,
+          x: -23,
+          y: -23,
+          width: 46,
+          height: 46,
           'clip-path': 'url(#tileArtClip)',
-          preserveAspectRatio: 'xMidYMid slice',
+          preserveAspectRatio: 'xMidYMid meet',
         })
       );
-      tileGroup.appendChild(svgEl('rect', { x: -24, y: -24, width: 48, height: 48, rx: 9, fill: 'none', stroke: ownerColor, 'stroke-width': 2 }));
+      tileGroup.appendChild(svgEl('rect', { x: -24, y: -24, width: 48, height: 48, rx: 9, fill: 'none', stroke: ownerColor, 'stroke-width': 1.8 }));
 
       tileGroup.appendChild(svgEl('circle', { cx: -23, cy: -23, r: 12.5, fill: ownerColor, stroke: '#ffffff', 'stroke-width': 2.2 }));
       const valTxt = svgEl('text', { x: -23, y: -18.5, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 900, fill: '#ffffff' });
