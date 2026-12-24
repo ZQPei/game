@@ -49,6 +49,23 @@ html, body {
   box-shadow: 0 3px 14px rgba(0, 0, 0, 0.42);
   color: #fff;
 }
+.site-topbar::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 160px;
+  background: #1c120b;
+  pointer-events: none;
+}
+@media (display-mode: standalone) {
+  .site-topbar {
+    background: #1c120b;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
 .topbar-inner {
   max-width: 1140px;
   margin: 0 auto;

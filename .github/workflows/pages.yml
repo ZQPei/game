@@ -301,7 +301,7 @@ jobs:
               # Floating translucent pill for full-canvas games (Magic Tower, Saltline)
               floating = (
                   '\n<style>'
-                  '.play-hub-float{position:fixed;top:12px;left:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:4px;'
+                  '.play-hub-float{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:2147483000;display:inline-flex;align-items:center;gap:4px;'
                   'padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(20,24,22,.78);'
                   'backdrop-filter:blur(8px);color:#f3f4ef;font:600 13px/1.2 "PingFang SC",system-ui,sans-serif;text-decoration:none;'
                   'box-shadow:0 4px 14px rgba(0,0,0,.35);transition:opacity .15s,border-color .15s;opacity:.86;}'
@@ -341,7 +341,7 @@ jobs:
                   'if(!pill){pill=document.createElement("span");pill.id="play-hub-online-badge";'
                   'pill.style.cssText="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;'
                   'border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.14);color:#34d399;white-space:nowrap;font-variant-numeric:tabular-nums;";'
-                  'if(anchor.classList.contains("play-hub-float")){pill.style.cssText+="position:fixed;top:12px;left:118px;z-index:2147483000;backdrop-filter:blur(8px);background:rgba(20,24,22,.82);";'
+                  'if(anchor.classList.contains("play-hub-float")){pill.style.cssText+="position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:118px;z-index:2147483000;backdrop-filter:blur(8px);background:rgba(20,24,22,.82);";'
                   'document.body.appendChild(pill);}else{anchor.insertAdjacentElement("afterend",pill);}}'
                   'pill.title="本游戏当前在线 "+d.gameOnline+" 人 · 桌游小馆全站在线 "+d.totalOnline+" 人";'
                   'pill.innerHTML="<i style=\\"width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;\\"></i>"+d.gameOnline+"人在线";}'
@@ -470,8 +470,97 @@ jobs:
                       src = src + guard
               page.write_text(src, encoding="utf-8")
 
+          def inject_pwa_safe_area(page_path: str, mode: str, fallback_theme: str = "#111618") -> None:
+              page = Path(page_path)
+              if not page.exists():
+                  return
+              src = page.read_text(encoding="utf-8")
+
+              # Ensure iOS standalone PWA meta tags & theme-color match dark immersive topbar
+              extra_meta = []
+              if 'apple-mobile-web-app-capable' not in src.lower():
+                  extra_meta.append('<meta name="apple-mobile-web-app-capable" content="yes">')
+              if 'apple-mobile-web-app-status-bar-style' not in src.lower():
+                  extra_meta.append('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">')
+
+              tc_re = re.compile(r'<meta\b[^>]*\bname\s*=\s*["\']theme-color["\'][^>]*>', re.IGNORECASE)
+              tc_match = tc_re.search(src)
+              if mode == "hub":
+                  # Align hub theme-color strictly with --topbar-bg-start (#1b382a) so iOS status bar blends seamlessly
+                  if tc_match:
+                      src = tc_re.sub('<meta name="theme-color" content="#1b382a">', src, count=1)
+                  else:
+                      extra_meta.append('<meta name="theme-color" content="#1b382a">')
+              elif not tc_match:
+                  extra_meta.append(f'<meta name="theme-color" content="{fallback_theme}">')
+
+              if "play-hub-pwa-safe-area" not in src:
+                  if mode == "hub":
+                      css = (
+                          '<style data-id="play-hub-pwa-safe-area">'
+                          ':root{background:var(--topbar-bg-start,#1b382a);}'
+                          'body{background:light-dark(#f3f4ef,#181c19);min-height:100dvh;}'
+                          '.top-bar{padding-top:env(safe-area-inset-top,0px);background-color:var(--topbar-bg-start,#1b382a);}'
+                          '.top-bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:var(--topbar-bg-start,#1b382a);pointer-events:none;}'
+                          '</style>'
+                      )
+                  elif mode == "sticky-topbar":
+                      css = (
+                          '<style data-id="play-hub-pwa-safe-area">'
+                          f'html{{background-color:{fallback_theme};}}'
+                          'header.topbar{padding-top:env(safe-area-inset-top,0px);}'
+                          'header.topbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:inherit;pointer-events:none;}'
+                          '@media (display-mode:standalone){header.topbar{background-color:' + fallback_theme + ';}}'
+                          '</style>'
+                      )
+                  elif mode == "body-pad":
+                      css = (
+                          '<style data-id="play-hub-pwa-safe-area">'
+                          f'html{{background-color:{fallback_theme};}}'
+                          'body{padding-top:env(safe-area-inset-top,0px);}'
+                          '</style>'
+                      )
+                  else:
+                      css = ""
+
+                  payload = "\n" + "\n".join(extra_meta) + ("\n" if extra_meta else "") + css + "\n"
+                  if "</head>" in src:
+                      src = src.replace("</head>", payload + "</head>", 1)
+                  elif "</body>" in src:
+                      src = src.replace("</body>", payload + "</body>", 1)
+              elif extra_meta and "</head>" in src:
+                  src = src.replace("</head>", "\n" + "\n".join(extra_meta) + "\n</head>", 1)
+
+              page.write_text(src, encoding="utf-8")
+
           inject_no_zoom_file("public/index.html")
+          inject_pwa_safe_area("public/index.html", "hub", "#1b382a")
           inject_no_zoom_file("public/admin.html")
+          inject_pwa_safe_area("public/admin.html", "body-pad", "#1b382a")
+
+          STICKY_TOPBAR_THEMES = {
+              "astral-deck": "#0d1b18",
+              "avalon": "#101522",
+              "brass-birmingham": "#120e0b",
+              "brass-lancashire": "#120e0b",
+              "brass-pittsburgh": "#120e0b",
+              "chaos-sports": "#0f172a",
+              "ember-front": "#141618",
+              "gomoku": "#161310",
+              "liars-bar": "#140f0c",
+              "magical-athlete": "#14131c",
+              "splendor": "#0d1b17",
+              "splendor-pokemon": "#142b24",
+              "undercover": "#0d171c",
+              "werewolf": "#100f1a",
+          }
+          BODY_PAD_THEMES = {
+              "castle-combo": "#1f1926",
+              "forgetax": "#181410",
+              "ink-jianghu": "#141618",
+              "mota": "#111318",
+              "parking-lab": "#0f172a",
+          }
 
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "splendor", "castle-combo", "ember-front", "ink-jianghu",
@@ -483,12 +572,17 @@ jobs:
               inject_presence(game_slug)
               inject_mobile_touch_guard(game_slug)
               inject_no_zoom_file(f"public/{game_slug}/index.html")
+              if game_slug in STICKY_TOPBAR_THEMES:
+                  inject_pwa_safe_area(f"public/{game_slug}/index.html", "sticky-topbar", STICKY_TOPBAR_THEMES[game_slug])
+              elif game_slug in BODY_PAD_THEMES:
+                  inject_pwa_safe_area(f"public/{game_slug}/index.html", "body-pad", BODY_PAD_THEMES[game_slug])
               inject_member_nickname(game_slug)
 
           # Parking Lab keeps separate local driver profiles and leaderboards.
           inject_presence("parking-lab")
           inject_mobile_touch_guard("parking-lab")
           inject_no_zoom_file("public/parking-lab/index.html")
+          inject_pwa_safe_area("public/parking-lab/index.html", "body-pad", BODY_PAD_THEMES["parking-lab"])
           PY
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v4
