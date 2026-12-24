@@ -515,9 +515,16 @@ jobs:
                           '<style data-id="play-hub-pwa-safe-area">'
                           ':root{background:var(--topbar-bg-start,#1b382a)!important;}'
                           'body{background:light-dark(#f3f4ef,#181c19);min-height:100dvh;}'
-                          '.top-bar{padding-top:env(safe-area-inset-top,0px)!important;background-color:var(--topbar-bg-start,#1b382a);}'
+                          '.top-bar{padding-top:env(safe-area-inset-top,0px)!important;background:var(--topbar-bg-start,#1b382a)!important;}'
                           '.top-bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:var(--topbar-bg-start,#1b382a);pointer-events:none;}'
                           '</style>'
+                          '<script data-id="play-hub-theme-color-sync">(function(){'
+                          'var m=document.querySelector(\'meta[name="theme-color"]\');if(!m)return;'
+                          'var mq=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)");'
+                          'function s(){var t=document.documentElement.dataset.theme;var d=t==="dark"||(!t&&mq&&mq.matches);m.setAttribute("content",d?"#152920":"#1b382a");}'
+                          's();if(mq&&mq.addEventListener)mq.addEventListener("change",s);'
+                          'if(window.MutationObserver)new MutationObserver(s).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});'
+                          '})();</script>'
                       )
                   elif mode == "sticky-topbar":
                       css = (
@@ -525,7 +532,7 @@ jobs:
                           f'html{{background-color:{fallback_theme};}}'
                           'header.topbar{padding-top:env(safe-area-inset-top,0px)!important;}'
                           'header.topbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:inherit;pointer-events:none;}'
-                          f'@media (display-mode:standalone){{header.topbar{{background-color:{fallback_theme};}}}}'
+                          f'@media (display-mode:standalone){{header.topbar{{background:{fallback_theme}!important;backdrop-filter:none;-webkit-backdrop-filter:none;}}}}'
                           '</style>'
                       )
                   elif mode == "body-pad":

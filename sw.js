@@ -1,4 +1,4 @@
-const CACHE_NAME = "board-brew-static-v6";
+const CACHE_NAME = "board-brew-static-v7";
 const STATIC_ASSETS = [
   "./manifest.webmanifest",
   "./assets/logo.svg",
