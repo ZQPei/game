@@ -181,6 +181,11 @@ jobs:
           install -m 644 assets/*.webp public/assets/
           install -m 644 assets/*.svg public/assets/
           install -m 644 assets/*.png public/assets/
+          # Root-level PWA icons so iOS Safari Add-to-Home-Screen on board.zqlab.top never falls back to Z Space icons
+          install -m 644 assets/apple-touch-icon.png public/apple-touch-icon.png
+          install -m 644 assets/apple-touch-icon.png public/apple-touch-icon-precomposed.png
+          install -m 644 assets/icon-192.png public/icon-192.png
+          install -m 644 assets/icon-512.png public/icon-512.png
           git -C sources/mota archive HEAD | tar -x -C public/mota
           install -m 644 sources/saltline/index.html public/saltline/index.html
           git -C sources/splendor-pokemon archive HEAD:dist | tar -x -C public/splendor-pokemon
@@ -476,6 +481,14 @@ jobs:
                   return
               src = page.read_text(encoding="utf-8")
 
+              # Ensure hub & subgames use board.zqlab.top coffee-dice PWA icons (v=3 cache-bust)
+              if mode == "hub":
+                  src = src.replace('assets/apple-touch-icon.png?v=2', 'assets/apple-touch-icon.png?v=3')
+                  src = src.replace('assets/icon-192.png?v=2', 'assets/icon-192.png?v=3')
+              elif 'rel="apple-touch-icon"' not in src.lower() and "rel='apple-touch-icon'" not in src.lower():
+                  icon_href = "../assets/apple-touch-icon.png?v=3" if page_path.count("/") >= 2 else "assets/apple-touch-icon.png?v=3"
+                  src = src.replace("</head>", f'\n  <link rel="apple-touch-icon" sizes="180x180" href="{icon_href}">\n</head>', 1) if "</head>" in src else src
+
               # Ensure iOS standalone PWA meta tags & theme-color match dark immersive topbar
               extra_meta = []
               if 'apple-mobile-web-app-capable' not in src.lower():
@@ -486,7 +499,6 @@ jobs:
               tc_re = re.compile(r'<meta\b[^>]*\bname\s*=\s*["\']theme-color["\'][^>]*>', re.IGNORECASE)
               tc_match = tc_re.search(src)
               if mode == "hub":
-                  # Align hub theme-color strictly with --topbar-bg-start (#1b382a) so iOS status bar blends seamlessly
                   if tc_match:
                       src = tc_re.sub('<meta name="theme-color" content="#1b382a">', src, count=1)
                   else:
@@ -495,33 +507,46 @@ jobs:
                   extra_meta.append(f'<meta name="theme-color" content="{fallback_theme}">')
 
               if "play-hub-pwa-safe-area" not in src:
+                  # Fixed solid safe-area shield + iOS 26 Liquid Glass white-blur suppressor
+                  shield_color = "var(--topbar-bg-start,#1b382a)" if mode == "hub" else fallback_theme
+                  common_shield = (
+                      f'.play-hub-ios-shield{{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:{shield_color};z-index:2147483640;pointer-events:none;}}'
+                      f'@media (display-mode:standalone){{.play-hub-ios-blurfix{{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:{shield_color};-webkit-background-clip:text;background-clip:text;}}}}'
+                  )
                   if mode == "hub":
                       css = (
                           '<style data-id="play-hub-pwa-safe-area">'
-                          ':root{background:var(--topbar-bg-start,#1b382a);}'
+                          ':root{background:var(--topbar-bg-start,#1b382a)!important;}'
                           'body{background:light-dark(#f3f4ef,#181c19);min-height:100dvh;}'
-                          '.top-bar{padding-top:env(safe-area-inset-top,0px);background-color:var(--topbar-bg-start,#1b382a);}'
+                          '.top-bar{padding-top:env(safe-area-inset-top,0px)!important;background-color:var(--topbar-bg-start,#1b382a);}'
                           '.top-bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:var(--topbar-bg-start,#1b382a);pointer-events:none;}'
+                          + common_shield +
                           '</style>'
                       )
                   elif mode == "sticky-topbar":
                       css = (
                           '<style data-id="play-hub-pwa-safe-area">'
                           f'html{{background-color:{fallback_theme};}}'
-                          'header.topbar{padding-top:env(safe-area-inset-top,0px);}'
+                          'header.topbar{padding-top:env(safe-area-inset-top,0px)!important;}'
                           'header.topbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:inherit;pointer-events:none;}'
-                          '@media (display-mode:standalone){header.topbar{background-color:' + fallback_theme + ';}}'
+                          f'@media (display-mode:standalone){{header.topbar{{background-color:{fallback_theme};}}}}'
+                          + common_shield +
                           '</style>'
                       )
                   elif mode == "body-pad":
                       css = (
                           '<style data-id="play-hub-pwa-safe-area">'
                           f'html{{background-color:{fallback_theme};}}'
-                          'body{padding-top:env(safe-area-inset-top,0px);}'
+                          'body{padding-top:env(safe-area-inset-top,0px)!important;}'
+                          + common_shield +
                           '</style>'
                       )
                   else:
-                      css = ""
+                      css = (
+                          '<style data-id="play-hub-pwa-safe-area">'
+                          + common_shield +
+                          '</style>'
+                      )
 
                   payload = "\n" + "\n".join(extra_meta) + ("\n" if extra_meta else "") + css + "\n"
                   if "</head>" in src:
@@ -530,6 +555,10 @@ jobs:
                       src = src.replace("</body>", payload + "</body>", 1)
               elif extra_meta and "</head>" in src:
                   src = src.replace("</head>", "\n" + "\n".join(extra_meta) + "\n</head>", 1)
+
+              if "play-hub-ios-shield" not in src:
+                  shield_dom = '\n<div class="play-hub-ios-shield" aria-hidden="true"></div><div class="play-hub-ios-blurfix" aria-hidden="true"></div>\n'
+                  src = re.sub(r'(<body\b[^>]*>)', r'\1' + shield_dom, src, count=1, flags=re.IGNORECASE)
 
               page.write_text(src, encoding="utf-8")
 
@@ -561,6 +590,10 @@ jobs:
               "mota": "#111318",
               "parking-lab": "#0f172a",
           }
+          SHIELD_ONLY_THEMES = {
+              "toy-battle": "#1c120b",
+              "saltline": "#111618",
+          }
 
           for game_slug in [
               "mota", "saltline", "splendor-pokemon", "splendor", "castle-combo", "ember-front", "ink-jianghu",
@@ -576,6 +609,8 @@ jobs:
                   inject_pwa_safe_area(f"public/{game_slug}/index.html", "sticky-topbar", STICKY_TOPBAR_THEMES[game_slug])
               elif game_slug in BODY_PAD_THEMES:
                   inject_pwa_safe_area(f"public/{game_slug}/index.html", "body-pad", BODY_PAD_THEMES[game_slug])
+              elif game_slug in SHIELD_ONLY_THEMES:
+                  inject_pwa_safe_area(f"public/{game_slug}/index.html", "shield-only", SHIELD_ONLY_THEMES[game_slug])
               inject_member_nickname(game_slug)
 
           # Parking Lab keeps separate local driver profiles and leaderboards.

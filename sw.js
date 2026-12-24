@@ -1,10 +1,10 @@
-const CACHE_NAME = "board-brew-static-v4";
+const CACHE_NAME = "board-brew-static-v5";
 const STATIC_ASSETS = [
   "./manifest.webmanifest",
   "./assets/logo.svg",
-  "./assets/icon-192.png",
-  "./assets/icon-512.png",
-  "./assets/apple-touch-icon.png",
+  "./assets/icon-192.png?v=3",
+  "./assets/icon-512.png?v=3",
+  "./assets/apple-touch-icon.png?v=3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -50,7 +50,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // 2. Stale-while-revalidate for hub homepage, manifest, and member SDK
+  // 2. Network-first (with cache fallback) for hub homepage, manifest, and member SDK so updates apply immediately
   const isHubShell =
     p === "/" ||
     p === "/index.html" ||
@@ -62,15 +62,12 @@ self.addEventListener("fetch", (event) => {
   if (isHubShell) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => {
-          const networkPromise = fetch(req)
-            .then((res) => {
-              if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
-              return res;
-            })
-            .catch(() => cached);
-          return cached || networkPromise;
-        })
+        fetch(req)
+          .then((res) => {
+            if (res && res.ok) cache.put(req, res.clone()).catch(() => {});
+            return res;
+          })
+          .catch(() => cache.match(req))
       )
     );
   }
