@@ -489,12 +489,15 @@ jobs:
                   icon_href = "../assets/apple-touch-icon.png?v=3" if page_path.count("/") >= 2 else "assets/apple-touch-icon.png?v=3"
                   src = src.replace("</head>", f'\n  <link rel="apple-touch-icon" sizes="180x180" href="{icon_href}">\n</head>', 1) if "</head>" in src else src
 
-              # Ensure iOS standalone PWA meta tags & theme-color match dark immersive topbar
+              # Use status-bar-style="default" (matches Splendor & zqlab_blog; avoids iOS 26/27 black-translucent white blur & safe-area collapse)
               extra_meta = []
               if 'apple-mobile-web-app-capable' not in src.lower():
                   extra_meta.append('<meta name="apple-mobile-web-app-capable" content="yes">')
-              if 'apple-mobile-web-app-status-bar-style' not in src.lower():
-                  extra_meta.append('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">')
+              sb_re = re.compile(r'<meta\b[^>]*\bname\s*=\s*["\']apple-mobile-web-app-status-bar-style["\'][^>]*>', re.IGNORECASE)
+              if sb_re.search(src):
+                  src = sb_re.sub('<meta name="apple-mobile-web-app-status-bar-style" content="default">', src, count=1)
+              else:
+                  extra_meta.append('<meta name="apple-mobile-web-app-status-bar-style" content="default">')
 
               tc_re = re.compile(r'<meta\b[^>]*\bname\s*=\s*["\']theme-color["\'][^>]*>', re.IGNORECASE)
               tc_match = tc_re.search(src)
@@ -507,12 +510,6 @@ jobs:
                   extra_meta.append(f'<meta name="theme-color" content="{fallback_theme}">')
 
               if "play-hub-pwa-safe-area" not in src:
-                  # Fixed solid safe-area shield + iOS 26 Liquid Glass white-blur suppressor
-                  shield_color = "var(--topbar-bg-start,#1b382a)" if mode == "hub" else fallback_theme
-                  common_shield = (
-                      f'.play-hub-ios-shield{{position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:{shield_color};z-index:2147483640;pointer-events:none;}}'
-                      f'@media (display-mode:standalone){{.play-hub-ios-blurfix{{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:{shield_color};-webkit-background-clip:text;background-clip:text;}}}}'
-                  )
                   if mode == "hub":
                       css = (
                           '<style data-id="play-hub-pwa-safe-area">'
@@ -520,7 +517,6 @@ jobs:
                           'body{background:light-dark(#f3f4ef,#181c19);min-height:100dvh;}'
                           '.top-bar{padding-top:env(safe-area-inset-top,0px)!important;background-color:var(--topbar-bg-start,#1b382a);}'
                           '.top-bar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:var(--topbar-bg-start,#1b382a);pointer-events:none;}'
-                          + common_shield +
                           '</style>'
                       )
                   elif mode == "sticky-topbar":
@@ -530,7 +526,6 @@ jobs:
                           'header.topbar{padding-top:env(safe-area-inset-top,0px)!important;}'
                           'header.topbar::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:160px;background:inherit;pointer-events:none;}'
                           f'@media (display-mode:standalone){{header.topbar{{background-color:{fallback_theme};}}}}'
-                          + common_shield +
                           '</style>'
                       )
                   elif mode == "body-pad":
@@ -538,15 +533,10 @@ jobs:
                           '<style data-id="play-hub-pwa-safe-area">'
                           f'html{{background-color:{fallback_theme};}}'
                           'body{padding-top:env(safe-area-inset-top,0px)!important;}'
-                          + common_shield +
                           '</style>'
                       )
                   else:
-                      css = (
-                          '<style data-id="play-hub-pwa-safe-area">'
-                          + common_shield +
-                          '</style>'
-                      )
+                      css = ""
 
                   payload = "\n" + "\n".join(extra_meta) + ("\n" if extra_meta else "") + css + "\n"
                   if "</head>" in src:
@@ -555,10 +545,6 @@ jobs:
                       src = src.replace("</body>", payload + "</body>", 1)
               elif extra_meta and "</head>" in src:
                   src = src.replace("</head>", "\n" + "\n".join(extra_meta) + "\n</head>", 1)
-
-              if "play-hub-ios-shield" not in src:
-                  shield_dom = '\n<div class="play-hub-ios-shield" aria-hidden="true"></div><div class="play-hub-ios-blurfix" aria-hidden="true"></div>\n'
-                  src = re.sub(r'(<body\b[^>]*>)', r'\1' + shield_dom, src, count=1, flags=re.IGNORECASE)
 
               page.write_text(src, encoding="utf-8")
 
